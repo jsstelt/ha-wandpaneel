@@ -53,9 +53,13 @@ secrets.example.yaml
 ```
 Echte wachtwoorden en tokens komen nooit in de repo. Uitrollen via de SSH-add-on.
 
+## Bekend (9 dec 2026)
+- Sonos: Amp Pro.
+- Philips Hue: bridge aanwezig.
+- Gas: ja. Energiecontract: geen dynamisch (dus geen uurprijzen op het dashboard).
+- ProDVX: 10" of misschien 7". Op 7" past het Overzicht niet in één scherm: dan minder kaarten per tab en grotere knoppen.
+
 ## Open vragen
-- ProDVX: exact model, schermgrootte, liggend of staand?
-- Welke Sonos-speakers in welke kamers?
-- Is er een Hue-bridge?
-- Gas aanwezig? Dynamisch energiecontract?
+- ProDVX: 7" of 10", exact model, liggend of staand?
+- Welke ruimte(s) bedient de Sonos Amp Pro, en zijn er nog andere Sonos-speakers?
 - Kan het Anker-account het systeem delen met een tweede account?
