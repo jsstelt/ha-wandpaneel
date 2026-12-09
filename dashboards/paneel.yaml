@@ -49,6 +49,10 @@ x-nav: &nav
           icon: mdi:lightbulb-group
           content: Licht
           tap_action: { action: navigate, navigation_path: /paneel/licht }
+        - type: template
+          icon: mdi:cctv
+          content: Camera's
+          tap_action: { action: navigate, navigation_path: /paneel/cameras }
 
 title: Paneel
 views:
@@ -367,3 +371,50 @@ views:
             icon: mdi:lightbulb-off
             grid_options: { columns: 6 }
             tap_action: { action: perform-action, perform_action: light.turn_off, target: { entity_id: all } }
+
+  # ───────────────────────── CAMERA'S ─────────────────────────
+  # Hikvision via de officiële ONVIF-integratie (of "Generic Camera" met RTSP),
+  # zie docs/cameras.md. HA streamt via de ingebouwde go2rtc (WebRTC) – vlot op het paneel.
+  # In het raster de substream (lichter voor de Pi 4 en het paneel); tik op een beeld
+  # voor groot beeld. Minder of meer camera's: blokken weghalen of kopiëren.
+  - title: Camera's
+    path: cameras
+    type: sections
+    max_columns: 3
+    sections:
+      - *nav
+      - type: grid
+        column_span: 3
+        cards:
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: picture-entity
+                entity: camera.voordeur              # PAS AAN
+                name: Voordeur
+                camera_view: live
+                show_state: false
+                aspect_ratio: "16:9"
+                tap_action: { action: more-info }
+              - type: picture-entity
+                entity: camera.oprit                 # PAS AAN
+                name: Oprit
+                camera_view: live
+                show_state: false
+                aspect_ratio: "16:9"
+                tap_action: { action: more-info }
+              - type: picture-entity
+                entity: camera.tuin                  # PAS AAN
+                name: Tuin
+                camera_view: live
+                show_state: false
+                aspect_ratio: "16:9"
+                tap_action: { action: more-info }
+              - type: picture-entity
+                entity: camera.achterdeur            # PAS AAN
+                name: Achterdeur
+                camera_view: live
+                show_state: false
+                aspect_ratio: "16:9"
+                tap_action: { action: more-info }

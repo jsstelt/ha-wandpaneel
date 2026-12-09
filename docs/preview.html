@@ -69,6 +69,11 @@
   table{width:100%;border-collapse:collapse;font-size:14px}
   td{padding:8px 4px;border-bottom:1px solid var(--card2)}td:last-child{text-align:right;color:var(--sub)}
   .gauge{display:flex;justify-content:center}
+  .cam{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,var(--a),var(--b));min-height:0}
+  .cam svg{position:absolute;inset:0;width:100%;height:100%;opacity:.8}
+  .cam .live{position:absolute;left:12px;top:10px;font-size:12px;color:#ff5252;background:#0008;padding:3px 8px;border-radius:10px;z-index:1}
+  .cam .ts{position:absolute;right:12px;top:10px;font-size:12px;color:#ddd;background:#0008;padding:3px 8px;border-radius:10px;z-index:1;font-family:monospace}
+  .cam b{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,#000a);font-weight:500;z-index:1}
 </style>
 </head>
 <body>
@@ -80,6 +85,7 @@
     <button data-v="accu">🔋 Accu</button>
     <button data-v="muziek">🔊 Muziek</button>
     <button data-v="licht">💡 Licht</button>
+    <button data-v="cameras">📹 Camera's</button>
   </nav>
 
   <!-- OVERZICHT -->
@@ -702,6 +708,22 @@
       </div>
     </div>
   </section>
+  <!-- CAMERA'S -->
+  <section class="view" id="cameras" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+    <div class="cam" style="--a:#3b4a3a;--b:#1a211a"><span class="live">● LIVE</span><span class="ts"></span>
+      <svg viewBox="0 0 160 90"><rect y="58" width="160" height="32" fill="#2b2f2a"/><path d="M60 58V30h40v28" fill="#3d4450"/><path d="M55 30l25-16 25 16z" fill="#2c313a"/><rect x="74" y="40" width="12" height="18" fill="#5a4a3a"/><path d="M0 70Q40 64 80 66T160 62" stroke="#555b55" stroke-width="6" fill="none"/></svg>
+      <b>Voordeur</b></div>
+    <div class="cam" style="--a:#3a3f4a;--b:#181b21"><span class="live">● LIVE</span><span class="ts"></span>
+      <svg viewBox="0 0 160 90"><path d="M0 90L60 40h40l60 50z" fill="#4a4f55"/><path d="M78 44v40" stroke="#c9c9a0" stroke-dasharray="4 5" stroke-width="2"/><rect x="18" y="40" width="22" height="30" rx="3" fill="#2a2d33"/><circle cx="130" cy="50" r="14" fill="#263326"/></svg>
+      <b>Oprit</b></div>
+    <div class="cam" style="--a:#2f4a33;--b:#142016"><span class="live">● LIVE</span><span class="ts"></span>
+      <svg viewBox="0 0 160 90"><rect y="50" width="160" height="40" fill="#2f5233"/><circle cx="40" cy="42" r="18" fill="#223d25"/><circle cx="120" cy="38" r="22" fill="#1e3822"/><rect x="70" y="56" width="30" height="12" rx="2" fill="#6b5a45"/></svg>
+      <b>Tuin</b></div>
+    <div class="cam" style="--a:#40404a;--b:#1a1a20"><span class="live">● LIVE</span><span class="ts"></span>
+      <svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#33343c"/><rect x="62" y="20" width="36" height="70" fill="#4d3f33"/><circle cx="92" cy="56" r="2" fill="#c9b27a"/><rect x="0" y="80" width="160" height="10" fill="#26272c"/></svg>
+      <b>Achterdeur</b></div>
+  </section>
+
 </div>
 <script>
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -714,7 +736,8 @@
         mnd=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
   function tick(){const d=new Date();document.getElementById('clock').textContent=d.toTimeString().slice(0,5);
     document.getElementById('date').textContent=dagen[d.getDay()]+' '+d.getDate()+' '+mnd[d.getMonth()];}
-  tick();setInterval(tick,10000);
+  function camts(){const d=new Date(),p=n=>String(n).padStart(2,"0");document.querySelectorAll(".cam .ts").forEach(e=>e.textContent=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+d.toTimeString().slice(0,8));}
+  tick();setInterval(tick,10000);camts();setInterval(camts,1000);
   // voorbeeldgrafieken
   const net=[.3,.25,.2,.2,.2,.25,.45,.6,.5,.3,.15,.1,.1,.15,.2,.3],zon=[0,0,0,0,0,0,0,.05,.2,.35,.45,.5,.45,.3,.15,.05],
         acc=[0,0,0,0,0,0,.15,.2,0,0,0,0,0,0,.1,.25],ter=[0,0,0,0,0,0,0,0,0,0,.08,.12,.07,0,0,0];
