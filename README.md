@@ -50,6 +50,7 @@ dashboards/paneel.yaml   voorbeelddashboard (10" liggend), plakken in de Raw-con
 config/templates.yaml    template-sensoren: accu (+ ontladen / − laden) en huisverbruik
 config/www/paneel/       scène "Nu" (zon, huis met panelen en accu, Transporter, net) + bewegende lijnen → /config/www/paneel/ op de Pi
 docs/preview.html        preview met voorbeeldgegevens, te openen in de browser
+tools/teken_transporter.py  tekent het busje (VW Transporter T6.1, Indium Grey) in nu-basis.svg
 docs/                    installatiestappen (volgt)
 ```
 Entity-id's met `# PAS AAN` vervangen door de echte namen zodra de integraties gekoppeld zijn.
