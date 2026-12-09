@@ -1,0 +1,61 @@
+# HA-wandpaneel
+
+Home Assistant op een Raspberry Pi 4, met een dashboard op een ProDVX-wandpaneel (Android) en integraties voor Anker Solix, HomeWizard, Sonos en Philips Hue.
+
+> Status: plan. Er draait nog niets.
+
+## Hardware
+- Raspberry Pi 4 met SD-kaart (A2 / "high endurance", 64 GB). Later eventueel naar een USB-SSD via backup → herstel.
+- ProDVX-wandpaneel met Android (model/schermgrootte: nog navragen).
+- Anker Solix Solarbank.
+- HomeWizard P1-meter + kWh-meters / Energy Sockets.
+- Sonos-speakers, Philips Hue (bridge: nog navragen).
+
+## 1. Installatie
+- **Home Assistant OS (64-bit)** met Raspberry Pi Imager op de SD-kaart.
+- Vast adres via DHCP-reservering in de router.
+- SD-kaart sparen: `recorder` ca. 10 dagen bewaren, drukke sensoren uitsluiten.
+- Automatische backups (ingebouwd) naar NAS of Google Drive.
+- Op afstand: voorlopig alleen lokaal; optioneel Nabu Casa of de Tailscale-add-on (geen poorten openzetten).
+
+## 2. Integraties
+| Onderdeel | Integratie | Opmerking |
+|---|---|---|
+| HomeWizard P1 + kWh-meters/stekkers | Officieel, lokaal | Lokale API aanzetten in de HomeWizard-app |
+| Anker Solix Solarbank | HACS: "Anker Solix" (community) | Cloud-API. Liefst een tweede Anker-account waarmee het systeem gedeeld wordt (zelfde account logt de app uit). Bediening als lid: nog nakijken. |
+| Sonos | Officieel | Automatisch gevonden; zelfde netwerk |
+| Philips Hue | Officieel | Koppelen met de knop op de bridge |
+| ProDVX-paneel | Officieel: Fully Kiosk | Scherm aan/uit, helderheid, bewegingssensor |
+
+Energie-dashboard van HA: net (import/export) en gas uit de P1, Solarbank als accu en zon, kWh-meters per apparaat.
+
+## 3. Wandpaneel
+- **Fully Kiosk Browser** met Plus-licentie (ca. €8 per apparaat).
+- Start-URL `http://<pi>:8123/paneel/overzicht`, eigen HA-gebruiker `paneel` (geen beheerder).
+- **kiosk-mode** (HACS) verbergt kop- en zijbalk.
+- Scherm aan bij beweging/aanraking, 's nachts dimmen via een automatisering.
+
+## 4. Dashboard-indeling
+1. **Overzicht** – klok en weer, power-flow-card-plus (net/zon/accu/huis), accu %, huidig verbruik, Sonos "nu speelt", Hue-scèneknoppen.
+2. **Energie** – grafieken per dag/maand, verbruik per kWh-meter, gas.
+3. **Accu** – laadtoestand, laden/ontladen, PV-opbrengst, uitgangsvermogen (als het account dat mag).
+4. **Muziek** – Sonos-kaart (HACS): groepen, volume, favorieten.
+5. **Licht** – Hue per kamer, scènes, dimmers (Mushroom-kaarten).
+
+HACS-kaarten: Mushroom, power-flow-card-plus, Sonos card, mini-graph-card of apexcharts-card, kiosk-mode.
+
+## 5. Repo-indeling (gepland)
+```
+docs/          installatiestappen
+dashboards/    dashboard-YAML
+config/        configuration.yaml-fragmenten, automatiseringen
+secrets.example.yaml
+```
+Echte wachtwoorden en tokens komen nooit in de repo. Uitrollen via de SSH-add-on.
+
+## Open vragen
+- ProDVX: exact model, schermgrootte, liggend of staand?
+- Welke Sonos-speakers in welke kamers?
+- Is er een Hue-bridge?
+- Gas aanwezig? Dynamisch energiecontract?
+- Kan het Anker-account het systeem delen met een tweede account?
