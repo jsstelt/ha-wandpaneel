@@ -1,0 +1,19 @@
+# Template-sensoren voor het dashboard.
+# In configuration.yaml:  template: !include templates.yaml
+#
+# Power Flow Card Plus wil één accu-sensor: + = ontladen (naar huis), − = laden.
+# De Anker Solix-integratie heeft losse sensoren voor laden en ontladen.
+# PAS AAN: de twee bron-entity's hieronder.
+
+- sensor:
+    - name: Solarbank accu vermogen
+      unique_id: solarbank_accu_vermogen
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      state: >-
+        {{ (states('sensor.solarbank_discharging_power') | float(0))
+         - (states('sensor.solarbank_charging_power') | float(0)) }}
+      availability: >-
+        {{ has_value('sensor.solarbank_charging_power')
+           and has_value('sensor.solarbank_discharging_power') }}

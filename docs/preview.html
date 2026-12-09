@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Preview wandpaneel – 10" liggend</title>
+<style>
+  :root{--bg:#111318;--card:#1c1f26;--card2:#252933;--txt:#e6e8ee;--sub:#9aa0ad;--acc:#03a9f4;
+        --grid:#7e8aa0;--sun:#ffb300;--bat:#4caf50;--home:#5c9cff;--gas:#ff7043;--hue:#ffd54f}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#2a2d33;font-family:Roboto,"Segoe UI",Arial,sans-serif;color:var(--txt);
+       display:flex;flex-direction:column;align-items:center;padding:24px;gap:12px}
+  .note{color:#c9ccd3;font-size:13px}
+  .frame{width:1280px;height:800px;background:var(--bg);border:14px solid #000;border-radius:22px;
+         box-shadow:0 10px 40px #0008;overflow:hidden;display:flex;flex-direction:column}
+  nav{display:flex;justify-content:center;gap:10px;padding:14px 0 6px}
+  nav button{background:var(--card);color:var(--txt);border:0;border-radius:20px;padding:9px 18px;
+             font-size:15px;display:flex;gap:8px;align-items:center;cursor:pointer}
+  nav button.on{background:var(--acc);color:#fff}
+  .view{display:none;flex:1;padding:12px 18px 18px;gap:14px;grid-template-columns:repeat(3,1fr)}
+  .view.on{display:grid}
+  .col{display:flex;flex-direction:column;gap:14px;min-height:0}
+  .span2{grid-column:span 2}
+  .card{background:var(--card);border-radius:14px;padding:16px}
+  .card h3{font-size:15px;font-weight:500;margin-bottom:10px;color:var(--sub)}
+  .row{display:flex;gap:14px}.row>*{flex:1}
+  .big{font-size:56px;font-weight:300;line-height:1}
+  .sub{color:var(--sub);font-size:14px}
+  .tile{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+  .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+  .tile b{display:block;font-weight:500;font-size:15px}.tile span{color:var(--sub);font-size:13px}
+  /* power flow */
+  .flow{position:relative;height:290px}
+  .node{position:absolute;width:86px;height:86px;border-radius:50%;border:3px solid;display:flex;
+        flex-direction:column;align-items:center;justify-content:center;font-size:13px;background:var(--card)}
+  .node i{font-style:normal;font-size:22px}.node b{font-size:15px}
+  .flow svg{position:absolute;inset:0}
+  .dot{animation:mv 2s linear infinite}
+  @keyframes mv{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+  /* weather */
+  .wdays{display:flex;justify-content:space-between;margin-top:12px;text-align:center;font-size:13px}
+  .wdays div span{display:block;font-size:22px;margin:4px 0}
+  /* media */
+  .media{display:flex;gap:16px;align-items:center}
+  .cover{width:110px;height:110px;border-radius:10px;background:linear-gradient(135deg,#e91e63,#ff9800);
+         display:grid;place-items:center;font-size:40px;flex:none}
+  .ctrls{display:flex;gap:18px;font-size:26px;margin-top:10px}
+  .ctrls span{cursor:pointer}
+  .bar{height:8px;border-radius:4px;background:var(--card2);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--acc)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:var(--card2);border-radius:18px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .btn{background:var(--card2);border-radius:14px;padding:18px 8px;text-align:center;font-size:14px;cursor:pointer}
+  .btn span{display:block;font-size:28px;margin-bottom:6px}
+  .light{background:var(--card);border-radius:14px;padding:12px 14px}
+  .light .top{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+  .light .ico{background:#4a4220;color:var(--hue)}
+  .light.off .ico{background:var(--card2);color:var(--sub)}
+  .slider{height:34px;border-radius:10px;background:var(--card2);overflow:hidden}
+  .slider i{display:block;height:100%;background:#6b5b1f}
+  .light.off .slider i{width:0!important}
+  .hd{font-size:17px;font-weight:500;margin:2px 2px -4px}
+  /* charts */
+  .chart{height:200px;display:flex;align-items:flex-end;gap:5px;padding-top:6px}
+  .chart div{flex:1;display:flex;flex-direction:column-reverse;gap:1px}
+  .chart div i{display:block;border-radius:2px}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--sub);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:8px 4px;border-bottom:1px solid var(--card2)}td:last-child{text-align:right;color:var(--sub)}
+  .gauge{display:flex;justify-content:center}
+</style>
+</head>
+<body>
+<p class="note">Preview met voorbeeldgegevens – zo ziet <code>dashboards/paneel.yaml</code> er ongeveer uit op een 10"-paneel (1280×800). Klik op de knoppen bovenaan.</p>
+<div class="frame">
+  <nav>
+    <button class="on" data-v="overzicht">🏠 Overzicht</button>
+    <button data-v="energie">⚡ Energie</button>
+    <button data-v="accu">🔋 Accu</button>
+    <button data-v="muziek">🔊 Muziek</button>
+    <button data-v="licht">💡 Licht</button>
+  </nav>
+
+  <!-- OVERZICHT -->
+  <section class="view on" id="overzicht">
+    <div class="col">
+      <div class="tile" style="padding:18px"><div class="ico" style="background:#4a3b10;color:var(--sun)">🕒</div>
+        <div><div class="big" id="clock">14:32</div><span id="date">woensdag 9 december</span></div></div>
+      <div class="card"><h3>Weer · Thuis</h3>
+        <div class="row" style="align-items:center"><div style="font-size:54px;flex:none">⛅</div>
+          <div><div style="font-size:34px">6 °C</div><div class="sub">Half bewolkt · wind 4 Bft</div></div></div>
+        <div class="wdays"><div>do<span>🌧️</span>7° / 3°</div><div>vr<span>☁️</span>6° / 2°</div><div>za<span>⛅</span>5° / 0°</div><div>zo<span>☀️</span>4° / −1°</div><div>ma<span>🌤️</span>5° / 1°</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><h3>Nu</h3>
+        <div class="flow">
+          <svg viewBox="0 0 360 290">
+            <path d="M70 70 Q180 70 180 145" stroke="#ffb300" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
+            <path d="M180 145 Q180 220 290 220" stroke="#5c9cff" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
+            <path d="M70 220 Q180 220 180 145" stroke="#4caf50" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
+            <path d="M290 70 Q180 70 180 145" stroke="#7e8aa0" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
+          </svg>
+          <div class="node" style="left:27px;top:27px;border-color:var(--sun)"><i>☀️</i><b>420 W</b>zon</div>
+          <div class="node" style="right:27px;top:27px;border-color:var(--grid)"><i>🔌</i><b>180 W</b>net</div>
+          <div class="node" style="left:27px;bottom:27px;border-color:var(--bat)"><i>🔋</i><b>150 W</b>72 %</div>
+          <div class="node" style="right:27px;bottom:27px;border-color:var(--home)"><i>🏠</i><b>750 W</b>huis</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="tile"><div class="ico" style="background:#4a2416;color:var(--gas)">🔥</div><div><b>Gas</b><span>2 104,3 m³</span></div></div>
+        <div class="tile"><div class="ico" style="background:#1d3b1e;color:var(--bat)">🔋</div><div><b>Accu</b><span>72 %</span></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><h3>Woonkamer · Sonos Amp Pro</h3>
+        <div class="media"><div class="cover">🎵</div>
+          <div><b style="font-size:17px">NPO Radio 2</b><div class="sub">Top 2000 – Queen, Bohemian Rhapsody</div>
+            <div class="ctrls"><span>⏮</span><span>⏸</span><span>⏭</span></div></div></div>
+        <div class="bar" style="margin-top:14px"><i style="width:38%"></i></div>
+      </div>
+      <div class="card"><h3>Hue-scènes</h3>
+        <div class="chips"><span class="chip">☀️ Helder</span><span class="chip">🌙 Gedimd</span><span class="chip">🎬 Film</span><span class="chip">💡 Alles uit</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENERGIE -->
+  <section class="view" id="energie">
+    <div class="col span2">
+      <div class="card" style="padding:10px 16px;display:flex;justify-content:space-between;align-items:center">
+        <span>◀</span><b>Vandaag · woensdag 9 december</b><span>▶</span></div>
+      <div class="card"><h3>Elektriciteit per uur (kWh)</h3><div class="chart" id="chartE"></div>
+        <div class="legend"><span><i style="background:#7e8aa0"></i>van het net</span><span><i style="background:#ffb300"></i>zon</span><span><i style="background:#4caf50"></i>uit accu</span><span><i style="background:#ab47bc"></i>teruglevering</span></div></div>
+      <div class="card"><h3>Gas per uur (m³)</h3><div class="chart" id="chartG" style="height:90px"></div></div>
+    </div>
+    <div class="col">
+      <div class="card"><h3>Verdeling vandaag</h3>
+        <table><tr><td>Van het net</td><td>6,8 kWh</td></tr><tr><td>Zon</td><td>2,1 kWh</td></tr><tr><td>Uit accu</td><td>1,4 kWh</td></tr><tr><td>Teruggeleverd</td><td>0,3 kWh</td></tr><tr><td>Gas</td><td>4,2 m³</td></tr></table></div>
+      <div class="card"><h3>Apparaten (HomeWizard)</h3>
+        <table><tr><td>Wasmachine</td><td>0 W</td></tr><tr><td>Vaatwasser</td><td>1 850 W</td></tr><tr><td>Boiler (stekker)</td><td>aan · 12 W</td></tr></table></div>
+    </div>
+  </section>
+
+  <!-- ACCU -->
+  <section class="view" id="accu">
+    <div class="col">
+      <div class="card"><h3>Laadtoestand</h3>
+        <div class="gauge"><svg width="260" height="150" viewBox="0 0 260 150">
+          <path d="M30 130 A100 100 0 0 1 230 130" stroke="#252933" stroke-width="22" fill="none"/>
+          <path d="M30 130 A100 100 0 0 1 230 130" stroke="#4caf50" stroke-width="22" fill="none" stroke-dasharray="226 314"/>
+          <text x="130" y="122" text-anchor="middle" fill="#e6e8ee" font-size="40">72 %</text></svg></div></div>
+      <div class="row">
+        <div class="tile"><div class="ico" style="background:#4a3b10;color:var(--sun)">☀️</div><div><b>Zon</b><span>420 W</span></div></div>
+        <div class="tile"><div class="ico" style="background:#1a2c4a;color:var(--home)">🏠</div><div><b>Naar huis</b><span>570 W</span></div></div>
+      </div>
+    </div>
+    <div class="col span2">
+      <div class="card"><h3>Laatste 24 uur</h3>
+        <svg viewBox="0 0 800 260" style="width:100%;height:290px">
+          <polyline fill="none" stroke="#4caf50" stroke-width="3" points="0,120 60,135 120,150 180,165 240,180 300,190 360,170 420,120 480,80 540,70 600,85 660,100 720,110 800,115"/>
+          <polyline fill="none" stroke="#ffb300" stroke-width="3" points="0,250 300,250 360,220 420,150 480,110 540,130 600,190 660,245 800,250"/>
+          <polyline fill="none" stroke="#5c9cff" stroke-width="2" stroke-dasharray="5 5" points="0,210 300,212 360,235 420,245 480,245 540,240 600,215 660,200 800,205"/>
+          <text x="0" y="16" fill="#9aa0ad" font-size="13">00:00</text><text x="370" y="16" fill="#9aa0ad" font-size="13">12:00</text><text x="750" y="16" fill="#9aa0ad" font-size="13">nu</text>
+        </svg>
+        <div class="legend"><span><i style="background:#4caf50"></i>accu %</span><span><i style="background:#ffb300"></i>zon</span><span><i style="background:#5c9cff"></i>laden (−) / ontladen (+)</span></div></div>
+      <div class="card"><h3>Uitgangsvermogen instellen</h3>
+        <div class="row" style="align-items:center"><div class="slider" style="flex:4"><i style="width:57%;background:#2e5e30"></i></div><b style="flex:1;text-align:right">400 W</b></div></div>
+    </div>
+  </section>
+
+  <!-- MUZIEK -->
+  <section class="view" id="muziek">
+    <div class="col span2">
+      <div class="card"><h3>Woonkamer · Sonos Amp Pro</h3>
+        <div class="media"><div class="cover" style="width:220px;height:220px;font-size:80px">🎵</div>
+          <div><b style="font-size:26px">NPO Radio 2</b><div class="sub" style="font-size:16px">Top 2000 – Queen, Bohemian Rhapsody</div>
+            <div class="ctrls" style="font-size:40px;gap:30px;margin-top:22px"><span>⏮</span><span>⏸</span><span>⏭</span></div></div></div></div>
+      <div class="card"><h3>Volume</h3>
+        <div class="row" style="align-items:center"><span style="flex:none;font-size:24px">🔈</span><div class="slider" style="flex:8"><i style="width:35%;background:#0277bd"></i></div><span style="flex:none;font-size:24px">🔊</span><b style="flex:none;width:50px;text-align:right">35</b></div></div>
+    </div>
+    <div class="col">
+      <div class="hd">Favorieten</div>
+      <div class="btns">
+        <div class="btn"><span>📻</span>Radio 538</div><div class="btn"><span>📻</span>NPO Radio 2</div>
+        <div class="btn"><span>📺</span>TV-geluid</div><div class="btn"><span>⏹</span>Stop</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LICHT -->
+  <section class="view" id="licht">
+    <div class="col"><div class="hd">Woonkamer</div>
+      <div class="light"><div class="top"><div class="ico">💡</div><div><b>Woonkamer</b><div class="sub">80 %</div></div></div><div class="slider"><i style="width:80%"></i></div></div>
+      <div class="light"><div class="top"><div class="ico">💡</div><div><b>Eettafel</b><div class="sub">45 %</div></div></div><div class="slider"><i style="width:45%"></i></div></div>
+    </div>
+    <div class="col"><div class="hd">Keuken &amp; hal</div>
+      <div class="light"><div class="top"><div class="ico">💡</div><div><b>Keuken</b><div class="sub">100 %</div></div></div><div class="slider"><i style="width:100%"></i></div></div>
+      <div class="light off"><div class="top"><div class="ico">💡</div><div><b>Hal</b><div class="sub">Uit</div></div></div><div class="slider"><i style="width:60%"></i></div></div>
+    </div>
+    <div class="col"><div class="hd">Scènes</div>
+      <div class="btns">
+        <div class="btn"><span>☀️</span>Helder</div><div class="btn"><span>🌙</span>Gedimd</div>
+        <div class="btn"><span>🎬</span>Film</div><div class="btn"><span>💡</span>Alles uit</div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('nav button,.view').forEach(e=>e.classList.remove('on'));
+    b.classList.add('on');document.getElementById(b.dataset.v).classList.add('on');
+  });
+  document.querySelectorAll('.light').forEach(l=>l.onclick=()=>{l.classList.toggle('off');
+    l.querySelector('.sub').textContent=l.classList.contains('off')?'Uit':l.querySelector('.slider i').style.width;});
+  const dagen=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'],
+        mnd=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+  function tick(){const d=new Date();document.getElementById('clock').textContent=d.toTimeString().slice(0,5);
+    document.getElementById('date').textContent=dagen[d.getDay()]+' '+d.getDate()+' '+mnd[d.getMonth()];}
+  tick();setInterval(tick,10000);
+  // voorbeeldgrafieken
+  const net=[.3,.25,.2,.2,.2,.25,.45,.6,.5,.3,.15,.1,.1,.15,.2,.3],zon=[0,0,0,0,0,0,0,.05,.2,.35,.45,.5,.45,.3,.15,.05],
+        acc=[0,0,0,0,0,0,.15,.2,0,0,0,0,0,0,.1,.25],ter=[0,0,0,0,0,0,0,0,0,0,.08,.12,.07,0,0,0];
+  const ce=document.getElementById('chartE');
+  net.forEach((n,i)=>{const c=document.createElement('div');
+    [[n,'#7e8aa0'],[zon[i],'#ffb300'],[acc[i],'#4caf50'],[ter[i],'#ab47bc']].forEach(([v,k])=>{
+      if(v){const s=document.createElement('i');s.style.height=(v*230)+'px';s.style.background=k;c.appendChild(s);}});
+    ce.appendChild(c);});
+  const cg=document.getElementById('chartG');
+  [.1,.1,.08,.08,.1,.3,.5,.4,.25,.15,.1,.1,.08,.1,.15,.2].forEach(v=>{const c=document.createElement('div');
+    const s=document.createElement('i');s.style.height=(v*150)+'px';s.style.background='#ff7043';c.appendChild(s);cg.appendChild(c);});
+</script>
+</body>
+</html>

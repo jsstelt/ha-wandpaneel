@@ -1,0 +1,316 @@
+# Wandpaneel-dashboard – ProDVX 10" liggend (1280×800)
+#
+# Voorbeeld. Alle entity-id's met "PAS AAN" moeten vervangen worden door de
+# echte namen uit Instellingen → Apparaten en diensten → Entiteiten.
+#
+# Nodig uit HACS (Frontend):
+#   - Mushroom                (custom:mushroom-*)
+#   - Power Flow Card Plus    (custom:power-flow-card-plus)
+#   - Kiosk Mode              (verbergt kop- en zijbalk op het paneel)
+#
+# Gebruiken:
+#   Instellingen → Dashboards → Dashboard toevoegen → "Nieuw dashboard vanaf nul",
+#   titel "Paneel", URL "paneel". Openen → potlood → ⋮ → Raw-configuratie-editor
+#   → deze hele inhoud plakken → Opslaan.
+#   Fully Kiosk start-URL: http://<pi>:8123/paneel/overzicht
+
+kiosk_mode:
+  kiosk: true            # paneel: geen kopbalk, geen zijbalk
+  admin_settings:
+    kiosk: false         # beheerders zien HA gewoon
+
+# Navigatiebalk bovenaan elk tabblad (YAML-anker, hieronder hergebruikt)
+x-nav: &nav
+  type: grid
+  column_span: 3
+  cards:
+    - type: custom:mushroom-chips-card
+      alignment: center
+      chips:
+        - type: template
+          icon: mdi:home
+          content: Overzicht
+          tap_action: { action: navigate, navigation_path: /paneel/overzicht }
+        - type: template
+          icon: mdi:lightning-bolt
+          content: Energie
+          tap_action: { action: navigate, navigation_path: /paneel/energie }
+        - type: template
+          icon: mdi:battery-high
+          content: Accu
+          tap_action: { action: navigate, navigation_path: /paneel/accu }
+        - type: template
+          icon: mdi:speaker
+          content: Muziek
+          tap_action: { action: navigate, navigation_path: /paneel/muziek }
+        - type: template
+          icon: mdi:lightbulb-group
+          content: Licht
+          tap_action: { action: navigate, navigation_path: /paneel/licht }
+
+title: Paneel
+views:
+
+  # ───────────────────────── OVERZICHT ─────────────────────────
+  - title: Overzicht
+    path: overzicht
+    type: sections
+    max_columns: 3
+    sections:
+      - *nav
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-template-card
+            primary: "{{ now().strftime('%H:%M') }}"
+            secondary: >-
+              {{ ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'][now().weekday()] }}
+              {{ now().day }}
+              {{ ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'][now().month-1] }}
+            icon: mdi:clock-outline
+            icon_color: amber
+            fill_container: true
+          - type: weather-forecast
+            entity: weather.forecast_home          # Met.no, standaard aanwezig
+            forecast_type: daily
+            show_forecast: true
+
+      - type: grid
+        cards:
+          - type: custom:power-flow-card-plus
+            title: Nu
+            watt_threshold: 1000
+            entities:
+              grid:
+                entity: sensor.p1_meter_power      # PAS AAN – HomeWizard P1, + = afname, − = teruglevering
+              solar:
+                entity: sensor.solarbank_solar_power   # PAS AAN – Anker Solix, zonnevermogen
+              battery:
+                entity: sensor.solarbank_accu_vermogen # template, zie config/templates.yaml
+                state_of_charge: sensor.solarbank_state_of_charge  # PAS AAN
+              home: {}
+          - type: tile
+            entity: sensor.p1_meter_total_gas      # PAS AAN – gasmeterstand
+            name: Gas
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.solarbank_state_of_charge   # PAS AAN
+            name: Accu
+            grid_options: { columns: 6 }
+
+      - type: grid
+        cards:
+          - type: media-control
+            entity: media_player.woonkamer         # PAS AAN – Sonos Amp Pro
+          - type: custom:mushroom-chips-card
+            alignment: center
+            chips:
+              - type: entity
+                entity: scene.woonkamer_helder     # PAS AAN – Hue-scènes
+                icon: mdi:white-balance-sunny
+                content_info: name
+                tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.woonkamer_helder } }
+              - type: entity
+                entity: scene.woonkamer_gedimd
+                icon: mdi:weather-night
+                content_info: name
+                tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.woonkamer_gedimd } }
+              - type: template
+                icon: mdi:lightbulb-off
+                content: Alles uit
+                tap_action: { action: perform-action, perform_action: light.turn_off, target: { entity_id: all } }
+
+  # ───────────────────────── ENERGIE ─────────────────────────
+  # Gebruikt de ingebouwde energiekaarten: eerst het Energie-dashboard
+  # instellen (P1 net + gas, Solarbank als zon/accu, kWh-meters als apparaten).
+  - title: Energie
+    path: energie
+    type: sections
+    max_columns: 3
+    sections:
+      - *nav
+      - type: grid
+        column_span: 2
+        cards:
+          - type: energy-date-selection
+          - type: energy-usage-graph
+          - type: energy-gas-graph
+      - type: grid
+        cards:
+          - type: energy-distribution
+            link_dashboard: false
+          - type: entities
+            title: Apparaten (HomeWizard)
+            entities:                               # PAS AAN – kWh-meters / Energy Sockets
+              - entity: sensor.wasmachine_power
+                name: Wasmachine
+              - entity: sensor.vaatwasser_power
+                name: Vaatwasser
+              - entity: switch.energy_socket_boiler
+                name: Boiler (stekker)
+
+  # ───────────────────────── ACCU ─────────────────────────
+  - title: Accu
+    path: accu
+    type: sections
+    max_columns: 3
+    sections:
+      - *nav
+      - type: grid
+        cards:
+          - type: gauge
+            entity: sensor.solarbank_state_of_charge    # PAS AAN
+            name: Laadtoestand
+            min: 0
+            max: 100
+            needle: true
+            severity: { red: 0, yellow: 20, green: 50 }
+          - type: tile
+            entity: sensor.solarbank_solar_power        # PAS AAN
+            name: Zon
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.solarbank_output_power       # PAS AAN – naar huis
+            name: Naar huis
+            grid_options: { columns: 6 }
+      - type: grid
+        column_span: 2
+        cards:
+          - type: history-graph
+            title: Laatste 24 uur
+            hours_to_show: 24
+            entities:
+              - entity: sensor.solarbank_state_of_charge
+                name: Accu %
+              - entity: sensor.solarbank_solar_power
+                name: Zon
+              - entity: sensor.solarbank_accu_vermogen
+                name: Laden (−) / ontladen (+)
+          - type: tile
+            entity: number.solarbank_output_power_setting  # PAS AAN – alleen met eigenaar-account
+            name: Uitgangsvermogen instellen
+            features:
+              - type: numeric-input
+                style: slider
+
+  # ───────────────────────── MUZIEK ─────────────────────────
+  - title: Muziek
+    path: muziek
+    type: sections
+    max_columns: 3
+    sections:
+      - *nav
+      - type: grid
+        column_span: 2
+        cards:
+          - type: media-control
+            entity: media_player.woonkamer               # PAS AAN – Sonos Amp Pro
+          - type: custom:mushroom-media-player-card
+            entity: media_player.woonkamer
+            name: Volume
+            use_media_info: false
+            show_volume_level: true
+            volume_controls: [volume_mute, volume_set, volume_buttons]
+            media_controls: [on_off, previous, play_pause_stop, next]
+            fill_container: true
+      - type: grid
+        cards:
+          - type: heading
+            heading: Favorieten
+          # Sonos-favorieten: id's staan als attribuut op sensor.sonos_favorites
+          # (Ontwikkelhulpmiddelen → Toestanden). PAS AAN.
+          - type: button
+            name: Radio 538
+            icon: mdi:radio
+            grid_options: { columns: 6 }
+            tap_action:
+              action: perform-action
+              perform_action: media_player.play_media
+              target: { entity_id: media_player.woonkamer }
+              data: { media_content_id: "FV:2/1", media_content_type: favorite_item_id }
+          - type: button
+            name: NPO Radio 2
+            icon: mdi:radio
+            grid_options: { columns: 6 }
+            tap_action:
+              action: perform-action
+              perform_action: media_player.play_media
+              target: { entity_id: media_player.woonkamer }
+              data: { media_content_id: "FV:2/2", media_content_type: favorite_item_id }
+          - type: button
+            name: TV-geluid
+            icon: mdi:television
+            grid_options: { columns: 6 }
+            tap_action:
+              action: perform-action
+              perform_action: media_player.select_source
+              target: { entity_id: media_player.woonkamer }
+              data: { source: TV }                      # bronnaam zoals de Amp Pro hem noemt
+          - type: button
+            name: Stop
+            icon: mdi:stop
+            grid_options: { columns: 6 }
+            tap_action:
+              action: perform-action
+              perform_action: media_player.media_stop
+              target: { entity_id: media_player.woonkamer }
+
+  # ───────────────────────── LICHT ─────────────────────────
+  # Hue-kamers verschijnen als light.<kamer>; Hue-scènes als scene.<kamer>_<scène>.
+  - title: Licht
+    path: licht
+    type: sections
+    max_columns: 3
+    sections:
+      - *nav
+      - type: grid
+        cards:
+          - type: heading
+            heading: Woonkamer
+          - type: tile
+            entity: light.woonkamer                       # PAS AAN
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: light.eettafel                        # PAS AAN
+            features:
+              - type: light-brightness
+      - type: grid
+        cards:
+          - type: heading
+            heading: Keuken & hal
+          - type: tile
+            entity: light.keuken                          # PAS AAN
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: light.hal                             # PAS AAN
+            features:
+              - type: light-brightness
+      - type: grid
+        cards:
+          - type: heading
+            heading: Scènes
+          - type: button
+            entity: scene.woonkamer_helder
+            name: Helder
+            icon: mdi:white-balance-sunny
+            grid_options: { columns: 6 }
+            tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.woonkamer_helder } }
+          - type: button
+            entity: scene.woonkamer_gedimd
+            name: Gedimd
+            icon: mdi:weather-night
+            grid_options: { columns: 6 }
+            tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.woonkamer_gedimd } }
+          - type: button
+            entity: scene.woonkamer_film
+            name: Film
+            icon: mdi:movie-open
+            grid_options: { columns: 6 }
+            tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.woonkamer_film } }
+          - type: button
+            name: Alles uit
+            icon: mdi:lightbulb-off
+            grid_options: { columns: 6 }
+            tap_action: { action: perform-action, perform_action: light.turn_off, target: { entity_id: all } }

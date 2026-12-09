@@ -44,22 +44,23 @@ Energie-dashboard van HA: net (import/export) en gas uit de P1, Solarbank als ac
 
 HACS-kaarten: Mushroom, power-flow-card-plus, Sonos card, mini-graph-card of apexcharts-card, kiosk-mode.
 
-## 5. Repo-indeling (gepland)
+## 5. Repo-indeling
 ```
-docs/          installatiestappen
-dashboards/    dashboard-YAML
-config/        configuration.yaml-fragmenten, automatiseringen
-secrets.example.yaml
+dashboards/paneel.yaml   voorbeelddashboard (10" liggend), plakken in de Raw-configuratie-editor
+config/templates.yaml    template-sensor accu (+ ontladen / − laden) voor de stroomkaart
+docs/preview.html        preview met voorbeeldgegevens, te openen in de browser
+docs/                    installatiestappen (volgt)
 ```
+Entity-id's met `# PAS AAN` vervangen door de echte namen zodra de integraties gekoppeld zijn.
 Echte wachtwoorden en tokens komen nooit in de repo. Uitrollen via de SSH-add-on.
 
 ## Bekend (9 dec 2026)
 - Sonos: Amp Pro.
 - Philips Hue: bridge aanwezig.
 - Gas: ja. Energiecontract: geen dynamisch (dus geen uurprijzen op het dashboard).
-- ProDVX: 10" of misschien 7". Op 7" past het Overzicht niet in één scherm: dan minder kaarten per tab en grotere knoppen.
+- ProDVX: uitgangspunt 10" liggend (1280×800).
 
 ## Open vragen
-- ProDVX: 7" of 10", exact model, liggend of staand?
+- ProDVX: exact model (10")?
 - Welke ruimte(s) bedient de Sonos Amp Pro, en zijn er nog andere Sonos-speakers?
 - Kan het Anker-account het systeem delen met een tweede account?
