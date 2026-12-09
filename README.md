@@ -48,8 +48,8 @@ HACS-kaarten: Mushroom en kiosk-mode. De scène "Nu" is een ingebouwde picture-e
 ```
 dashboards/paneel.yaml   voorbeelddashboard (10" liggend), plakken in de Raw-configuratie-editor
 config/templates.yaml    template-sensoren: accu (+ ontladen / − laden) en huisverbruik
-config/www/paneel/       scène "Nu": nu-basis.svg (dag), nu-nacht.svg (nacht), bewegende lijnen
-tools/maak_nacht.py      maakt nu-nacht.svg uit nu-basis.svg (na elke wijziging aan de dagversie draaien) → /config/www/paneel/ op de Pi
+config/www/paneel/       scène "Nu": nu-basis.svg (dag), nu-nacht.svg (nacht), bewegende lijnen → /config/www/paneel/ op de Pi
+tools/maak_nacht.py      maakt nu-nacht.svg uit nu-basis.svg (na elke wijziging aan de dagversie draaien)
 docs/preview.html        preview met voorbeeldgegevens, te openen in de browser
 docs/                    installatiestappen (volgt)
 ```
