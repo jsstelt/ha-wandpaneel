@@ -373,10 +373,9 @@ views:
             tap_action: { action: perform-action, perform_action: light.turn_off, target: { entity_id: all } }
 
   # ───────────────────────── CAMERA'S ─────────────────────────
-  # Hikvision via de officiële ONVIF-integratie (of "Generic Camera" met RTSP),
-  # zie docs/cameras.md. HA streamt via de ingebouwde go2rtc (WebRTC) – vlot op het paneel.
-  # In het raster de substream (lichter voor de Pi 4 en het paneel); tik op een beeld
-  # voor groot beeld. Minder of meer camera's: blokken weghalen of kopiëren.
+  # 6 Hikvision-camera's achter een NVR, als "Generic Camera" (RTSP) per kanaal,
+  # zie docs/cameras.md. HA streamt via de ingebouwde go2rtc (WebRTC).
+  # In het raster de substream (kanaal x02), tik op een beeld voor groot beeld.
   - title: Camera's
     path: cameras
     type: sections
@@ -387,33 +386,47 @@ views:
         column_span: 3
         cards:
           - type: grid
-            columns: 2
+            columns: 3
             square: false
             cards:
               - type: picture-entity
-                entity: camera.voordeur              # PAS AAN
-                name: Voordeur
+                entity: camera.nvr_kanaal_1          # PAS AAN – NVR kanaal 102
+                name: Voordeur                       # PAS AAN
                 camera_view: live
                 show_state: false
                 aspect_ratio: "16:9"
                 tap_action: { action: more-info }
               - type: picture-entity
-                entity: camera.oprit                 # PAS AAN
+                entity: camera.nvr_kanaal_2          # PAS AAN – NVR kanaal 202
                 name: Oprit
                 camera_view: live
                 show_state: false
                 aspect_ratio: "16:9"
                 tap_action: { action: more-info }
               - type: picture-entity
-                entity: camera.tuin                  # PAS AAN
+                entity: camera.nvr_kanaal_3          # PAS AAN – NVR kanaal 302
+                name: Zijkant
+                camera_view: live
+                show_state: false
+                aspect_ratio: "16:9"
+                tap_action: { action: more-info }
+              - type: picture-entity
+                entity: camera.nvr_kanaal_4          # PAS AAN – NVR kanaal 402
                 name: Tuin
                 camera_view: live
                 show_state: false
                 aspect_ratio: "16:9"
                 tap_action: { action: more-info }
               - type: picture-entity
-                entity: camera.achterdeur            # PAS AAN
+                entity: camera.nvr_kanaal_5          # PAS AAN – NVR kanaal 502
                 name: Achterdeur
+                camera_view: live
+                show_state: false
+                aspect_ratio: "16:9"
+                tap_action: { action: more-info }
+              - type: picture-entity
+                entity: camera.nvr_kanaal_6          # PAS AAN – NVR kanaal 602
+                name: Schuur
                 camera_view: live
                 show_state: false
                 aspect_ratio: "16:9"

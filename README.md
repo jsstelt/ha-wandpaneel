@@ -25,7 +25,7 @@ Home Assistant op een Raspberry Pi 4, met een dashboard op een ProDVX-wandpaneel
 | Anker Solix Solarbank | HACS: "Anker Solix" (community) | Cloud-API. Liefst een tweede Anker-account waarmee het systeem gedeeld wordt (zelfde account logt de app uit). Bediening als lid: nog nakijken. |
 | Sonos | Officieel | Automatisch gevonden; zelfde netwerk |
 | Philips Hue | Officieel | Koppelen met de knop op de bridge |
-| Hikvision-camera's | Officieel: ONVIF (of Generic Camera met RTSP) | Aparte gebruiker met alleen kijkrechten; substream H.264 voor het raster |
+| Hikvision-NVR, 6 camera's | Officieel: Generic Camera (RTSP) per kanaal | Aparte gebruiker met alleen kijkrechten; substream H.264 voor het raster |
 | ProDVX-paneel | Officieel: Fully Kiosk | Scherm aan/uit, helderheid, bewegingssensor |
 
 Energie-dashboard van HA: net (import/export) en gas uit de P1, Solarbank als accu en zon, kWh-meters per apparaat.
@@ -42,7 +42,7 @@ Energie-dashboard van HA: net (import/export) en gas uit de P1, Solarbank als ac
 3. **Accu** – laadtoestand, laden/ontladen, PV-opbrengst, uitgangsvermogen (als het account dat mag).
 4. **Muziek** – Sonos-kaart (HACS): groepen, volume, favorieten.
 5. **Licht** – Hue per kamer, scènes, dimmers (Mushroom-kaarten).
-6. **Camera's** – Hikvision live in een raster van 2×2 (ONVIF of RTSP via go2rtc), tikken = groot beeld. Zie docs/cameras.md.
+6. **Camera's** – 6 Hikvision-camera's achter een NVR, live in een raster van 3×2 (Generic Camera/RTSP via go2rtc), tikken = groot beeld. Zie docs/cameras.md.
 
 HACS-kaarten: Mushroom en kiosk-mode. De scène "Nu" is een ingebouwde picture-elements-kaart.
 
@@ -60,6 +60,7 @@ Echte wachtwoorden en tokens komen nooit in de repo. Uitrollen via de SSH-add-on
 
 ## Bekend (9 dec 2026)
 - Sonos: Amp Pro.
+- Camera's: 6 Hikvision-camera's achter een NVR.
 - Philips Hue: bridge aanwezig.
 - Gas: ja. Energiecontract: geen dynamisch (dus geen uurprijzen op het dashboard).
 - ProDVX: uitgangspunt 10" liggend (1280×800).
