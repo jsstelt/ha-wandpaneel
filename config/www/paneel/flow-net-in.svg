@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
   <!-- afname van het net -->
-  <path d="M316 238 Q280 205 248 205" fill="none" stroke="#7e8aa0" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11">
-    <animate attributeName="stroke-dashoffset" from="12" to="0" dur="0.8s" repeatCount="indefinite"/>
+  <path d="M690 340V355H452Q440 355 440 343V295" fill="none" stroke="#3ddc4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9">
+    <animate attributeName="stroke-dashoffset" from="10" to="0" dur="0.6s" repeatCount="indefinite"/>
   </path>
 </svg>

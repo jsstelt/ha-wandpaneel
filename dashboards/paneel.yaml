@@ -61,34 +61,19 @@ views:
     sections:
       - *nav
 
+      # Links (2 kolommen breed): de scène "Nu", zoals de HomeWizard-app.
       - type: grid
+        column_span: 2
         cards:
-          - type: custom:mushroom-template-card
-            primary: "{{ now().strftime('%H:%M') }}"
-            secondary: >-
-              {{ ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'][now().weekday()] }}
-              {{ now().day }}
-              {{ ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'][now().month-1] }}
-            icon: mdi:clock-outline
-            icon_color: amber
-            fill_container: true
-          - type: weather-forecast
-            entity: weather.forecast_home          # Met.no, standaard aanwezig
-            forecast_type: daily
-            show_forecast: true
-
-      - type: grid
-        cards:
-          # "Nu": huisje in het midden met bollen zon / accu / net (zoals de HomeWizard-app).
           # Ingebouwde picture-elements-kaart. De SVG's uit config/www/paneel/ horen in
           # /config/www/paneel/ op de Pi (= /local/paneel/). Bewegende lijnen verschijnen
           # alleen als er stroom loopt, in de juiste richting.
           #   sensor.p1_meter_power          PAS AAN – HomeWizard P1, + = afname, − = teruglevering
           #   sensor.solarbank_solar_power   PAS AAN – Anker Solix, zonnevermogen
+          #   sensor.solarbank_state_of_charge PAS AAN – Anker Solix, laadtoestand %
           #   sensor.solarbank_accu_vermogen template (+ ontladen, − laden), config/templates.yaml
           #   sensor.huisverbruik            template, config/templates.yaml
           - type: picture-elements
-            title: Nu
             image: /local/paneel/nu-basis.svg
             elements:
               - type: conditional
@@ -117,28 +102,39 @@ views:
                 elements:
                   - { type: image, image: /local/paneel/flow-net-uit.svg, tap_action: { action: none }, style: { left: 50%, top: 50%, width: 100% } }
 
-              # iconen in de bollen
-              - { type: icon, icon: mdi:solar-power-variant, entity: sensor.solarbank_solar_power, style: { left: 50%, top: 10.7%, color: "#ffb300", --mdc-icon-size: 26px } }
-              - { type: icon, icon: mdi:home-battery, entity: sensor.solarbank_state_of_charge, style: { left: 13.75%, top: 80%, color: "#4caf50", --mdc-icon-size: 26px } }
-              - { type: icon, icon: mdi:transmission-tower, entity: sensor.p1_meter_power, style: { left: 86.25%, top: 80%, color: "#9aa0ad", --mdc-icon-size: 26px } }
+              # onderste rij: labels Zon / Verbruik / Net staan in de SVG, Accu toont het %
+              - { type: state-label, entity: sensor.solarbank_state_of_charge, prefix: "Accu ", style: { left: 62.5%, top: 88%, color: "#c3c8d0", font-size: 17px, white-space: nowrap } }
+              - { type: state-label, entity: sensor.solarbank_solar_power, style: { left: 12.5%, top: 94.7%, color: "#ffffff", font-size: 24px, font-weight: 500, white-space: nowrap } }
+              - { type: state-label, entity: sensor.huisverbruik, style: { left: 37.5%, top: 94.7%, color: "#ffffff", font-size: 24px, font-weight: 500, white-space: nowrap } }
+              - { type: state-label, entity: sensor.solarbank_accu_vermogen, style: { left: 62.5%, top: 94.7%, color: "#ffffff", font-size: 24px, font-weight: 500, white-space: nowrap } }
+              - { type: state-label, entity: sensor.p1_meter_power, style: { left: 87.5%, top: 94.7%, color: "#ffffff", font-size: 24px, font-weight: 500, white-space: nowrap } }
+          - type: horizontal-stack
+            cards:
+              - type: tile
+                entity: sensor.solarbank_daily_solar_energy   # PAS AAN – opwek vandaag
+                name: Zon vandaag
+                icon: mdi:solar-power-variant
+              - type: tile
+                entity: sensor.p1_meter_total_gas             # PAS AAN – gasmeterstand
+                name: Gas
+                icon: mdi:fire
 
-              # waarden
-              - { type: state-label, entity: sensor.solarbank_solar_power, style: { left: 50%, top: 18%, color: "#e6e8ee", font-size: 14px, font-weight: 500, white-space: nowrap } }
-              - { type: state-label, entity: sensor.solarbank_accu_vermogen, style: { left: 13.75%, top: 87.3%, color: "#e6e8ee", font-size: 14px, font-weight: 500, white-space: nowrap } }
-              - { type: state-label, entity: sensor.p1_meter_power, style: { left: 86.25%, top: 87.3%, color: "#e6e8ee", font-size: 14px, font-weight: 500, white-space: nowrap } }
-              - { type: state-label, entity: sensor.solarbank_state_of_charge, prefix: "Accu ", style: { left: 13.75%, top: 68.3%, color: "#9aa0ad", font-size: 14px, white-space: nowrap } }
-              - { type: state-label, entity: sensor.huisverbruik, style: { left: 50%, top: 66%, color: "#ffffff", font-size: 22px, font-weight: 500, white-space: nowrap } }
-          - type: tile
-            entity: sensor.p1_meter_total_gas      # PAS AAN – gasmeterstand
-            name: Gas
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.solarbank_state_of_charge   # PAS AAN
-            name: Accu
-            grid_options: { columns: 6 }
-
+      # Rechts: klok, weer, Sonos, Hue-scènes
       - type: grid
         cards:
+          - type: custom:mushroom-template-card
+            primary: "{{ now().strftime('%H:%M') }}"
+            secondary: >-
+              {{ ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'][now().weekday()] }}
+              {{ now().day }}
+              {{ ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'][now().month-1] }}
+            icon: mdi:clock-outline
+            icon_color: amber
+            fill_container: true
+          - type: weather-forecast
+            entity: weather.forecast_home          # Met.no, standaard aanwezig
+            forecast_type: daily
+            show_forecast: true
           - type: media-control
             entity: media_player.woonkamer         # PAS AAN – Sonos Amp Pro
           - type: custom:mushroom-chips-card

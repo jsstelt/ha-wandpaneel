@@ -1,22 +1,151 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
-  <!-- Achtergrond voor de kaart "Nu": huisje in het midden, bollen zon / accu / net.
-       Waarden en iconen komen er als picture-elements overheen (dashboards/paneel.yaml). -->
-  <g fill="none" stroke="#3a3f4b" stroke-width="4" stroke-linecap="round">
-    <path d="M200 76 L200 118"/>
-    <path d="M84 238 Q120 205 152 205"/>
-    <path d="M316 238 Q280 205 248 205"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <!-- Scène voor de kaart "Nu": lucht met zon, huis met zonnepanelen en accu, VW Transporter
+       (Indium Grey, zonder logo), mast voor het net. Waarden en bewegende stroomlijnen komen er
+       als picture-elements overheen (dashboards/paneel.yaml). Eigen tekening. -->
+  <defs>
+    <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f7fd6"/>
+      <stop offset=".55" stop-color="#7fb2e6"/>
+      <stop offset="1" stop-color="#b9d8f0"/>
+    </linearGradient>
+    <radialGradient id="zongloed" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6c4" stop-opacity=".9"/>
+      <stop offset=".45" stop-color="#ffd54f" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffd54f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="grond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b8f3f"/>
+      <stop offset=".25" stop-color="#2a6a31"/>
+      <stop offset=".6" stop-color="#1d2a22"/>
+      <stop offset="1" stop-color="#1c1c1c"/>
+    </linearGradient>
+    <linearGradient id="lak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d8287"/>
+      <stop offset=".35" stop-color="#62676c"/>
+      <stop offset="1" stop-color="#4a4e52"/>
+    </linearGradient>
+    <linearGradient id="paneel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c3e66"/>
+      <stop offset="1" stop-color="#151f36"/>
+    </linearGradient>
+    <linearGradient id="binnen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3d6c3"/>
+      <stop offset="1" stop-color="#cbbca6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- lucht -->
+  <rect width="800" height="340" fill="url(#lucht)"/>
+
+  <!-- zon -->
+  <circle cx="175" cy="90" r="80" fill="url(#zongloed)"/>
+  <g stroke="#ffd54f" stroke-width="5" stroke-linecap="round">
+    <path d="M175 40v-14M175 140v14M125 90h-14M225 90h14M140 55l-10-10M210 125l10 10M210 55l10-10M140 125l-10 10"/>
   </g>
-  <!-- huisje -->
-  <path d="M200 112 L134 162 L148 162 L148 228 L252 228 L252 162 L266 162 Z"
-        fill="#1a2c4a" stroke="#5c9cff" stroke-width="4" stroke-linejoin="round"/>
-  <!-- bollen -->
-  <circle cx="200" cy="42" r="34" fill="#2b2410" stroke="#ffb300" stroke-width="4"/>
-  <circle cx="55" cy="250" r="34" fill="#16261a" stroke="#4caf50" stroke-width="4"/>
-  <circle cx="345" cy="250" r="34" fill="#22262e" stroke="#7e8aa0" stroke-width="4"/>
-  <!-- vaste teksten -->
-  <g font-family="Roboto, Arial, sans-serif" font-size="14" fill="#9aa0ad" text-anchor="middle">
-    <text x="200" y="182">Verbruik</text>
-    <text x="146" y="47" text-anchor="end">Zon</text>
-    <text x="345" y="208">Net</text>
+  <circle cx="175" cy="90" r="30" fill="#ffcf33" stroke="#ffe27a" stroke-width="4"/>
+
+  <!-- wolken -->
+  <g fill="#ffffff" opacity=".85">
+    <path d="M560 150a26 26 0 0 1 48-14a32 32 0 0 1 58 10a22 22 0 0 1 6 44h-104a20 20 0 0 1-8-40z"/>
+    <path d="M30 230a20 20 0 0 1 36-10a26 26 0 0 1 46 8a17 17 0 0 1 4 34h-82a16 16 0 0 1-4-32z" opacity=".8"/>
+  </g>
+
+  <!-- windmolen in de verte -->
+  <g stroke="#e8f1f8" stroke-width="3" stroke-linecap="round" opacity=".75">
+    <path d="M735 300v-92"/>
+    <path d="M735 208l-4-40M735 208l36 18M735 208l-34 22"/>
+  </g>
+
+  <!-- heuvels -->
+  <path d="M0 300Q170 236 380 286T800 262V345H0Z" fill="#4aa34f"/>
+  <path d="M0 320Q260 278 520 312T800 300V345H0Z" fill="#3e9445"/>
+
+  <!-- bomen -->
+  <g fill="#2f7a37">
+    <ellipse cx="112" cy="300" rx="16" ry="34"/>
+    <ellipse cx="600" cy="300" rx="20" ry="38"/>
+    <ellipse cx="628" cy="314" rx="14" ry="24" fill="#357f3c"/>
+  </g>
+
+  <!-- grond -->
+  <rect y="332" width="800" height="118" fill="url(#grond)"/>
+
+  <!-- mast voor het net -->
+  <g stroke="#cfd6de" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M690 340V236M676 250h28M680 266h20"/>
+    <path d="M704 250Q750 262 800 256M676 250Q640 258 620 252" stroke-width="1.5" opacity=".7"/>
+  </g>
+  <rect x="680" y="322" width="20" height="18" rx="2" fill="#5d646e" stroke="#cfd6de" stroke-width="1.5"/>
+
+  <!-- vaste stroomlijnen (gedimd); de bewegende versies liggen er via de kaart overheen -->
+  <g fill="none" stroke="#2c6b35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M425 205L440 265"/>
+    <path d="M532 292V280H455"/>
+    <path d="M690 340V355H452Q440 355 440 343V295"/>
+  </g>
+  <path d="M200 102L395 190" stroke="#ffe27a" stroke-width="2" stroke-dasharray="3 7" opacity=".7"/>
+
+  <!-- huis: lange zijde met dak en zonnepanelen -->
+  <rect x="320" y="230" width="130" height="102" fill="#3d424d"/>
+  <path d="M312 234L375 166H507L450 234Z" fill="#2c3038"/>
+  <path d="M336 226L380 178H486L444 226Z" fill="url(#paneel)" stroke="#4e6aa3" stroke-width="1.5"/>
+  <g stroke="#4e6aa3" stroke-width="1" opacity=".8">
+    <path d="M353 226L396 178M371 226L413 178M389 226L431 178M407 226L448 178M425 226L466 178"/>
+    <path d="M358 202H465"/>
+  </g>
+  <!-- raam in de zijgevel -->
+  <rect x="338" y="258" width="34" height="26" rx="2" fill="#20242b" stroke="#565c68" stroke-width="2"/>
+  <circle cx="352" cy="270" r="7" fill="#2b3039"/>
+
+  <!-- huis: kopgevel opengewerkt -->
+  <path d="M450 234L505 168L562 234V332H450Z" fill="url(#binnen)"/>
+  <path d="M450 234L505 168L562 234" fill="none" stroke="#3d424d" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M450 234V332M562 234V332" stroke="#3d424d" stroke-width="10"/>
+  <!-- interieur: lamp, bank, accu -->
+  <path d="M468 272V328M462 328h12" stroke="#7b7266" stroke-width="2.5"/>
+  <path d="M460 262h16l-3 10h-10z" fill="#f4efe6" stroke="#bfb5a6"/>
+  <rect x="478" y="312" width="38" height="16" rx="4" fill="#9a8f80"/>
+  <rect x="482" y="304" width="30" height="10" rx="3" fill="#aea392"/>
+  <rect x="524" y="292" width="24" height="36" rx="3" fill="#2a2e35" stroke="#4b515c" stroke-width="1.5"/>
+  <rect x="534" y="298" width="4" height="10" rx="1" fill="#3ddc4a"/>
+  <rect x="534" y="312" width="4" height="10" rx="1" fill="#3ddc4a" opacity=".6"/>
+
+  <!-- knooppunt -->
+  <circle cx="440" cy="280" r="15" fill="#151719" stroke="#3ddc4a" stroke-width="2.5"/>
+  <path d="M443 270l-9 12h6l-3 9 9-12h-6z" fill="#3ddc4a"/>
+
+  <!-- VW Transporter (T6.1-achtig busje, Indium Grey, zonder logo), neus naar links -->
+  <g>
+    <ellipse cx="228" cy="333" rx="86" ry="5" fill="#000" opacity=".25"/>
+    <path d="M305 326V270Q305 262 297 262H196Q187 262 182 269L163 296Q152 299 150 308V320Q150 328 158 328H305Z" fill="url(#lak)"/>
+    <!-- ramen -->
+    <path d="M190 270H230V292H176Z" fill="#1c2430"/>
+    <path d="M236 270H268V292H236Z" fill="#1c2430"/>
+    <path d="M274 270H298V292H274Z" fill="#1c2430"/>
+    <path d="M182 271L170 292" stroke="#2a3442" stroke-width="2"/>
+    <!-- schuifdeur, lijnen -->
+    <path d="M233 268V324M271 268V324" stroke="#44484c" stroke-width="1.5"/>
+    <path d="M232 300h10" stroke="#2e3134" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M152 306H305" stroke="#7d8287" stroke-width="1"/>
+    <!-- bumper, grille, licht -->
+    <path d="M149 314H170V328H158Q150 328 150 320Z" fill="#26292c"/>
+    <path d="M152 300h14" stroke="#1d2023" stroke-width="5" stroke-linecap="round"/>
+    <path d="M152 300h14" stroke="#c9ced3" stroke-width="1"/>
+    <path d="M153 293q4-3 10-2l-2 5h-8z" fill="#e9f2ff"/>
+    <rect x="300" y="276" width="5" height="12" rx="1" fill="#c0392b"/>
+    <!-- wielen -->
+    <g>
+      <circle cx="186" cy="328" r="15" fill="#151617"/>
+      <circle cx="186" cy="328" r="8" fill="#9aa0a6"/>
+      <circle cx="276" cy="328" r="15" fill="#151617"/>
+      <circle cx="276" cy="328" r="8" fill="#9aa0a6"/>
+    </g>
+  </g>
+
+  <!-- labels onderin (waarden komen via de kaart) -->
+  <g font-family="Roboto, Arial, sans-serif" font-size="17" fill="#c3c8d0" text-anchor="middle">
+    <text x="100" y="396">Zon</text>
+    <text x="300" y="396">Verbruik</text>
+    <text x="700" y="396">Net</text>
   </g>
 </svg>
