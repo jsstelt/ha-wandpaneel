@@ -17,3 +17,16 @@
       availability: >-
         {{ has_value('sensor.solarbank_charging_power')
            and has_value('sensor.solarbank_discharging_power') }}
+
+    # Verbruik in huis = net (+ afname / − teruglevering) + zon + accu (+ ontladen / − laden).
+    # Wordt in het huisje van de kaart "Nu" getoond.
+    - name: Huisverbruik
+      unique_id: huisverbruik
+      unit_of_measurement: W
+      device_class: power
+      state_class: measurement
+      state: >-
+        {{ [ (states('sensor.p1_meter_power') | float(0))
+           + (states('sensor.solarbank_solar_power') | float(0))
+           + (states('sensor.solarbank_accu_vermogen') | float(0)), 0 ] | max | round(0) }}
+      availability: "{{ has_value('sensor.p1_meter_power') }}"

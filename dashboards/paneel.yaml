@@ -5,8 +5,10 @@
 #
 # Nodig uit HACS (Frontend):
 #   - Mushroom                (custom:mushroom-*)
-#   - Power Flow Card Plus    (custom:power-flow-card-plus)
 #   - Kiosk Mode              (verbergt kop- en zijbalk op het paneel)
+#
+# Bestanden: config/www/paneel/*.svg → /config/www/paneel/ op de Pi
+# (map www nieuw? dan HA één keer herstarten).
 #
 # Gebruiken:
 #   Instellingen → Dashboards → Dashboard toevoegen → "Nieuw dashboard vanaf nul",
@@ -77,18 +79,55 @@ views:
 
       - type: grid
         cards:
-          - type: custom:power-flow-card-plus
+          # "Nu": huisje in het midden met bollen zon / accu / net (zoals de HomeWizard-app).
+          # Ingebouwde picture-elements-kaart. De SVG's uit config/www/paneel/ horen in
+          # /config/www/paneel/ op de Pi (= /local/paneel/). Bewegende lijnen verschijnen
+          # alleen als er stroom loopt, in de juiste richting.
+          #   sensor.p1_meter_power          PAS AAN – HomeWizard P1, + = afname, − = teruglevering
+          #   sensor.solarbank_solar_power   PAS AAN – Anker Solix, zonnevermogen
+          #   sensor.solarbank_accu_vermogen template (+ ontladen, − laden), config/templates.yaml
+          #   sensor.huisverbruik            template, config/templates.yaml
+          - type: picture-elements
             title: Nu
-            watt_threshold: 1000
-            entities:
-              grid:
-                entity: sensor.p1_meter_power      # PAS AAN – HomeWizard P1, + = afname, − = teruglevering
-              solar:
-                entity: sensor.solarbank_solar_power   # PAS AAN – Anker Solix, zonnevermogen
-              battery:
-                entity: sensor.solarbank_accu_vermogen # template, zie config/templates.yaml
-                state_of_charge: sensor.solarbank_state_of_charge  # PAS AAN
-              home: {}
+            image: /local/paneel/nu-basis.svg
+            elements:
+              - type: conditional
+                conditions:
+                  - { condition: numeric_state, entity: sensor.solarbank_solar_power, above: 5 }
+                elements:
+                  - { type: image, image: /local/paneel/flow-zon.svg, tap_action: { action: none }, style: { left: 50%, top: 50%, width: 100% } }
+              - type: conditional
+                conditions:
+                  - { condition: numeric_state, entity: sensor.solarbank_accu_vermogen, above: 5 }
+                elements:
+                  - { type: image, image: /local/paneel/flow-accu-uit.svg, tap_action: { action: none }, style: { left: 50%, top: 50%, width: 100% } }
+              - type: conditional
+                conditions:
+                  - { condition: numeric_state, entity: sensor.solarbank_accu_vermogen, below: -5 }
+                elements:
+                  - { type: image, image: /local/paneel/flow-accu-in.svg, tap_action: { action: none }, style: { left: 50%, top: 50%, width: 100% } }
+              - type: conditional
+                conditions:
+                  - { condition: numeric_state, entity: sensor.p1_meter_power, above: 5 }
+                elements:
+                  - { type: image, image: /local/paneel/flow-net-in.svg, tap_action: { action: none }, style: { left: 50%, top: 50%, width: 100% } }
+              - type: conditional
+                conditions:
+                  - { condition: numeric_state, entity: sensor.p1_meter_power, below: -5 }
+                elements:
+                  - { type: image, image: /local/paneel/flow-net-uit.svg, tap_action: { action: none }, style: { left: 50%, top: 50%, width: 100% } }
+
+              # iconen in de bollen
+              - { type: icon, icon: mdi:solar-power-variant, entity: sensor.solarbank_solar_power, style: { left: 50%, top: 10.7%, color: "#ffb300", --mdc-icon-size: 26px } }
+              - { type: icon, icon: mdi:home-battery, entity: sensor.solarbank_state_of_charge, style: { left: 13.75%, top: 80%, color: "#4caf50", --mdc-icon-size: 26px } }
+              - { type: icon, icon: mdi:transmission-tower, entity: sensor.p1_meter_power, style: { left: 86.25%, top: 80%, color: "#9aa0ad", --mdc-icon-size: 26px } }
+
+              # waarden
+              - { type: state-label, entity: sensor.solarbank_solar_power, style: { left: 50%, top: 18%, color: "#e6e8ee", font-size: 14px, font-weight: 500, white-space: nowrap } }
+              - { type: state-label, entity: sensor.solarbank_accu_vermogen, style: { left: 13.75%, top: 87.3%, color: "#e6e8ee", font-size: 14px, font-weight: 500, white-space: nowrap } }
+              - { type: state-label, entity: sensor.p1_meter_power, style: { left: 86.25%, top: 87.3%, color: "#e6e8ee", font-size: 14px, font-weight: 500, white-space: nowrap } }
+              - { type: state-label, entity: sensor.solarbank_state_of_charge, prefix: "Accu ", style: { left: 13.75%, top: 68.3%, color: "#9aa0ad", font-size: 14px, white-space: nowrap } }
+              - { type: state-label, entity: sensor.huisverbruik, style: { left: 50%, top: 66%, color: "#ffffff", font-size: 22px, font-weight: 500, white-space: nowrap } }
           - type: tile
             entity: sensor.p1_meter_total_gas      # PAS AAN – gasmeterstand
             name: Gas

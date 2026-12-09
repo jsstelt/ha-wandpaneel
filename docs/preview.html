@@ -95,18 +95,32 @@
     </div>
     <div class="col">
       <div class="card"><h3>Nu</h3>
-        <div class="flow">
-          <svg viewBox="0 0 360 290">
-            <path d="M70 70 Q180 70 180 145" stroke="#ffb300" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
-            <path d="M180 145 Q180 220 290 220" stroke="#5c9cff" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
-            <path d="M70 220 Q180 220 180 145" stroke="#4caf50" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
-            <path d="M290 70 Q180 70 180 145" stroke="#7e8aa0" stroke-width="3" fill="none" stroke-dasharray="4 8" class="dot"/>
-          </svg>
-          <div class="node" style="left:27px;top:27px;border-color:var(--sun)"><i>☀️</i><b>420 W</b>zon</div>
-          <div class="node" style="right:27px;top:27px;border-color:var(--grid)"><i>🔌</i><b>180 W</b>net</div>
-          <div class="node" style="left:27px;bottom:27px;border-color:var(--bat)"><i>🔋</i><b>150 W</b>72 %</div>
-          <div class="node" style="right:27px;bottom:27px;border-color:var(--home)"><i>🏠</i><b>750 W</b>huis</div>
-        </div>
+        <!-- zelfde tekening als config/www/paneel/*.svg + de picture-elements-waarden -->
+        <svg viewBox="0 0 400 300" style="width:100%;display:block" font-family="Roboto, Arial, sans-serif">
+          <g fill="none" stroke="#3a3f4b" stroke-width="4" stroke-linecap="round">
+            <path d="M200 76 L200 118"/><path d="M84 238 Q120 205 152 205"/><path d="M316 238 Q280 205 248 205"/>
+          </g>
+          <g fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11">
+            <path d="M200 76 L200 118" stroke="#ffb300"><animate attributeName="stroke-dashoffset" from="12" to="0" dur="0.8s" repeatCount="indefinite"/></path>
+            <path d="M84 238 Q120 205 152 205" stroke="#4caf50"><animate attributeName="stroke-dashoffset" from="12" to="0" dur="0.8s" repeatCount="indefinite"/></path>
+            <path d="M316 238 Q280 205 248 205" stroke="#7e8aa0"><animate attributeName="stroke-dashoffset" from="12" to="0" dur="0.8s" repeatCount="indefinite"/></path>
+          </g>
+          <path d="M200 112 L134 162 L148 162 L148 228 L252 228 L252 162 L266 162 Z" fill="#1a2c4a" stroke="#5c9cff" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="200" cy="42" r="34" fill="#2b2410" stroke="#ffb300" stroke-width="4"/>
+          <circle cx="55" cy="250" r="34" fill="#16261a" stroke="#4caf50" stroke-width="4"/>
+          <circle cx="345" cy="250" r="34" fill="#22262e" stroke="#7e8aa0" stroke-width="4"/>
+          <g font-size="14" fill="#9aa0ad" text-anchor="middle">
+            <text x="200" y="182">Verbruik</text><text x="146" y="47" text-anchor="end">Zon</text>
+            <text x="345" y="208">Net</text><text x="55" y="209">Accu 72 %</text>
+          </g>
+          <g text-anchor="middle" font-size="20">
+            <text x="200" y="38">☀️</text><text x="55" y="246">🔋</text><text x="345" y="246">⚡</text>
+          </g>
+          <g text-anchor="middle" font-size="14" font-weight="500" fill="#e6e8ee">
+            <text x="200" y="60">420 W</text><text x="55" y="267">150 W</text><text x="345" y="267">180 W</text>
+          </g>
+          <text x="200" y="208" text-anchor="middle" font-size="22" font-weight="500" fill="#fff">750 W</text>
+        </svg>
       </div>
       <div class="row">
         <div class="tile"><div class="ico" style="background:#4a2416;color:var(--gas)">🔥</div><div><b>Gas</b><span>2 104,3 m³</span></div></div>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <!-- Achtergrond voor de kaart "Nu": huisje in het midden, bollen zon / accu / net.
+       Waarden en iconen komen er als picture-elements overheen (dashboards/paneel.yaml). -->
+  <g fill="none" stroke="#3a3f4b" stroke-width="4" stroke-linecap="round">
+    <path d="M200 76 L200 118"/>
+    <path d="M84 238 Q120 205 152 205"/>
+    <path d="M316 238 Q280 205 248 205"/>
+  </g>
+  <!-- huisje -->
+  <path d="M200 112 L134 162 L148 162 L148 228 L252 228 L252 162 L266 162 Z"
+        fill="#1a2c4a" stroke="#5c9cff" stroke-width="4" stroke-linejoin="round"/>
+  <!-- bollen -->
+  <circle cx="200" cy="42" r="34" fill="#2b2410" stroke="#ffb300" stroke-width="4"/>
+  <circle cx="55" cy="250" r="34" fill="#16261a" stroke="#4caf50" stroke-width="4"/>
+  <circle cx="345" cy="250" r="34" fill="#22262e" stroke="#7e8aa0" stroke-width="4"/>
+  <!-- vaste teksten -->
+  <g font-family="Roboto, Arial, sans-serif" font-size="14" fill="#9aa0ad" text-anchor="middle">
+    <text x="200" y="182">Verbruik</text>
+    <text x="146" y="47" text-anchor="end">Zon</text>
+    <text x="345" y="208">Net</text>
+  </g>
+</svg>
