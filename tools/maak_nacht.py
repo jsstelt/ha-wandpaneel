@@ -88,6 +88,11 @@ assert n == 1, "ZON-markers niet gevonden"
 svg, n = re.subn(r"  <!-- ZONLIJN-BEGIN -->.*?<!-- ZONLIJN-EIND -->", "", svg, flags=re.S)
 assert n == 1, "ZONLIJN-markers niet gevonden"
 
+# gedimde gele lijn panelen -> knooppunt weg
+PANEELLIJN = '  <path d="M440 222V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>\n'
+assert PANEELLIJN in svg, "gele paneellijn niet gevonden"
+svg = svg.replace(PANEELLIJN, "")
+
 # lamp binnen feller
 svg = svg.replace('<circle cx="470" cy="290" r="22" fill="url(#lampgloed)"/>',
                   '<circle cx="470" cy="290" r="40" fill="url(#lampgloed)"/>')
