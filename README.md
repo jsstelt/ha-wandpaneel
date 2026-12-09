@@ -36,7 +36,7 @@ Energie-dashboard van HA: net (import/export) en gas uit de P1, Solarbank als ac
 - Scherm aan bij beweging/aanraking, 's nachts dimmen via een automatisering.
 
 ## 4. Dashboard-indeling
-1. **Overzicht** – klok en weer, scène met zon, huis en net (zoals de HomeWizard-app; na zonsondergang maan en binnenverlichting), huidig verbruik, Sonos "nu speelt", Hue-scèneknoppen.
+1. **Overzicht** – klok en weer, scène met zon, huis en net (zoals de HomeWizard-app; na zonsondergang maan en binnenverlichting), huidig verbruik, Sonos met grote bedienknoppen en volume.
 2. **Energie** – grafieken per dag/maand, verbruik per kWh-meter, gas.
 3. **Accu** – laadtoestand, laden/ontladen, PV-opbrengst, uitgangsvermogen (als het account dat mag).
 4. **Muziek** – Sonos-kaart (HACS): groepen, volume, favorieten.

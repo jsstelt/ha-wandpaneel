@@ -125,7 +125,7 @@ views:
                 name: Gas
                 icon: mdi:fire
 
-      # Rechts: klok, weer, Sonos, Hue-scènes
+      # Rechts: klok, weer, Sonos
       - type: grid
         cards:
           - type: custom:mushroom-template-card
@@ -141,25 +141,37 @@ views:
             entity: weather.forecast_home          # Met.no, standaard aanwezig
             forecast_type: daily
             show_forecast: true
+          # Sonos Amp Pro: hoes en titel, daaronder grote bedienknoppen en volume.
           - type: media-control
             entity: media_player.woonkamer         # PAS AAN – Sonos Amp Pro
-          - type: custom:mushroom-chips-card
-            alignment: center
-            chips:
-              - type: entity
-                entity: scene.woonkamer_helder     # PAS AAN – Hue-scènes
-                icon: mdi:white-balance-sunny
-                content_info: name
-                tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.woonkamer_helder } }
-              - type: entity
-                entity: scene.woonkamer_gedimd
-                icon: mdi:weather-night
-                content_info: name
-                tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.woonkamer_gedimd } }
-              - type: template
-                icon: mdi:lightbulb-off
-                content: Alles uit
-                tap_action: { action: perform-action, perform_action: light.turn_off, target: { entity_id: all } }
+          - type: horizontal-stack
+            cards:
+              - type: button
+                icon: mdi:skip-previous
+                icon_height: 56px
+                show_name: false
+                tap_action: { action: perform-action, perform_action: media_player.media_previous_track, target: { entity_id: media_player.woonkamer } }
+              - type: button
+                entity: media_player.woonkamer
+                icon: mdi:play-pause
+                icon_height: 56px
+                show_name: false
+                show_state: false
+                tap_action: { action: perform-action, perform_action: media_player.media_play_pause, target: { entity_id: media_player.woonkamer } }
+              - type: button
+                icon: mdi:skip-next
+                icon_height: 56px
+                show_name: false
+                tap_action: { action: perform-action, perform_action: media_player.media_next_track, target: { entity_id: media_player.woonkamer } }
+          - type: custom:mushroom-media-player-card
+            entity: media_player.woonkamer
+            name: Volume
+            icon: mdi:volume-high
+            use_media_info: false
+            show_volume_level: true
+            volume_controls: [volume_mute, volume_set]
+            media_controls: []
+            fill_container: true
 
   # ───────────────────────── ENERGIE ─────────────────────────
   # Gebruikt de ingebouwde energiekaarten: eerst het Energie-dashboard
