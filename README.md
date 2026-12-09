@@ -36,7 +36,7 @@ Energie-dashboard van HA: net (import/export) en gas uit de P1, Solarbank als ac
 - Scherm aan bij beweging/aanraking, 's nachts dimmen via een automatisering.
 
 ## 4. Dashboard-indeling
-1. **Overzicht** – klok en weer, scène met zon, huis, Transporter en net (zoals de HomeWizard-app), huidig verbruik, Sonos "nu speelt", Hue-scèneknoppen.
+1. **Overzicht** – klok en weer, scène met zon, huis en net (zoals de HomeWizard-app; na zonsondergang maan en binnenverlichting), huidig verbruik, Sonos "nu speelt", Hue-scèneknoppen.
 2. **Energie** – grafieken per dag/maand, verbruik per kWh-meter, gas.
 3. **Accu** – laadtoestand, laden/ontladen, PV-opbrengst, uitgangsvermogen (als het account dat mag).
 4. **Muziek** – Sonos-kaart (HACS): groepen, volume, favorieten.
@@ -48,9 +48,9 @@ HACS-kaarten: Mushroom en kiosk-mode. De scène "Nu" is een ingebouwde picture-e
 ```
 dashboards/paneel.yaml   voorbeelddashboard (10" liggend), plakken in de Raw-configuratie-editor
 config/templates.yaml    template-sensoren: accu (+ ontladen / − laden) en huisverbruik
-config/www/paneel/       scène "Nu" (zon, huis met panelen en accu, Transporter, net) + bewegende lijnen → /config/www/paneel/ op de Pi
+config/www/paneel/       scène "Nu": nu-basis.svg (dag), nu-nacht.svg (nacht), bewegende lijnen
+tools/maak_nacht.py      maakt nu-nacht.svg uit nu-basis.svg (na elke wijziging aan de dagversie draaien) → /config/www/paneel/ op de Pi
 docs/preview.html        preview met voorbeeldgegevens, te openen in de browser
-tools/teken_transporter.py  tekent het busje (VW Transporter T6.1, Indium Grey) in nu-basis.svg
 docs/                    installatiestappen (volgt)
 ```
 Entity-id's met `# PAS AAN` vervangen door de echte namen zodra de integraties gekoppeld zijn.

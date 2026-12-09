@@ -73,8 +73,14 @@ views:
           #   sensor.solarbank_state_of_charge PAS AAN – Anker Solix, laadtoestand %
           #   sensor.solarbank_accu_vermogen template (+ ontladen, − laden), config/templates.yaml
           #   sensor.huisverbruik            template, config/templates.yaml
+          # Dag/nacht: sun.sun (standaard in HA) wisselt de achtergrond. Na zonsondergang
+          # nu-nacht.svg: maan en sterren, donkere omgeving, binnenverlichting aan.
           - type: picture-elements
             image: /local/paneel/nu-basis.svg
+            entity: sun.sun
+            state_image:
+              above_horizon: /local/paneel/nu-basis.svg
+              below_horizon: /local/paneel/nu-nacht.svg
             elements:
               - type: conditional
                 conditions:
