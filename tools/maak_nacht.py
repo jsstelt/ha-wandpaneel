@@ -45,6 +45,7 @@ KLEUREN = {
     "#6b5248": "#2e2420", "#8a736a": "#3a302b", "#353a43": "#20232a",
     # voordeur, buitenlamp aan
     "#b98a55": "#5a4126", "#9c6f3f": "#47321d",
+    "#cdd2d8": "#8e8775", "#e3e6ea": "#a59c84", "#a9aeb5": "#6c675c",  # berging
     # dakraam (doorsnede): donkere ruit, daglicht valt weg tegen het licht binnen
     "#9fcdf0": "#3a5288", "#fffbe6": "#ffe0a3",
     # bloemen

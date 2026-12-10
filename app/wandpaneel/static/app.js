@@ -46,8 +46,8 @@ function zet(id, status, aan) {
 const STROMEN = {
   klassiek: {
     'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-    'accu-uit': ['M544 305V270H456', '#35a7ff'],
-    'accu-in':  ['M456 270H544V305', '#35a7ff'],
+    'accu-uit': ['M604 280V270H456', '#35a7ff'],
+    'accu-in':  ['M456 270H604V280', '#35a7ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
     'auto':     ['M440 296V343Q440 355 428 355H264Q252 355 252 343V337', '#2ee6c8'],
@@ -63,11 +63,75 @@ const STROMEN = {
   },
 };
 
-// auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is
-const AUTOLAAG = `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true">
+// auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is.
+// Drie eigen silhouetten (geen merktekens): suv (lange elektrische crossover), bus (bestelbus) en hatchback.
+function mengKleur(hex, doel, t) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const a = p(/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#6e7378'), b = p(doel);
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const wiel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#16181c"/>
+  <circle cx="${x}" cy="${y}" r="${r * .64}" fill="url(#a-velg)"/>
+  <g stroke="#6b737d" stroke-width="1.6" stroke-linecap="round">${[0, 72, 144, 216, 288].map(h =>
+    `<path d="M${x} ${y}l${(Math.sin(h * Math.PI / 180) * r * .58).toFixed(2)} ${(-Math.cos(h * Math.PI / 180) * r * .58).toFixed(2)}"/>`).join('')}</g>
+  <circle cx="${x}" cy="${y}" r="${r * .17}" fill="#4a515b"/>`;
+const AUTOS = {
+  suv: () => `
+  <ellipse cx="176" cy="344" rx="76" ry="3.5" fill="#000" opacity=".32"/>
+  <path d="M104 325V306Q104 299 111 297L126 293Q138 280 152 277L196 276Q208 276 216 283L228 294L238 297Q245 299 245 308V325Q245 331 238 331H110Q104 331 104 325Z" fill="url(#a-lak)"/>
+  <path d="M104 318H245V325Q245 331 238 331H110Q104 331 104 325Z" fill="#25282d"/>
+  <path d="M131 293Q140 284 150 282L152 293Z" fill="url(#a-ruit)"/>
+  <path d="M156 293V281L178 280V293Z" fill="url(#a-ruit)"/>
+  <path d="M182 280H195Q204 280 210 286L218 293H182Z" fill="url(#a-ruit)"/>
+  <path d="M160 293L170 281H175L165 293Z" fill="#fff" opacity=".14"/>
+  <path d="M150 276.5H200" stroke="#2a2d33" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M112 303H240" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>
+  <path d="M180 294V318M154 294Q153 306 155 318" stroke="#1d2024" stroke-opacity=".5" stroke-width="1"/>
+  <path d="M161 300h8M190 300h8" stroke="#1d2024" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M213 290l7-1.5v5h-7z" fill="url(#a-lak)" stroke="#1d2024" stroke-opacity=".4" stroke-width=".8"/>
+  <path d="M233 299L245 301V305L235 304Z" fill="#eaf4ff"/><path d="M236 306.5H245" stroke="#9fb4c8" stroke-width="1"/>
+  <path d="M104 301H112L111 306H104Z" fill="#c93434"/><path d="M104 302.5H111" stroke="#ff8a8a" stroke-width=".8"/>
+  <path d="M114 331A18 18 0 0 1 150 331M200 331A18 18 0 0 1 236 331" fill="none" stroke="#25282d" stroke-width="5"/>
+  ${wiel(132, 331, 14)}${wiel(218, 331, 14)}`,
+  bus: () => `
+  <ellipse cx="172" cy="344" rx="78" ry="3.5" fill="#000" opacity=".32"/>
+  <path d="M100 325V266Q100 259 107 259H206Q214 259 218 266L232 293Q244 296 244 306V325Q244 331 238 331H106Q100 331 100 325Z" fill="url(#a-lak)"/>
+  <path d="M100 318H244V325Q244 331 238 331H106Q100 331 100 325Z" fill="#25282d"/>
+  <path d="M106 266H149V289H106Z" fill="url(#a-ruit)"/>
+  <path d="M155 266H186V289H155Z" fill="url(#a-ruit)"/>
+  <path d="M191 266H209Q214 266 216 270L226 289H191Z" fill="url(#a-ruit)"/>
+  <path d="M196 289L208 266H213L201 289Z" fill="#fff" opacity=".14"/>
+  <path d="M152 263V318M188 263V318M153 292H187" stroke="#1d2024" stroke-opacity=".45" stroke-width="1"/>
+  <path d="M104 296H240" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
+  <path d="M157 300h7M196 300h7" stroke="#1d2024" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M218 282l7-1.5v6h-7z" fill="url(#a-lak)" stroke="#1d2024" stroke-opacity=".4" stroke-width=".8"/>
+  <path d="M232 294L244 297V302L234 301Z" fill="#eaf4ff"/>
+  <path d="M236 304H244V313H236Z" fill="#1d2024"/><path d="M237 307H244M237 310H244" stroke="#4b525d" stroke-width="1"/>
+  <rect x="100" y="268" width="4" height="22" rx="1.5" fill="#c93434"/>
+  <path d="M112 331A17 17 0 0 1 146 331M196 331A17 17 0 0 1 230 331" fill="none" stroke="#25282d" stroke-width="5"/>
+  ${wiel(129, 331, 13.5)}${wiel(213, 331, 13.5)}`,
+  hatchback: () => `
+  <ellipse cx="175" cy="343" rx="68" ry="3.5" fill="#000" opacity=".3"/>
+  <path d="M112 324V311Q112 303 120 301L140 297L158 284Q164 280 172 280H204Q213 280 219 286L230 297Q238 299 238 307V324Q238 330 232 330H118Q112 330 112 324Z" fill="url(#a-lak)"/>
+  <path d="M112 319H238V324Q238 330 232 330H118Q112 330 112 324Z" fill="#25282d"/>
+  <path d="M150 297L162 286Q165 284 169 284H184V297Z" fill="url(#a-ruit)"/>
+  <path d="M188 284H203Q209 284 213 288L221 297H188Z" fill="url(#a-ruit)"/>
+  <path d="M120 302H236" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>
+  <path d="M186 299V319M150 299Q149 310 151 319" stroke="#1d2024" stroke-opacity=".5" stroke-width="1"/>
+  <path d="M160 304h7M194 304h7" stroke="#1d2024" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M214 293l6-1.3v4.5h-6z" fill="url(#a-lak)"/>
+  <path d="M229 301L238 303V307L231 306Z" fill="#eaf4ff"/>
+  <path d="M112 303H118V309H112Z" fill="#c93434"/>
+  <path d="M124 330A17 17 0 0 1 158 330M196 330A17 17 0 0 1 230 330" fill="none" stroke="#25282d" stroke-width="5"/>
+  ${wiel(141, 330, 13)}${wiel(213, 330, 13)}`,
+};
+function autolaag(auto) {
+  const soort = AUTOS[auto && auto.type] ? auto.type : 'suv', k = (auto && auto.kleur) || '#6e7378';
+  return `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true">
   <defs>
     <linearGradient id="a-lak" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8b9197"/><stop offset=".2" stop-color="#6e7378"/><stop offset=".6" stop-color="#55595e"/><stop offset="1" stop-color="#3d4044"/>
+      <stop offset="0" stop-color="${mengKleur(k, '#ffffff', .3)}"/><stop offset=".22" stop-color="${k}"/>
+      <stop offset=".65" stop-color="${mengKleur(k, '#000000', .2)}"/><stop offset="1" stop-color="${mengKleur(k, '#000000', .45)}"/>
     </linearGradient>
     <radialGradient id="a-velg" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#e2e6ea"/><stop offset="1" stop-color="#8d949b"/></radialGradient>
     <linearGradient id="a-ruit" x1="0" y1="0" x2="1" y2="1">
@@ -75,31 +139,22 @@ const AUTOLAAG = `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true"
     </linearGradient>
   </defs>
   <!-- oprit van klinkers -->
-  <path d="M92 350L114 333H270L280 350Z" fill="#8e9196"/>
-  <path d="M100 344H278M107 339H275M151 333L141 350M190 333L187 350M229 333L232 350" stroke="#a8abb0" stroke-width="1"/>
-  <path d="M92 350L114 333M270 333L280 350" stroke="#6b6e73" stroke-width="2"/>
+  <path d="M86 351L110 333H270L280 351Z" fill="#8e9196"/>
+  <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
+  <path d="M86 351L110 333M270 333L280 351" stroke="#6b6e73" stroke-width="2"/>
   <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
   <path d="M440 296V343Q440 355 428 355H264Q252 355 252 343V337" fill="none" stroke="#1f5a56" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- laadpaal -->
-  <rect x="246" y="298" width="12" height="39" rx="3" fill="#eef1f4"/>
-  <rect x="246" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
-  <rect x="248.5" y="303" width="7" height="8" rx="1.5" fill="#1d2a3a"/>
-  <circle cx="252" cy="315" r="1.6" fill="#3ddc4a"/>
-  <path d="M249 320Q242 330 235 312" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
-  <!-- auto (grijs metallic), neus naar de laadpaal -->
-  <ellipse cx="175" cy="343" rx="68" ry="3.5" fill="#000" opacity=".3"/>
-  <path d="M112 324V311Q112 303 120 301L140 297L158 284Q164 280 172 280H204Q213 280 219 286L230 297Q238 299 238 307V324Q238 330 232 330H118Q112 330 112 324Z" fill="url(#a-lak)"/>
-  <path d="M152 297L163 287H183V297Z" fill="url(#a-ruit)"/>
-  <path d="M187 287H203Q209 287 213 291L219 297H187Z" fill="url(#a-ruit)"/>
-  <path d="M120 302H236" stroke="#ffffff" stroke-opacity=".18" stroke-width="1.2"/>
-  <path d="M185 299V324M152 299V318" stroke="#2b2e33" stroke-opacity=".45" stroke-width="1"/>
-  <path d="M190 305h7M158 305h7" stroke="#2b2e33" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M231 302.5h6" stroke="#eef6ff" stroke-width="3.2" stroke-linecap="round"/>
-  <rect x="112" y="303" width="4" height="6" rx="1.5" fill="#c83b3b"/>
-  <path d="M124 330a17 17 0 0 1 34 0ZM196 330a17 17 0 0 1 34 0Z" fill="#2b2e33"/>
-  <circle cx="141" cy="330" r="13" fill="#1b1d21"/><circle cx="141" cy="330" r="7.5" fill="url(#a-velg)"/><circle cx="141" cy="330" r="2" fill="#5d646e"/>
-  <circle cx="213" cy="330" r="13" fill="#1b1d21"/><circle cx="213" cy="330" r="7.5" fill="url(#a-velg)"/><circle cx="213" cy="330" r="2" fill="#5d646e"/>
+  <rect x="248" y="296" width="12" height="41" rx="3" fill="#eef1f4"/>
+  <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
+  <rect x="250.5" y="301" width="7" height="8" rx="1.5" fill="#1d2a3a"/>
+  <circle cx="254" cy="313" r="1.6" fill="#3ddc4a"/>
+  ${AUTOS[soort]()}
+  <!-- laadkabel naar de laadklep -->
+  <rect x="240" y="308" width="4" height="5" rx="1" fill="#1d2024"/>
+  <path d="M251 318Q246 330 242 312" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
+}
 const heeftLader = () => METERS.some(m => m.soort === 'auto');
 
 // ── opbouw per ingeschakelde tegelgroep ──
@@ -108,7 +163,7 @@ const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
     ? `<img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
-  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">${heeftLader() ? AUTOLAAG : ''}`
+  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}`
     : `<div class="tek"></div>`;
   return `<div class="scene sc-${SCENEKEUZE}">${tek}
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).map(([k, [d, c]]) =>
@@ -213,6 +268,7 @@ function opbouwen(tegels) {
 }
 
 // ── Sonos ──
+let AUTO = null;
 let PLAATS = '';
 let SPELERS = [], SPELER = localStorage.getItem('sonos-kamer') || '', bezig = 0;
 function gekozen() {
@@ -284,7 +340,8 @@ function bijwerken(s) {
   SCENEKEUZE = 'klassiek';   // Woning staat tijdelijk uit
   SPELERS = s.sonos || [];
   PLAATS = s.plaats || '';
-  const sleutel = s.tegels.join(',') + V + SCENEKEUZE + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length;
+  AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
+  const sleutel = s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length;
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
@@ -360,7 +417,7 @@ function bijwerken(s) {
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek"}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek", auto: {type: new URLSearchParams(location.search).get("auto") || "suv", kleur: "#" + (new URLSearchParams(location.search).get("kleur") || "6e7378")}}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
     weer: {temp: 6.2, code: DEMO === "nacht" ? 0 : 2, dag: DEMO !== "nacht", bft: 4, dagen: [{datum: "2026-12-11", code: 61, max: 7, min: 3}, {datum: "2026-12-12", code: 3, max: 6, min: 2}, {datum: "2026-12-13", code: 2, max: 5, min: 0}, {datum: "2026-12-14", code: 0, max: 4, min: -1}]},
     sonos: [{id: "w", naam: "Woonkamer", ok: true, speelt: true, volume: 35, titel: "Bohemian Rhapsody", artiest: "Queen", zender: "NPO Radio 2"}, {id: "t", naam: "Tuin", ok: true, speelt: false, volume: 20}, {id: "b", naam: "Badkamer", ok: true, speelt: false, volume: 25}],
     meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520}],

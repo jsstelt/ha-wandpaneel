@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.8.0">
-<link rel="stylesheet" href="/static/style.css?v=0.8.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.9.0">
+<link rel="stylesheet" href="/static/style.css?v=0.9.0">
 </head>
 <body>
 <div class="admin">
@@ -45,6 +45,11 @@
       <div class="stalen" id="stalen"></div>
       <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
     </div>
+      <div class="rij"><span>Auto bij de laadpaal</span>
+        <div class="segment" id="autotype">
+          <button type="button" data-v="suv">SUV</button><button type="button" data-v="bus">Bus</button><button type="button" data-v="hatchback">Hatchback</button>
+        </div></div>
+      <div class="rij"><span>Kleur van de auto</span><div class="autokleuren" id="autokleuren"></div></div>
       <div class="segment" id="scenekeuze" hidden><button type="button" data-v="klassiek">Klassiek</button></div>
     <p class="voet">Automatisch = licht overdag, donker na zonsondergang. Tik op <b>+</b> voor een eigen foto (JPEG, PNG of WebP, max. 10 MB).</p>
     <input type="file" id="foto" accept="image/jpeg,image/png,image/webp" style="display:none">
@@ -109,6 +114,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.8.0"></script>
+<script src="/static/admin.js?v=0.9.0"></script>
 </body>
 </html>

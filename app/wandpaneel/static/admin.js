@@ -92,6 +92,7 @@ async function laden() {
   themaTekenen(); stalenTekenen();
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   sceneTekenen();
+  autoTekenen();
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
   $('#hw-aan').checked = hw.aan; $('#hw-host').value = hw.host;
   $('#an-aan').checked = an.aan; $('#an-email').value = an.email; $('#an-land').value = an.land;
@@ -136,7 +137,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: 'klassiek'},
+    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},
@@ -236,3 +237,20 @@ async function plaatsZoeken() {
 }
 $('#plaats-zoek').onclick = plaatsZoeken;
 $('#plaats').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); plaatsZoeken(); } };
+
+// ── auto bij de laadpaal: soort en kleur ──
+const AUTOKLEUREN = [['#6e7378', 'Grijs metallic'], ['#e9ecef', 'Wit'], ['#1f2125', 'Zwart'], ['#2f5fa8', 'Blauw'],
+                     ['#b3262e', 'Rood'], ['#3f6b4a', 'Groen'], ['#c0c4c8', 'Zilver']];
+const autoKeuze = () => ({type: (cfg.uiterlijk.auto && cfg.uiterlijk.auto.type) || 'suv',
+                          kleur: (cfg.uiterlijk.auto && cfg.uiterlijk.auto.kleur) || '#6e7378'});
+function autoTekenen() {
+  const a = autoKeuze();
+  $('#autotype').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === a.type));
+  const eigen = !AUTOKLEUREN.some(([k]) => k === a.kleur);
+  $('#autokleuren').innerHTML = AUTOKLEUREN.map(([k, n]) =>
+    `<button type="button" class="kleurstip${k === a.kleur ? ' actief' : ''}" data-k="${k}" title="${n}" aria-label="${n}" style="background:${k}"></button>`).join('')
+    + `<label class="kleurstip eigen${eigen ? ' actief' : ''}" title="Eigen kleur" style="background:${eigen ? a.kleur : ''}"><input type="color" id="autokleur" value="${a.kleur}" aria-label="Eigen kleur"></label>`;
+  $('#autokleuren').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { cfg.uiterlijk.auto = {...autoKeuze(), kleur: b.dataset.k}; autoTekenen(); });
+  $('#autokleur').oninput = e => { cfg.uiterlijk.auto = {...autoKeuze(), kleur: e.target.value}; autoTekenen(); };
+}
+$('#autotype').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.auto = {...autoKeuze(), type: v}; autoTekenen(); } };
