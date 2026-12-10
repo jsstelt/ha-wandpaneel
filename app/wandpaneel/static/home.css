@@ -259,7 +259,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .huebalk .klaar{background:#bf5af2;color:#fff}
 .hpijl{width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:inherit;font-size:18px;cursor:pointer}
 .tegel.huebew{display:flex;flex-direction:column;gap:6px;padding:0;overflow:hidden}
-.huebew .kies{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:12px 12px 0;cursor:pointer}
+.huebew .kies{flex:1;display:flex;align-items:flex-start;gap:10px;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:12px 12px 0;cursor:pointer}
 .huebew.gekozen{outline:3px solid #bf5af2;outline-offset:-3px}
 .huebew-k{display:flex;gap:6px;padding:0 10px 10px;justify-content:space-between}
 .huebew-k .hpijl{width:34px;height:30px}
