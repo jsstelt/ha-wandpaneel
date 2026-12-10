@@ -127,6 +127,16 @@ class Meters(Bron):
 SOORTEN = {"homewizard": HomeWizard, "anker": Anker, "meters": Meters}
 
 
+def _maak(naam, bcfg, cfg):
+    if naam == "sonos":
+        from .sonos import Sonos
+        return Sonos(bcfg)
+    if naam == "weer":
+        from .weer import Weer
+        return Weer(bcfg, cfg["locatie"])
+    return SOORTEN[naam](bcfg) if naam in SOORTEN else None
+
+
 class Verzamelaar:
     """Draait alle ingeschakelde bronnen in de achtergrond."""
 
@@ -139,8 +149,8 @@ class Verzamelaar:
         await self.stoppen()
         self.sessie = aiohttp.ClientSession()
         for naam, bcfg in cfg["bronnen"].items():
-            if bcfg.get("aan") and naam in SOORTEN:
-                bron = SOORTEN[naam](bcfg)
+            bron = _maak(naam, bcfg, cfg) if bcfg.get("aan") else None
+            if bron:
                 self.bronnen[naam] = bron
                 self.taken.append(asyncio.create_task(self._lus(bron)))
 

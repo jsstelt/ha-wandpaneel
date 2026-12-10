@@ -4,6 +4,7 @@ Dashboard:  /            (alleen lezen, voor het LAN)
 Beheer:     /admin       (wachtwoord; bronnen, koppeling en tegels instellen)
 """
 import logging
+import zlib
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.5.0"
+VERSIE = "0.6.2"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -54,6 +55,23 @@ def beheer():
 
 
 # ── dashboard-data ──
+def _bronwaarden(naam):
+    b = verzamelaar.bronnen.get(naam)
+    return b.waarden if b and b.ok else None
+
+
+def _sonos():
+    b = verzamelaar.bronnen.get("sonos")
+    if not b:
+        return []
+    uit = [{"id": s["id"], **(b.waarden.get(s["id"]) or {"ok": False, "naam": s.get("naam") or s["host"]})}
+           for s in b.spelers]
+    for u in uit:                               # hoes via de eigen server (Sonos stuurt geen content-type)
+        if u.get("hoes"):
+            u["hoes"] = f"/api/sonos/{u['id']}/hoes?h={zlib.crc32(u['hoes'].encode())}"
+    return uit
+
+
 @app.get("/api/state")
 def state():
     lat, lon = cfg["locatie"]["lat"], cfg["locatie"]["lon"]
@@ -63,6 +81,8 @@ def state():
         "dag": zon.is_dag(lat, lon),
         "waarden": verzamelaar.waarden(cfg),
         "meters": verzamelaar.meters(cfg),
+        "weer": _bronwaarden("weer"),
+        "sonos": _sonos(),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
         "versie": VERSIE,
@@ -166,3 +186,47 @@ async def achtergrond_uploaden(request: Request):
 @app.exception_handler(HTTPException)
 async def fout(request, exc):
     return JSONResponse({"fout": exc.detail}, status_code=exc.status_code)
+
+
+# ── Sonos bedienen (vanaf het paneel, zonder inloggen: alleen afspelen en volume) ──
+@app.post("/api/sonos/{sid}/{actie}")
+async def sonos_bedienen(sid: str, actie: str, request: Request):
+    b = verzamelaar.bronnen.get("sonos")
+    if not b or actie not in ("play", "pause", "next", "previous", "volume", "mute"):
+        raise HTTPException(404, "Onbekend")
+    waarde = None
+    if actie in ("volume", "mute"):
+        waarde = (await request.json()).get("waarde")
+    try:
+        await b.bedienen(verzamelaar.sessie, sid, actie, waarde)
+    except KeyError:
+        raise HTTPException(404, "Onbekende speler")
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Sonos: {e}")
+    return {"ok": True}
+
+
+@app.get("/api/admin/sonos/zoeken")
+async def sonos_zoeken(request: Request):
+    eis_admin(request)
+    import aiohttp
+    from . import sonos
+    net = ".".join(request.url.hostname.split(".")[:3]) if request.url.hostname.count(".") == 3 else "192.168.2"
+    async with aiohttp.ClientSession() as s:
+        return {"spelers": await sonos.zoeken(s, net)}
+
+
+@app.get("/api/sonos/{sid}/hoes")
+async def sonos_hoes(sid: str):
+    b = verzamelaar.bronnen.get("sonos")
+    url = ((b.waarden.get(sid) or {}).get("hoes") if b else "") or ""
+    if not url.startswith("http://") or ":1400/" not in url:
+        raise HTTPException(404, "Geen hoes")
+    import aiohttp
+    try:
+        async with verzamelaar.sessie.get(url, timeout=aiohttp.ClientTimeout(total=6)) as r:
+            data = await r.read()
+    except Exception:                           # noqa: BLE001
+        raise HTTPException(502, "Hoes niet bereikbaar")
+    soort = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
+    return Response(data, media_type=soort, headers={"Cache-Control": "max-age=3600"})

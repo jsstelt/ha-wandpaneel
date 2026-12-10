@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.5.0">
-<link rel="stylesheet" href="/static/style.css?v=0.5.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.6.2">
+<link rel="stylesheet" href="/static/style.css?v=0.6.2">
 </head>
 <body>
 <div class="admin">
@@ -73,11 +73,18 @@
     <div class="card" id="meters"></div>
     <p class="voet">kWh-meters of Energy Sockets, bv. laadpaal of airco. Zet in de HomeWizard-app per apparaat de Lokale API aan. Ze verschijnen op het dashboard onder <b>Apparaten</b>.</p>
 
+    <h2>Sonos</h2>
+    <div class="card" id="sonos-lijst"></div>
+    <p class="voet">Werkt lokaal, zonder Sonos-account. <b>Zoek spelers</b> doorzoekt je netwerk; daarna Bewaar.</p>
+
+    <h2>Weer</h2>
+    <div class="card"><div class="rij"><span>Weer tonen (Open-Meteo)</span><input type="checkbox" class="schakel" id="weer-aan"></div></div>
+    <p class="voet">Gratis, zonder account. Alleen de locatie uit Algemeen (afgerond) gaat naar Open-Meteo.</p>
+
     <h2>Binnenkort</h2>
     <div class="card later">
       <div class="rij"><span>Homebridge</span></div>
       <div class="rij"><span>Philips Hue</span></div>
-      <div class="rij"><span>Sonos</span></div>
       <div class="rij"><span>Camera's</span></div>
       <div class="rij"><span>Home Assistant</span></div>
     </div>
@@ -103,6 +110,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.5.0"></script>
+<script src="/static/admin.js?v=0.6.2"></script>
 </body>
 </html>

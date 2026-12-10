@@ -1,6 +1,6 @@
 // Wandpaneel – instellingenpagina.
 const $ = s => document.querySelector(s);
-const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Tijd in de kop'};
+const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', weer: 'Weer', sonos: 'Muziek (Sonos)'};
 const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix'};
 const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
@@ -102,6 +102,10 @@ async function laden() {
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
   metersTekenen();
+  spelers = (cfg.bronnen.sonos && cfg.bronnen.sonos.spelers || []).map(m => ({...m}));
+  spelerStatus = (d.bronnen.sonos && d.bronnen.sonos.waarden) || {};
+  $('#weer-aan').checked = !cfg.bronnen.weer || cfg.bronnen.weer.aan !== false;
+  spelersTekenen();
 
   $('#koppeling').innerHTML = Object.entries(WAARDEN).map(([k, naam]) =>
     `<div class="rij"><label for="k-${k}">${naam}</label><select id="k-${k}">` +
@@ -136,6 +140,8 @@ $('#opslaan').onclick = async () => {
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},
+      sonos: {aan: spelers.some(m => m.host), spelers: spelers.filter(m => m.host.trim())},
+      weer: {aan: $('#weer-aan').checked},
       anker: {aan: $('#an-aan').checked, email: $('#an-email').value.trim(),
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
@@ -179,5 +185,35 @@ function metersTekenen() {
   $('#meters').querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { meters.splice(+b.dataset.weg, 1); metersTekenen(); });
   $('#meter-erbij').onclick = () => {
     meters.push({id: Math.random().toString(36).slice(2, 8), naam: '', host: '', soort: 'stekker'}); metersTekenen();
+  };
+}
+
+// ── Sonos-spelers ──
+let spelers = [], spelerStatus = {};
+function spelersTekenen() {
+  $('#sonos-lijst').innerHTML = spelers.map((m, i) => {
+    const st = spelerStatus[m.id];
+    const regel = !st ? '' : st.ok ? `<span class="stip ok"></span>${st.speelt ? 'Speelt' : 'Gereed'} · volume ${st.volume}`
+      : `<span class="stip bad"></span>${esc(st.fout || 'niet bereikbaar')}`;
+    return `<div class="meter" style="grid-template-columns:1.2fr 1fr auto">
+      <input type="text" data-i="${i}" data-k="naam" value="${esc(m.naam || '')}" placeholder="Kamer" aria-label="Kamer">
+      <input type="text" data-i="${i}" data-k="host" value="${esc(m.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
+      <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
+      ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
+  }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="sonos-zoek">Zoek spelers</button>
+    <button type="button" class="knop grijs klein" id="sonos-erbij">+ Handmatig</button></div>`;
+  const l = $('#sonos-lijst');
+  l.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { spelers[el.dataset.i][el.dataset.k] = el.value; });
+  l.querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { spelers.splice(+b.dataset.weg, 1); spelersTekenen(); });
+  $('#sonos-erbij').onclick = () => { spelers.push({id: Math.random().toString(36).slice(2, 8), naam: '', host: ''}); spelersTekenen(); };
+  $('#sonos-zoek').onclick = async e => {
+    e.target.textContent = 'Zoeken…'; e.target.disabled = true;
+    try {
+      const r = await fetch('/api/admin/sonos/zoeken'); const d = await r.json();
+      for (const s of d.spelers || []) {
+        if (!spelers.some(m => m.host.trim() === s.host)) spelers.push({id: Math.random().toString(36).slice(2, 8), naam: s.naam, host: s.host});
+      }
+    } catch (err) { /* niets gevonden */ }
+    spelersTekenen();
   };
 }

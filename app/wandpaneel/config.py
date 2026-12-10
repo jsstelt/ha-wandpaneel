@@ -22,6 +22,8 @@ STANDAARD = {
         "homebridge": {"aan": False, "url": "", "gebruiker": "", "password": ""},
         # losse HomeWizard kWh-meters/stekkers: [{"id", "naam", "host", "soort": auto|airco|stekker|warmtepomp}]
         "meters": {"aan": False, "lijst": []},
+        "weer": {"aan": True},                   # Open-Meteo, op de locatie hierboven
+        "sonos": {"aan": False, "spelers": []},  # [{"id", "naam", "host"}]
     },
     # welke bron levert welke waarde
     "koppeling": {
@@ -38,6 +40,8 @@ STANDAARD = {
         {"id": "energie", "aan": True},
         {"id": "accu", "aan": True},
         {"id": "apparaten", "aan": True},
+        {"id": "weer", "aan": True},
+        {"id": "sonos", "aan": True},
         {"id": "klok", "aan": True},
     ],
     "admin": {"hash": "", "salt": "", "geheim": ""},

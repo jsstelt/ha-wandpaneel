@@ -1,0 +1,149 @@
+"""Sonos via de lokale UPnP/SOAP-API (poort 1400). Geen account of cloud nodig."""
+import asyncio
+import html
+import re
+import time
+
+import aiohttp
+
+from .bronnen import Bron
+
+AVT = ("/MediaRenderer/AVTransport/Control", "urn:schemas-upnp-org:service:AVTransport:1")
+RC = ("/MediaRenderer/RenderingControl/Control", "urn:schemas-upnp-org:service:RenderingControl:1")
+TOP = ("/ZoneGroupTopology/Control", "urn:schemas-upnp-org:service:ZoneGroupTopology:1")
+
+
+def _tag(xml, naam):
+    m = re.search(rf"<(?:\w+:)?{naam}(?:\s[^>]*)?>(.*?)</(?:\w+:)?{naam}>", xml or "", re.S)
+    return html.unescape(m.group(1)) if m else ""
+
+
+async def soap(sessie, host, dienst, actie, args=None, timeout=4):
+    pad, urn = dienst
+    a = {"InstanceID": "0", **(args or {})}
+    if dienst is RC:
+        a.setdefault("Channel", "Master")
+    if dienst is TOP:
+        a.pop("InstanceID")
+    velden = "".join(f"<{k}>{html.escape(str(v))}</{k}>" for k, v in a.items())
+    body = ('<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
+            's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
+            f'<u:{actie} xmlns:u="{urn}">{velden}</u:{actie}></s:Body></s:Envelope>')
+    async with sessie.post(f"http://{host}:1400{pad}", data=body.encode(),
+                           headers={"Content-Type": 'text/xml; charset="utf-8"', "SOAPACTION": f'"{urn}#{actie}"'},
+                           timeout=aiohttp.ClientTimeout(total=timeout)) as r:
+        t = await r.text()
+        if r.status != 200:
+            raise RuntimeError(f"{actie}: HTTP {r.status}")
+        return t
+
+
+class Sonos(Bron):
+    """Config: {"spelers": [{"id", "naam", "host"}]}. Waarden per speler-id."""
+    naam = "sonos"
+    interval = 3
+
+    def __init__(self, cfg):
+        super().__init__()
+        self.spelers = [s for s in cfg.get("spelers", []) if s.get("host", "").strip()]
+        self.rincon = {}                       # RINCON_xxx → host (voor groepen)
+        self.rincon_tijd = 0
+
+    async def _rincons(self, sessie):
+        if time.time() - self.rincon_tijd < 300 or not self.spelers:
+            return
+        for s in self.spelers:
+            try:
+                t = await soap(sessie, s["host"], TOP, "GetZoneGroupState")
+                st = html.unescape(_tag(t, "ZoneGroupState"))
+                for uuid, loc in re.findall(r'UUID="(RINCON_\w+)"\s+Location="http://([\d.]+):1400', st):
+                    self.rincon[uuid] = loc
+                self.rincon_tijd = time.time()
+                return
+            except Exception:                  # noqa: BLE001
+                continue
+
+    async def _speler(self, sessie, s):
+        host = s["host"].strip()
+        try:
+            vol = await soap(sessie, host, RC, "GetVolume")
+            mute = await soap(sessie, host, RC, "GetMute")
+            pos = await soap(sessie, host, AVT, "GetPositionInfo")
+            uri = _tag(pos, "TrackURI")
+            bron = host
+            if uri.startswith("x-rincon:"):    # speelt mee in een groep: de groepsleider heeft de info
+                bron = self.rincon.get(uri[9:], host)
+                pos = await soap(sessie, bron, AVT, "GetPositionInfo")
+            tr = await soap(sessie, bron, AVT, "GetTransportInfo")
+            media = await soap(sessie, bron, AVT, "GetMediaInfo")
+            meta = _tag(pos, "TrackMetaData")
+            titel, artiest, album = _tag(meta, "title"), _tag(meta, "creator"), _tag(meta, "album")
+            stream = _tag(meta, "streamContent")
+            zender = _tag(_tag(media, "CurrentURIMetaData"), "title")
+            if stream and " - " in stream:
+                artiest, titel = stream.split(" - ", 1)
+            elif stream:
+                titel = stream
+            if titel.startswith(("x-sonosapi", "x-rincon", "http")):
+                titel = ""
+            hoes = _tag(meta, "albumArtURI")
+            if hoes.startswith("/"):
+                hoes = f"http://{bron}:1400{hoes}"
+            stand = _tag(tr, "CurrentTransportState")
+            return {"ok": True, "naam": s.get("naam") or host, "stand": stand,
+                    "speelt": stand == "PLAYING", "volume": int(_tag(vol, "CurrentVolume") or 0),
+                    "stil": _tag(mute, "CurrentMute") == "1", "titel": titel, "artiest": artiest,
+                    "album": album, "zender": zender if zender != titel else "", "hoes": hoes,
+                    "groep": bron != host}
+        except Exception as e:                 # noqa: BLE001
+            return {"ok": False, "naam": s.get("naam") or host, "fout": str(e)[:120] or type(e).__name__}
+
+    async def ophalen(self, sessie):
+        await self._rincons(sessie)
+        uit = await asyncio.gather(*(self._speler(sessie, s) for s in self.spelers))
+        if self.spelers and not any(u["ok"] for u in uit):
+            raise RuntimeError("geen enkele Sonos bereikbaar")
+        return {s["id"]: u for s, u in zip(self.spelers, uit)}
+
+    def host(self, sid):
+        return next((s["host"].strip() for s in self.spelers if s["id"] == sid), None)
+
+    async def bedienen(self, sessie, sid, actie, waarde=None):
+        host = self.host(sid)
+        if not host:
+            raise KeyError(sid)
+        pos = await soap(sessie, host, AVT, "GetPositionInfo")
+        uri = _tag(pos, "TrackURI")
+        leider = self.rincon.get(uri[9:], host) if uri.startswith("x-rincon:") else host
+        if actie == "play":
+            await soap(sessie, leider, AVT, "Play", {"Speed": "1"})
+        elif actie == "pause":
+            try:
+                await soap(sessie, leider, AVT, "Pause")
+            except RuntimeError:               # radio kan soms niet pauzeren
+                await soap(sessie, leider, AVT, "Stop")
+        elif actie == "next":
+            await soap(sessie, leider, AVT, "Next")
+        elif actie == "previous":
+            await soap(sessie, leider, AVT, "Previous")
+        elif actie == "volume":
+            await soap(sessie, host, RC, "SetVolume", {"DesiredVolume": max(0, min(100, int(waarde)))})
+        elif actie == "mute":
+            await soap(sessie, host, RC, "SetMute", {"DesiredMute": "1" if waarde else "0"})
+        else:
+            raise ValueError(actie)
+
+
+async def zoeken(sessie, net):
+    """Zoekt Sonos-spelers in een /24-netwerk (bv. "192.168.2"): poort 1400, device_description.xml."""
+    async def een(ip):
+        try:
+            async with sessie.get(f"http://{ip}:1400/xml/device_description.xml",
+                                  timeout=aiohttp.ClientTimeout(total=2)) as r:
+                t = await r.text()
+            if "Sonos" in t:
+                return {"host": ip, "naam": _tag(t, "roomName") or ip, "model": _tag(t, "modelName")}
+        except Exception:                      # noqa: BLE001
+            return None
+    uit = await asyncio.gather(*(een(f"{net}.{i}") for i in range(1, 255)))
+    return [u for u in uit if u]

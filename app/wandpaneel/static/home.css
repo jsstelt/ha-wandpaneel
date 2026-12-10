@@ -96,3 +96,58 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .scene .stromen .stip{stroke-width:5;stroke-dasharray:.1 12;animation:stroom .8s linear infinite;filter:drop-shadow(0 0 2px var(--c))}
 @keyframes stroom{from{stroke-dashoffset:12.1}to{stroke-dashoffset:0}}
 .scene .tek,.scene .tek svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* ── overzicht: tekening links, klok/weer/muziek rechts (zoals de eerdere indeling) ── */
+.overzicht{display:grid;grid-template-columns:1fr;gap:10px}
+.ov-links{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ov-rij{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ov-rij .tegel.groot{min-height:0;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
+.ov-rechts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-content:start}
+@media (min-width:900px){
+  .overzicht{grid-template-columns:2fr 1fr}
+  .overzicht.zonder-scene{grid-template-columns:1fr}
+  .ov-rechts{display:flex;flex-direction:column}
+  .ov-rechts .sonos{flex:1}
+}
+.kaart{border-radius:20px;padding:14px 16px;background:var(--tegel);border:1px solid var(--rand);min-width:0;
+  backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7)}
+.kaartkop{font-size:13px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.kaart .sub{color:var(--sub);font-size:14px}
+.klok .tijd{font-size:46px;font-weight:600;letter-spacing:-1px;line-height:1}
+.klok .sub{margin-top:4px}
+.wi{fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.weer .nu{display:flex;align-items:center;gap:14px}
+.weer .temp{font-size:40px;font-weight:600;letter-spacing:-1px;line-height:1}
+.weer .dagen{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;text-align:center;font-size:13px}
+.weer .dagen div{display:flex;flex-direction:column;align-items:center;gap:3px}
+.weer .dagen span{color:var(--sub)}.weer .dagen b{font-weight:600}
+.sonos{display:flex;flex-direction:column}
+.kamers{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.kamers button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:14px;padding:6px 11px;cursor:pointer;
+  background:var(--ic-uit);color:var(--tekst);display:flex;align-items:center;gap:6px}
+.kamers button.actief{background:var(--aan);color:#1c1c1e}
+.eq{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px}
+.eq i{width:2.5px;background:var(--groen);border-radius:1px;animation:eq .9s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{from{height:3px}to{height:10px}}
+.media{display:flex;gap:14px;align-items:center;min-width:0}
+.hoes{width:84px;height:84px;border-radius:12px;flex:none;overflow:hidden;display:grid;place-items:center;
+  background:linear-gradient(135deg,#ff2d55,#ff9500)}
+.hoes img{width:100%;height:100%;object-fit:cover}
+.hoes svg{width:40%;height:40%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.titels{min-width:0}
+.titels b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.titels span{display:block;color:var(--sub);font-size:14px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bedien{display:flex;justify-content:center;align-items:center;gap:22px;margin:auto 0 4px;padding-top:14px}
+.bedien button,.volume button{border:0;background:none;cursor:pointer;display:grid;place-items:center;color:var(--tekst)}
+.bedien button{width:48px;height:48px;border-radius:50%}
+.bedien button svg{width:26px;height:26px;fill:var(--tekst);stroke:var(--tekst);stroke-width:1.5;stroke-linejoin:round}
+.bedien .hoofd{width:62px;height:62px;background:var(--aan)}
+.bedien .hoofd svg{width:28px;height:28px;fill:#1c1c1e;stroke:#1c1c1e}
+.volume{display:flex;align-items:center;gap:10px;margin-top:10px}
+.volume button svg{width:24px;height:24px;fill:none;stroke:var(--tekst);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.volume b{width:30px;text-align:right;font-size:14px;font-weight:600}
+.volume input{flex:1;-webkit-appearance:none;appearance:none;height:28px;border-radius:14px;cursor:pointer;
+  background:linear-gradient(90deg,var(--aan) var(--v,0%),var(--ic-uit) var(--v,0%))}
+.volume input::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:28px}
+.volume input::-moz-range-thumb{width:0;height:28px;border:0}
