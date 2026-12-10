@@ -323,12 +323,12 @@ $('#plaats').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pla
 // ── auto bij de laadpaal: soort en kleur ──
 const AUTOKLEUREN = [['#6e7378', 'Grijs metallic'], ['#e9ecef', 'Wit'], ['#1f2125', 'Zwart'], ['#2f5fa8', 'Blauw'],
                      ['#b3262e', 'Rood'], ['#3f6b4a', 'Groen'], ['#c0c4c8', 'Zilver']];
-const autoKeuze = () => ({type: ['enyaq', 'tiguan', 'transporter'].includes(cfg.uiterlijk.auto && cfg.uiterlijk.auto.type) ? cfg.uiterlijk.auto.type : 'enyaq',
+const autoKeuze = () => ({type: ['enyaq', 'tiguan', 'transporter', 'idbuzz'].includes(cfg.uiterlijk.auto && cfg.uiterlijk.auto.type) ? cfg.uiterlijk.auto.type : 'enyaq',
                           kleur: (cfg.uiterlijk.auto && cfg.uiterlijk.auto.kleur) || '#6e7378'});
 function autoTekenen() {
   const a = autoKeuze();
   $('#autotype').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === a.type));
-  $('#autokleurrij').hidden = ['enyaq', 'tiguan', 'transporter'].includes(a.type);   // foto's hebben een vaste kleur
+  $('#autokleurrij').hidden = ['enyaq', 'tiguan', 'transporter', 'idbuzz'].includes(a.type);   // foto's hebben een vaste kleur
   const eigen = !AUTOKLEUREN.some(([k]) => k === a.kleur);
   $('#autokleuren').innerHTML = AUTOKLEUREN.map(([k, n]) =>
     `<button type="button" class="kleurstip${k === a.kleur ? ' actief' : ''}" data-k="${k}" title="${n}" aria-label="${n}" style="background:${k}"></button>`).join('')

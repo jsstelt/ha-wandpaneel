@@ -69,7 +69,7 @@ const STROMEN = {
 
 // auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is.
 // foto's (eigen afbeeldingen van de gebruiker, uitgeknipt): [lengte in px op dezelfde schaal, breedte/hoogte van de png]
-const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194]};
+const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194], idbuzz: [148, 520 / 239]};
 function autoFoto(s) {
   const [b, v] = AUTOFOTO[s], h = b / v;
   return `<ellipse cx="${(245 - b / 2).toFixed(1)}" cy="343.5" rx="${(b * .53).toFixed(1)}" ry="3" fill="#000" opacity=".32"/>
@@ -98,7 +98,7 @@ const heeftLader = () => METERS.some(m => m.soort === 'auto');
 
 // ── easter eggs: konijntje (dag), uil op de schoorsteen (avond), autolichten bij een tik op de auto ──
 // koplamp en achterlicht als fractie van de afbeelding (x, y)
-const AUTOLICHT = {enyaq: [[.93, .43], [.05, .365]], tiguan: [[.925, .49], [.045, .405]], transporter: [[.875, .495], [.032, .495]]};
+const AUTOLICHT = {enyaq: [[.93, .43], [.05, .365]], tiguan: [[.925, .49], [.045, .405]], transporter: [[.875, .495], [.032, .495]], idbuzz: [[.95, .43], [.03, .40]]};
 function autoLichten(soort) {
   const [b, v] = AUTOFOTO[soort], h = b / v, x0 = 245 - b, y0 = 344 - h, [kop, ach] = AUTOLICHT[soort];
   const p = ([fx, fy]) => [(x0 + fx * b).toFixed(1), (y0 + fy * h).toFixed(1)];
