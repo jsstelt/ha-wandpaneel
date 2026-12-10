@@ -42,26 +42,47 @@ function zet(id, status, aan) {
   el.classList.toggle('aan', !!aan);
 }
 
-// bewegende stroomlijnen over de tekening (zelfde paden als config/www/paneel/flow-*.svg)
+// bewegende stroomlijnen over de tekening (klassiek = zelfde paden als config/www/paneel/flow-*.svg)
 const STROMEN = {
-  'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-  'accu-uit': ['M543 274V270H456', '#35a7ff'],
-  'accu-in':  ['M456 270H543V274', '#35a7ff'],
-  'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
-  'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
+  klassiek: {
+    'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
+    'accu-uit': ['M543 274V270H456', '#35a7ff'],
+    'accu-in':  ['M456 270H543V274', '#35a7ff'],
+    'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
+    'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
+  },
+  woning: {
+    'zon':      ['M200 105L380 205M400 240V279', '#ffd54f'],
+    'accu-uit': ['M569 274V262H414Q408 262 408 268V281', '#35a7ff'],
+    'accu-in':  ['M408 281V268Q408 262 414 262H569V274', '#35a7ff'],
+    'net-in':   ['M690 340V356H412Q400 356 400 344V305', '#3ddc4a'],
+    'net-uit':  ['M400 305V344Q400 356 412 356H690V340', '#c158ff'],
+    'auto':     ['M387 292H273', '#2ee6c8'],
+  },
 };
 
 // ── opbouw per ingeschakelde tegelgroep ──
-const SCENE = () => `<div class="scene">
-  <img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
-  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">
-  <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(STROMEN).map(([k, [d, c]]) =>
+let SCENEKEUZE = 'woning';
+const SCENE = () => {
+  const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
+  const tek = SCENEKEUZE === 'klassiek'
+    ? `<img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
+  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">`
+    : `<div class="tek"></div>`;
+  return `<div class="scene sc-${SCENEKEUZE}">${tek}
+  <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).map(([k, [d, c]]) =>
     `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`).join('')}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
   <div class="w" data-v="huis" style="left:37.5%;top:94.7%">–</div>
   <div class="w" data-v="accu" style="left:62.5%;top:94.7%">–</div>
   <div class="w" data-v="net" style="left:87.5%;top:94.7%">–</div></div>`;
+};
+// de woning-tekening staat inline in de pagina: dag/nacht via de klasse "nacht"
+async function woningLaden() {
+  const el = document.querySelector('.scene .tek'); if (!el) return;
+  try { el.innerHTML = await (await fetch(`/static/scene/woning.svg?v=${V}`)).text(); } catch (e) { /* volgende opbouw */ }
+}
 
 const GROEPEN = {
   scene: () => `<h2>Nu</h2><div class="boven">${SCENE()}
@@ -92,13 +113,15 @@ function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   $('#inhoud').innerHTML = groepen.length ? groepen.map(t => GROEPEN[t]()).join('')
     : '<div class="leeg">Nog niets ingesteld. Open de <a href="/admin">instellingen</a>.</div>';
+  woningLaden();
 }
 
 function bijwerken(s) {
   const w = s.waarden;
   V = s.versie || V;
   METERS = s.meters || [];
-  const sleutel = s.tegels.join(',') + V + METERS.map(m => m.id + m.naam + m.soort).join(',');
+  SCENEKEUZE = (s.uiterlijk && s.uiterlijk.scene) || 'woning';
+  const sleutel = s.tegels.join(',') + V + SCENEKEUZE + METERS.map(m => m.id + m.naam + m.soort).join(',');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
 
   // achtergrond en kop
@@ -128,9 +151,13 @@ function bijwerken(s) {
   // scène
   const sc = document.querySelector('.scene');
   if (sc) {
-    sc.querySelector('.dag').style.display = s.dag ? '' : 'none';
-    sc.querySelector('.nacht').style.display = s.dag ? 'none' : '';
-    const aan = {'zon': (w.zon || 0) > 5, 'accu-uit': (w.accu || 0) > 5, 'accu-in': (w.accu || 0) < -5,
+    if (sc.querySelector('img.dag')) {
+      sc.querySelector('.dag').style.display = s.dag ? '' : 'none';
+      sc.querySelector('.nacht').style.display = s.dag ? 'none' : '';
+    }
+    sc.classList.toggle('nacht', !s.dag);
+    const laadt = METERS.some(m => m.soort === 'auto' && m.ok && (m.w || 0) > 5);
+    const aan = {'auto': laadt, 'zon': (w.zon || 0) > 5, 'accu-uit': (w.accu || 0) > 5, 'accu-in': (w.accu || 0) < -5,
                  'net-in': (w.net || 0) > 5, 'net-uit': (w.net || 0) < -5};
     sc.querySelectorAll('.flow').forEach(f => f.classList.toggle('aan', !!aan[f.dataset.f]));
     sc.querySelector('[data-v=soc]').textContent = 'Accu ' + (w.accu_soc == null ? '–' : Math.round(w.accu_soc) + ' %');
@@ -168,7 +195,7 @@ function bijwerken(s) {
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur"}, tegels: ["scene", "energie", "accu", "apparaten", "klok"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "woning"}, tegels: ["scene", "energie", "accu", "apparaten", "klok"],
     meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520}],
     bronnen: {homewizard: {ok: true}, anker: {ok: true}}, waarden: DEMO === "nacht"
       ? {net: 180, zon: 0, accu: 390, accu_uit: 390, accu_soc: 64, huis: 570, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}

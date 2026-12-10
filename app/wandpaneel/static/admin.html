@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.4.0">
-<link rel="stylesheet" href="/static/style.css?v=0.4.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.5.0">
+<link rel="stylesheet" href="/static/style.css?v=0.5.0">
 </head>
 <body>
 <div class="admin">
@@ -43,6 +43,10 @@
       <div class="stalen" id="stalen"></div>
       <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
     </div>
+      <div class="rij"><span>Tekening</span>
+        <div class="segment" id="scenekeuze">
+          <button type="button" data-v="woning">Woning</button><button type="button" data-v="klassiek">Klassiek</button>
+        </div></div>
     <p class="voet">Automatisch = licht overdag, donker na zonsondergang. Tik op <b>+</b> voor een eigen foto (JPEG, PNG of WebP, max. 10 MB).</p>
     <input type="file" id="foto" accept="image/jpeg,image/png,image/webp" style="display:none">
 
@@ -99,6 +103,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.4.0"></script>
+<script src="/static/admin.js?v=0.5.0"></script>
 </body>
 </html>

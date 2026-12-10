@@ -50,6 +50,10 @@ function statusHtml(b) {
 function themaTekenen() {
   $('#thema').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === cfg.uiterlijk.thema));
 }
+function sceneTekenen() {
+  $('#scenekeuze').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === (cfg.uiterlijk.scene || 'woning')));
+}
+$('#scenekeuze').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.scene = v; sceneTekenen(); } };
 $('#thema').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.thema = v; themaTekenen(); } };
 
 function stalenTekenen() {
@@ -87,6 +91,7 @@ async function laden() {
   $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon;
   themaTekenen(); stalenTekenen();
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
+  sceneTekenen();
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
   $('#hw-aan').checked = hw.aan; $('#hw-host').value = hw.host;
   $('#an-aan').checked = an.aan; $('#an-email').value = an.email; $('#an-land').value = an.land;
@@ -127,7 +132,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked},
+    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: cfg.uiterlijk.scene || 'woning'},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},

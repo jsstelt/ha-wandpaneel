@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <!-- Scène "Woning" (eigen tekening, vlakke stijl). Dag en nacht in één bestand:
+       de pagina zet de klasse "nacht" op het omringende element (.scene.nacht).
+       Klassen en id's beginnen met w- / w zodat ze niet botsen met de pagina.
+       Stroomlijnen liggen er in de pagina overheen (app.js, STROMEN.woning). -->
+  <defs>
+    <linearGradient id="wLuchtD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f8ee0"/><stop offset="1" stop-color="#a6d5f4"/>
+    </linearGradient>
+    <linearGradient id="wLuchtN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23206a"/><stop offset="1" stop-color="#5442aa"/>
+    </linearGradient>
+    <linearGradient id="wGrondD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5aa85a"/><stop offset=".25" stop-color="#3a7a3d"/>
+      <stop offset=".6" stop-color="#1e3324"/><stop offset="1" stop-color="#161616"/>
+    </linearGradient>
+    <linearGradient id="wGrondN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2d80"/><stop offset=".25" stop-color="#2a2163"/>
+      <stop offset=".6" stop-color="#1a1641"/><stop offset="1" stop-color="#141218"/>
+    </linearGradient>
+    <linearGradient id="wBinnenD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6d9c2"/><stop offset="1" stop-color="#f4ecdc"/>
+    </linearGradient>
+    <linearGradient id="wBinnenN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eec476"/><stop offset="1" stop-color="#ffe3aa"/>
+    </linearGradient>
+    <radialGradient id="wGloed" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wZonhalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wMaanhalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#d9d4ff" stop-opacity=".35"/><stop offset="1" stop-color="#d9d4ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wSchijnsel" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffc861" stop-opacity=".45"/><stop offset="1" stop-color="#ffc861" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .w-n{display:none} .nacht .w-n{display:inline} .nacht .w-d{display:none}
+    .w-wolk{fill:#ffffff;opacity:.95} .nacht .w-wolk{fill:#3b3592;opacity:1}
+    .w-heuvel2{fill:#9ed3a8} .nacht .w-heuvel2{fill:#3a2f86}
+    .w-heuvel1{fill:#6dbb6f} .nacht .w-heuvel1{fill:#30267a}
+    .w-boom{fill:#2f8a3c} .nacht .w-boom{fill:#1f7a55}
+    .w-boom2{fill:#3fa04a} .nacht .w-boom2{fill:#2a9a63}
+    .w-mast{stroke:#d4dae1} .nacht .w-mast{stroke:#6f68ad}
+    .w-muur{fill:#4a4f5c} .nacht .w-muur{fill:#3d3b55}
+    .w-muur2{fill:#5a6070} .nacht .w-muur2{fill:#46435f}
+    .w-dak{fill:#30333c} .nacht .w-dak{fill:#2a2842}
+    .w-rand{stroke:#2a2d35} .nacht .w-rand{stroke:#24223a}
+    .w-paneel{fill:#1f3366;stroke:#8aa0cc} .nacht .w-paneel{fill:#17163c;stroke:#4c4a86}
+    .w-paneellijn{stroke:#6f86b8} .nacht .w-paneellijn{stroke:#3d3b72}
+    .w-auto{fill:#3d82d9} .nacht .w-auto{fill:#3a6cc4}
+    .w-ruit{fill:#1d2a3a} .nacht .w-ruit{fill:#22284a}
+    .w-label{fill:#c3c8d0}
+  </style>
+
+  <!-- lucht -->
+  <rect class="w-d" width="800" height="345" fill="url(#wLuchtD)"/>
+  <rect class="w-n" width="800" height="345" fill="url(#wLuchtN)"/>
+  <!-- zon (dag) -->
+  <g class="w-d">
+    <circle cx="175" cy="90" r="70" fill="url(#wZonhalo)"/>
+    <circle cx="175" cy="90" r="30" fill="#ffd54f"/>
+    <circle cx="168" cy="83" r="12" fill="#ffe58a" opacity=".7"/>
+  </g>
+  <!-- maan en sterren (nacht) -->
+  <g class="w-n">
+    <circle cx="175" cy="90" r="60" fill="url(#wMaanhalo)"/>
+    <circle cx="175" cy="90" r="22" fill="#f4f1e1"/>
+    <circle cx="185" cy="84" r="20" fill="#2c2777" opacity=".0"/>
+    <g fill="#ffffff">
+      <path d="M560 40l1.3 4.2 4.2 1.3-4.2 1.3-1.3 4.2-1.3-4.2-4.2-1.3 4.2-1.3z"/>
+      <path d="M690 70l1 3.2 3.2 1-3.2 1-1 3.2-1-3.2-3.2-1 3.2-1z"/>
+      <path d="M430 120l1 3.2 3.2 1-3.2 1-1 3.2-1-3.2-3.2-1 3.2-1z"/>
+      <path d="M300 45l1.3 4.2 4.2 1.3-4.2 1.3-1.3 4.2-1.3-4.2-4.2-1.3 4.2-1.3z"/>
+      <path d="M760 150l1 3.2 3.2 1-3.2 1-1 3.2-1-3.2-3.2-1 3.2-1z"/>
+      <path d="M60 160l1 3.2 3.2 1-3.2 1-1 3.2-1-3.2-3.2-1 3.2-1z"/>
+      <circle cx="380" cy="70" r="1.4"/><circle cx="480" cy="60" r="1.2"/><circle cx="620" cy="120" r="1.4"/>
+      <circle cx="260" cy="140" r="1.2"/><circle cx="90" cy="60" r="1.3"/><circle cx="520" cy="170" r="1.1"/>
+      <circle cx="720" cy="30" r="1.2"/><circle cx="350" cy="170" r="1"/>
+    </g>
+  </g>
+
+  <!-- wolken -->
+  <path class="w-wolk" d="M330 78a14 14 0 0 1 26-8a18 18 0 0 1 33 4a12 12 0 0 1 4 22h-58a11 11 0 0 1-5-18z"/>
+  <path class="w-wolk" d="M40 300v-30a30 30 0 0 1 48-24a40 40 0 0 1 72 6a26 26 0 0 1 40 22v26z"/>
+  <path class="w-wolk" d="M600 290v-34a34 34 0 0 1 54-26a42 42 0 0 1 78 10a26 26 0 0 1 44 20v30z"/>
+
+  <!-- heuvels -->
+  <path class="w-heuvel2" d="M0 300Q200 250 420 285T800 262V345H0Z"/>
+  <path class="w-heuvel1" d="M0 318Q260 292 520 314T800 300V345H0Z"/>
+
+  <!-- masten en draden -->
+  <g class="w-mast" stroke-linecap="round" fill="none">
+    <path d="M690 340V232" stroke-width="4"/>
+    <path d="M672 246h36M678 264h24" stroke-width="3"/>
+    <path d="M708 246Q752 260 800 254M672 246Q642 256 614 248" stroke-width="1.3" opacity=".75"/>
+    <path d="M702 264Q750 278 800 272M678 264Q648 272 618 264" stroke-width="1.3" opacity=".6"/>
+    <path d="M616 312V240" stroke-width="2.6" opacity=".85"/>
+    <path d="M606 248h20M609 264h14" stroke-width="2" opacity=".85"/>
+  </g>
+  <rect x="678" y="318" width="24" height="22" rx="2" fill="#6a717b" class="w-mast" stroke-width="1.5"/>
+
+  <!-- bomen -->
+  <ellipse class="w-boom" cx="112" cy="288" rx="15" ry="40"/>
+  <ellipse class="w-boom2" cx="108" cy="282" rx="7" ry="28" opacity=".6"/>
+  <circle class="w-boom2" cx="618" cy="318" r="16"/>
+  <circle class="w-boom" cx="640" cy="322" r="12"/>
+
+  <!-- grond -->
+  <rect class="w-d" y="332" width="800" height="118" fill="url(#wGrondD)"/>
+  <rect class="w-n" y="332" width="800" height="118" fill="url(#wGrondN)"/>
+
+  <!-- vaste (gedimde) stroomlijnen -->
+  <path class="w-d" d="M200 105L380 205" stroke="#fff1a8" stroke-width="2" stroke-dasharray="3 7" opacity=".7" fill="none"/>
+  <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+    <path d="M690 340V356H412Q400 356 400 344V305" stroke="#2c6b35"/>
+  </g>
+
+  <!-- garage met laadpaal -->
+  <rect class="w-muur2" x="248" y="286" width="84" height="46"/>
+  <rect class="w-dak" x="244" y="280" width="90" height="7" rx="1.5"/>
+  <rect x="262" y="286" width="11" height="18" rx="2.5" fill="#eef1f4"/>
+  <rect x="265" y="290" width="5" height="2" rx="1" fill="#34c759"/>
+  <path d="M267.5 304Q266 322 250 314" stroke="#2a2d35" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+
+  <!-- auto (eigen vlakke tekening, neus naar rechts) -->
+  <g>
+    <ellipse cx="190" cy="342" rx="62" ry="4" fill="#000" opacity=".25"/>
+    <path class="w-auto" d="M132 330V316Q132 306 142 304L162 300L182 287Q186 284 194 284H222Q230 284 236 292L244 302Q252 304 252 314V326Q252 330 248 330Z"/>
+    <path class="w-ruit" d="M168 300L184 289H204V300Z"/>
+    <path class="w-ruit" d="M208 289H220Q226 289 230 295L234 300H208Z"/>
+    <path d="M132 314H252" stroke="#000" stroke-opacity=".12" stroke-width="2"/>
+    <rect x="244" y="307" width="8" height="4" rx="2" fill="#ffe58a"/>
+    <rect x="132" y="307" width="5" height="4" rx="2" fill="#ff5a4f"/>
+    <circle cx="157" cy="330" r="11" fill="#1f2228"/><circle cx="157" cy="330" r="5" fill="#9aa3ad"/>
+    <circle cx="226" cy="330" r="11" fill="#1f2228"/><circle cx="226" cy="330" r="5" fill="#9aa3ad"/>
+  </g>
+
+  <!-- huis: lange zijde -->
+  <rect class="w-muur" x="330" y="248" width="142" height="84"/>
+  <g stroke="#ffffff" stroke-opacity=".05" stroke-width="1">
+    <path d="M342 256V330M354 256V330M366 256V330M378 256V330M390 256V330M414 256V330M426 256V330M438 256V330M450 256V330M462 256V330"/>
+  </g>
+  <rect x="330" y="252" width="142" height="5" fill="#000" opacity=".15"/>
+
+  <!-- dak met zonnepanelen -->
+  <path class="w-dak" d="M300 252L392 160H532L470 252Z"/>
+  <path class="w-rand" d="M298 253H472" stroke-width="5" stroke-linecap="round"/>
+  <path class="w-rand" d="M300 252L392 160H532" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="w-paneel" d="M330 240L392 178H492L430 240Z" stroke-width="1.4" stroke-linejoin="round"/>
+  <path class="w-paneellijn" d="M355 240L417 178M380 240L442 178M405 240L467 178M361 209H461" stroke-width="1"/>
+  <path class="w-d" d="M350 240L412 178H424L362 240Z" fill="#ffffff" opacity=".1"/>
+
+  <!-- huis: opengewerkte kopgevel -->
+  <path class="w-d" d="M470 252L532 160L594 252V332H470Z" fill="url(#wBinnenD)"/>
+  <path class="w-n" d="M470 252L532 160L594 252V332H470Z" fill="url(#wBinnenN)"/>
+  <!-- daglicht door het dakraam -->
+  <path class="w-d" d="M545 180L556 197L538 252H512Z" fill="#fffbe6" opacity=".5"/>
+  <!-- lamp -->
+  <circle class="w-d" cx="486" cy="300" r="18" fill="url(#wGloed)"/>
+  <circle class="w-n" cx="486" cy="300" r="34" fill="url(#wGloed)"/>
+  <path d="M486 300V328M480 328h12" stroke="#6f665b" stroke-width="2.5"/>
+  <path d="M478 289h16l-3 11h-10z" fill="#fbf6ea" stroke="#c9bfae" stroke-width="1"/>
+  <!-- bank -->
+  <rect x="500" y="314" width="36" height="14" rx="4" fill="#7f8e9a"/>
+  <rect x="503" y="305" width="30" height="11" rx="4" fill="#93a2ae"/>
+  <rect x="498" y="309" width="6" height="16" rx="3" fill="#71808c"/>
+  <rect x="532" y="309" width="6" height="16" rx="3" fill="#71808c"/>
+  <!-- accu: donker met accusymbool en 3 groene streepjes -->
+  <rect x="552" y="274" width="33" height="55" rx="4" fill="#24282e" stroke="#4b525d" stroke-width="1.5"/>
+  <rect x="578" y="275.5" width="5.5" height="52" rx="2" fill="#1b1e23"/>
+  <rect x="557" y="290" width="17" height="31" rx="3" fill="none" stroke="#c3c8d0" stroke-width="1.8"/>
+  <rect x="562" y="286.5" width="7" height="3.5" rx="1" fill="#c3c8d0"/>
+  <rect x="560" y="311.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
+  <rect x="560" y="302.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
+  <rect x="560" y="293.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
+  <circle cx="581.5" cy="279.5" r="1.4" fill="#3ddc4a"/>
+  <!-- gevelrand met dakraam (doorsnede) -->
+  <path class="w-rand" d="M462 258L532 152L602 258" fill="none" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+  <path class="w-rand" d="M470 252V332M594 252V332" stroke-width="8"/>
+  <path class="w-rand" d="M466 332H598" stroke-width="6"/>
+  <path d="M543.2 176.6L556.8 196.8" stroke="#1d1f26" stroke-width="13"/>
+  <path class="w-d" d="M543.7 177.3L556.3 196.1" stroke="#9fcdf0" stroke-width="6.5"/>
+  <path class="w-n" d="M543.7 177.3L556.3 196.1" stroke="#3a5288" stroke-width="6.5"/>
+  <!-- warm schijnsel naar buiten (nacht) -->
+  <ellipse class="w-n" cx="532" cy="338" rx="110" ry="14" fill="url(#wSchijnsel)"/>
+
+  <!-- vaste lijnen (gedimd): panelen, accu, laadpaal -->
+  <path class="w-d" d="M400 240V279" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M569 274V262H414Q408 262 408 268V281" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M387 292H273" stroke="#1f5a6e" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- knooppunt -->
+  <circle cx="400" cy="292" r="13" fill="#141618" stroke="#3ddc4a" stroke-width="2.5"/>
+  <path d="M403 282l-8.5 10.5h5.5l-3 8.5 8.5-10.5h-5.5z" fill="#3ddc4a"/>
+
+  <!-- labels onderin (waarden komen van de pagina) -->
+  <g class="w-label" font-family="Roboto, Arial, sans-serif" font-size="17" text-anchor="middle">
+    <text x="100" y="396">Zon</text>
+    <text x="300" y="396">Verbruik</text>
+    <text x="700" y="396">Net</text>
+  </g>
+</svg>
