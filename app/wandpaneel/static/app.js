@@ -717,7 +717,7 @@ function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
   const html = PAGINAHTML[PAGINA](s);
-  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; }
+  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; if (PAGINA === 'cameras') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
 }
 async function post(url, body) {
   bezig = Date.now();
@@ -885,7 +885,7 @@ function bijwerken(s) {
   PLAATS = s.plaats || '';
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
-  HOOFDCAM = hcl.find(c => c.id === hc) || null;
+  HOOFDCAM = s.uiterlijk && s.uiterlijk.camera_hoofd_aan === false ? null : hcl.find(c => c.id === hc) || null;
   LAATST = s;
   tabsTekenen(s);
   const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');

@@ -146,7 +146,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       solaredge: {aan: $('#se-aan').checked, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
@@ -293,8 +293,13 @@ async function hueKamersVullen() {
     sel.value = [...sel.options].some(o => o.value === w) ? w : '';
   }
   const hc = $('#hoofdcam'), cams = ((cfg.bronnen.cameras || {}).lijst || []).filter(c => c.aan !== false);
-  hc.innerHTML = '<option value="">Geen</option>' + cams.map(c => `<option value="${esc(c.id)}">${esc(c.naam || c.host)}</option>`).join('');
-  hc.value = cams.some(c => c.id === cfg.uiterlijk.camera_hoofd) ? cfg.uiterlijk.camera_hoofd : '';
+  hc.innerHTML = cams.map(c => `<option value="${esc(c.id)}">${esc(c.naam || c.host)}</option>`).join('');
+  if (cams.some(c => c.id === cfg.uiterlijk.camera_hoofd)) hc.value = cfg.uiterlijk.camera_hoofd;
+  const aan = $('#hoofdcam-aan');
+  aan.checked = !!cfg.uiterlijk.camera_hoofd && cfg.uiterlijk.camera_hoofd_aan !== false && cams.length > 0;
+  aan.disabled = !cams.length;
+  const rij = () => { $('#hoofdcam-rij').style.display = aan.checked ? '' : 'none'; };
+  aan.onchange = rij; rij();
 }
 
 // ── camera's (ONVIF) ──

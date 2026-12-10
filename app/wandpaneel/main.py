@@ -17,7 +17,7 @@ from . import auth, config, hue_indeling, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 
-VERSIE = "0.26.0"
+VERSIE = "0.26.2"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
