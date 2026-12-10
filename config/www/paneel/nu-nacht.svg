@@ -257,10 +257,29 @@
   <circle cx="470" cy="302" r="36" fill="url(#n-lampgloed)"/>
   <path d="M470 302V328M463 328h14" stroke="#6f665b" stroke-width="2.5"/>
   <path d="M462 291h16l-3 11h-10z" fill="#fbf6ea" stroke="#c9bfae" stroke-width="1"/>
-  <rect x="482" y="314" width="36" height="14" rx="4" fill="#7f8e9a"/>
-  <rect x="485" y="305" width="30" height="11" rx="4" fill="#93a2ae"/>
-  <rect x="480" y="309" width="6" height="16" rx="3" fill="#71808c"/>
-  <rect x="514" y="309" width="6" height="16" rx="3" fill="#71808c"/>
+  <!-- tv aan de muur met ambilight (kleuren lopen langzaam door) -->
+  <defs>
+    <radialGradient id="n-ambi" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5aa9ff" stop-opacity=".85"><animate attributeName="stop-color" values="#5aa9ff;#b45cff;#ff6fa8;#5aa9ff" dur="12s" repeatCount="indefinite"/></stop>
+      <stop offset=".55" stop-color="#7d6bff" stop-opacity=".35"><animate attributeName="stop-color" values="#7d6bff;#ff6fa8;#5aa9ff;#7d6bff" dur="12s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#7d6bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="n-tvbeeld" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f5d8f"/><stop offset=".6" stop-color="#5b3d86"/><stop offset="1" stop-color="#1d2a44"/>
+    </linearGradient>
+  </defs>
+  <ellipse class="ambilight" cx="546" cy="297" rx="25" ry="17" fill="url(#n-ambi)"/>
+  <rect x="531" y="288" width="30" height="18" rx="1.2" fill="#121418"/>
+  <rect x="532.3" y="289.3" width="27.4" height="15.4" fill="url(#n-tvbeeld)"/>
+  <path d="M532.3 289.3h27.4l-12 15.4h-15.4z" fill="#ffffff" opacity=".07"/>
+  <rect x="534" y="321" width="24" height="7" rx="1" fill="#8b6f52"/>
+  <rect x="534" y="321" width="24" height="1.6" fill="#a3876a"/>
+  <!-- bank van opzij, gedraaid naar de tv -->
+  <rect x="489" y="318" width="32" height="8" rx="2" fill="#71808c"/>
+  <rect x="490" y="312.5" width="30" height="6.5" rx="3" fill="#93a2ae"/>
+  <rect x="484" y="301" width="8.5" height="25" rx="3.5" fill="#7f8e9a"/>
+  <rect x="515" y="309" width="6.5" height="17" rx="3" fill="#8495a1"/>
+  <rect x="491" y="325" width="2" height="3" fill="#4c4036"/><rect x="516" y="325" width="2" height="3" fill="#4c4036"/>
   <path d="M476 329H522" stroke="#b9a68c" stroke-width="2"/>
   <!-- gevelrand en dakoverstek -->
   <path d="M446 242L512 164L576 242" fill="none" stroke="#1e2127" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>

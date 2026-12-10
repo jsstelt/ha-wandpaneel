@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.20.0: woonkamer – tv aan de muur met ambilight (kleuren lopen langzaam door), tv-meubel, bank van opzij gedraaid naar de tv; nachtversie opnieuw gemaakt.
 - v0.19.1: Zon en accu – alleen de gecombineerde 24-uursgrafiek bij Zonnepanelen, geen grafiek meer per omvormer.
 - v0.19.0: auto ID. Buzz (geel/wit) als keuze bij Uiterlijk, met koplamp/achterlicht voor de easter egg.
 - v0.18.2: Zon en accu – 24-uursgrafiek en "Vandaag" voor de zonnepanelen (totaal) en per omvormer.
