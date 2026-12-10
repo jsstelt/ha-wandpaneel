@@ -1,0 +1,11 @@
+/* Achtergronden van het dashboard (ook gebruikt als stalen op de instellingenpagina). */
+.bg-kleur{background:
+  radial-gradient(45% 55% at 12% 18%,#ffb36b 0,transparent 70%),radial-gradient(50% 60% at 88% 12%,#6fb6ff 0,transparent 70%),
+  radial-gradient(55% 60% at 72% 88%,#7ee0b0 0,transparent 70%),radial-gradient(60% 60% at 18% 92%,#a78bfa 0,transparent 70%),#5b7fb8}
+.bg-zonsondergang{background:linear-gradient(160deg,#2b1055 0%,#7a2a7a 30%,#d4536b 58%,#f6a35b 82%,#ffd28a 100%)}
+.bg-oceaan{background:linear-gradient(165deg,#0b3d6b 0%,#136a8a 40%,#2aa5a0 75%,#8fe3c9 100%)}
+.bg-bos{background:radial-gradient(70% 60% at 30% 20%,#8dc58a 0,transparent 70%),linear-gradient(170deg,#3f6e4a 0%,#25503a 55%,#163126 100%)}
+.bg-lavendel{background:radial-gradient(60% 60% at 80% 20%,#ffd1e8 0,transparent 70%),linear-gradient(160deg,#c3b6ff 0%,#9e8cf0 45%,#6f63c9 100%)}
+.bg-grafiet{background:radial-gradient(70% 60% at 25% 15%,#5d6270 0,transparent 70%),linear-gradient(170deg,#3a3d45 0%,#24262c 100%)}
+.bg-eigen{background-color:#333}
+.bg-eigen.vaag{filter:blur(16px);inset:-40px}

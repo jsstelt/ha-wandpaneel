@@ -29,6 +29,8 @@ STANDAARD = {
         "accu": "anker",            # W, + = ontladen (naar huis), − = laden
         "accu_soc": "anker",        # %
     },
+    # dashboard: thema auto = licht overdag, donker na zonsondergang; achtergrond = voorbeeld of "eigen" (foto)
+    "uiterlijk": {"thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0},
     "tegels": [
         {"id": "scene", "aan": True},
         {"id": "energie", "aan": True},

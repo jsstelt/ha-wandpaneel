@@ -1,5 +1,6 @@
 // Wandpaneel – dashboard in Apple Woning-stijl. Haalt elke 3 s /api/state op.
 const $ = s => document.querySelector(s);
+const BRONNAAM = {homewizard: 'HomeWizard', anker: 'Anker', homebridge: 'Homebridge', homeassistant: 'Home Assistant'};
 const DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 
@@ -65,7 +66,7 @@ const GROEPEN = {
   accu: () => `<h2>Zon en accu</h2><div class="tegels">
       ${tegel('zon', 'zon', '#ffcc00', 'Zonnepanelen')}
       ${tegel('soc', 'accu', '#34c759', 'Accu')}
-      ${tegel('laden', 'bliksem', '#34c759', 'Laden / ontladen')}
+      ${tegel('laden', 'bliksem', '#34c759', 'Accustroom')}
       ${tegel('uit', 'huis', '#0a84ff', 'Accu naar huis')}</div>`,
 };
 
@@ -73,7 +74,7 @@ let opbouw = '';
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   $('#inhoud').innerHTML = groepen.length ? groepen.map(t => GROEPEN[t]()).join('')
-    : '<div class="leeg">Nog niets ingesteld. Ga naar <a href="/admin">beheer</a>.</div>';
+    : '<div class="leeg">Nog niets ingesteld. Open de <a href="/admin">instellingen</a>.</div>';
 }
 
 function bijwerken(s) {
@@ -82,13 +83,20 @@ function bijwerken(s) {
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
 
   // achtergrond en kop
-  $('#behang').className = 'behang ' + (s.dag ? 'dag' : 'nacht');
+  // thema (licht overdag, donker na zonsondergang) en achtergrond uit de instellingen
+  const u = s.uiterlijk || {};
+  const licht = u.thema === 'licht' || (u.thema !== 'donker' && s.dag);
+  document.body.className = licht ? 'licht' : 'donker';
+  const bg = u.achtergrond || 'kleur', b = $('#behang');
+  b.className = 'behang bg-' + bg + (bg === 'eigen' && u.vaag ? ' vaag' : '');
+  const foto = bg === 'eigen' ? `url("/achtergrond?v=${u.versie || 0}")` : '';
+  if (b.style.backgroundImage !== foto) b.style.backgroundImage = foto;
   $('#naam').textContent = s.naam;
   const d = new Date();
   const tijd = s.tegels.includes('klok') ? ' · ' + d.toTimeString().slice(0, 5) : '';
   $('#datum').textContent = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}${tijd}`;
   $('#bronnen').innerHTML = Object.entries(s.bronnen)
-    .map(([n, b]) => `<span class="stip ${b.ok ? 'ok' : 'bad'}"></span>${n}`).join('');
+    .map(([n, b]) => `<span class="stip ${b.ok ? 'ok' : 'bad'}"></span><i>${BRONNAAM[n] || n}</i>`).join('');
 
   // samenvatting bovenaan
   const chips = [];
@@ -136,7 +144,7 @@ function bijwerken(s) {
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", tegels: ["scene", "energie", "accu", "klok"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur"}, tegels: ["scene", "energie", "accu", "klok"],
     bronnen: {homewizard: {ok: true}, anker: {ok: true}}, waarden: DEMO === "nacht"
       ? {net: 180, zon: 0, accu: 390, accu_uit: 390, accu_soc: 64, huis: 570, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}
       : {net: -120, zon, accu: -150, accu_uit: zon - 150, accu_soc: 72, huis: zon - 270, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}};

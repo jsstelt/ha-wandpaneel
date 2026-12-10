@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.2.0"
+VERSIE = "0.3.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -59,6 +59,7 @@ def state():
     lat, lon = cfg["locatie"]["lat"], cfg["locatie"]["lon"]
     return {
         "naam": cfg["naam"],
+        "uiterlijk": cfg["uiterlijk"],
         "dag": zon.is_dag(lat, lon),
         "waarden": verzamelaar.waarden(cfg),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
@@ -122,6 +123,43 @@ async def wachtwoord_wijzigen(request: Request):
     auth.wachtwoord_zetten(cfg, ww)
     config.opslaan(cfg)
     return {"ok": True}
+
+
+# ── eigen achtergrondfoto ──
+ACHTERGROND = config.DATA / "achtergrond"
+FOTOSOORTEN = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"RIFF": "image/webp"}
+
+
+def _fotosoort(kop: bytes):
+    return next((t for m, t in FOTOSOORTEN.items() if kop.startswith(m)), None)
+
+
+@app.get("/achtergrond")
+def achtergrond():
+    if not ACHTERGROND.exists():
+        raise HTTPException(404, "Geen eigen achtergrond")
+    with open(ACHTERGROND, "rb") as f:
+        soort = _fotosoort(f.read(4))
+    return FileResponse(ACHTERGROND, media_type=soort or "application/octet-stream",
+                        headers={"Cache-Control": "max-age=86400"})
+
+
+@app.post("/api/admin/achtergrond")
+async def achtergrond_uploaden(request: Request):
+    """Eigen foto als achtergrond (JPEG, PNG of WebP, max. 10 MB) – ruwe bytes in de body."""
+    eis_admin(request)
+    data = await request.body()
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(413, "De foto is groter dan 10 MB.")
+    if not _fotosoort(data[:4]):
+        raise HTTPException(400, "Alleen JPEG, PNG of WebP.")
+    tmp = ACHTERGROND.with_suffix(".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(ACHTERGROND)
+    cfg["uiterlijk"]["achtergrond"] = "eigen"
+    cfg["uiterlijk"]["versie"] = int(cfg["uiterlijk"].get("versie", 0)) + 1
+    config.opslaan(cfg)
+    return {"ok": True, "versie": cfg["uiterlijk"]["versie"]}
 
 
 @app.exception_handler(HTTPException)

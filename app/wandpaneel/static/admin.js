@@ -1,8 +1,9 @@
-// Wandpaneel – beheerpagina.
+// Wandpaneel – instellingenpagina.
 const $ = s => document.querySelector(s);
-const NAMEN = {scene: 'Scène (huis, zon, accu, net)', energie: 'Energie (P1-meter)', accu: 'Accu', klok: 'Tijd in de kop'};
-const WAARDEN = {net: 'Net (W)', gas: 'Gasmeter (m³)', zon: 'Zon (W)', accu: 'Accu laden/ontladen (W)', accu_soc: 'Accu laadtoestand (%)'};
+const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', klok: 'Tijd in de kop'};
+const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix'};
+const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
 let cfg = null;
 
 async function api(pad, opties = {}) {
@@ -14,15 +15,16 @@ async function api(pad, opties = {}) {
 function melding(id, tekst, ok) {
   const m = $(id); m.textContent = tekst; m.className = 'melding ' + (ok ? 'ok' : 'bad');
 }
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 async function start() {
   const st = await api('/api/admin/status');
   if (st.ingelogd) return laden();
   $('#login').style.display = '';
   if (!st.wachtwoord_gezet) {
-    $('#login-titel').textContent = 'Beheerwachtwoord instellen';
-    $('#login-uitleg').textContent = 'Eerste keer: kies een wachtwoord (min. 8 tekens) voor deze beheerpagina.';
-    $('#login-knop').textContent = 'Instellen';
+    $('#login-titel').textContent = 'Wachtwoord instellen';
+    $('#login-uitleg').textContent = 'Eerste keer: kies een wachtwoord (min. 8 tekens) voor deze instellingen.';
+    $('#login-knop').textContent = 'Stel in';
     $('#ww').autocomplete = 'new-password';
   }
 }
@@ -37,11 +39,45 @@ $('#login-knop').onclick = async () => {
 $('#ww').onkeydown = e => { if (e.key === 'Enter') $('#login-knop').click(); };
 
 function statusHtml(b) {
-  if (!b) return '<p class="sub" style="margin-top:8px">Niet actief.</p>';
-  const kop = b.ok ? `<span class="stip ok"></span>Verbonden (${b.leeftijd ?? '?'} s geleden)`
-                   : `<span class="stip bad"></span>${b.fout || 'Nog geen gegevens'}`;
-  return `<p class="sub" style="margin-top:8px">${kop}</p><pre>${JSON.stringify(b.waarden, null, 1)}</pre>`;
+  if (!b) return '<div class="status">Niet actief</div>';
+  const kop = b.ok ? `<span class="stip ok"></span>Verbonden · ${b.leeftijd ?? '?'} s geleden`
+                   : `<span class="stip bad"></span>${esc(b.fout || 'Nog geen gegevens')}`;
+  const w = b.waarden && Object.keys(b.waarden).length ? `<pre>${esc(JSON.stringify(b.waarden, null, 1))}</pre>` : '';
+  return `<div class="status">${kop}</div>${w}`;
 }
+
+// ── uiterlijk ──
+function themaTekenen() {
+  $('#thema').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === cfg.uiterlijk.thema));
+}
+$('#thema').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.thema = v; themaTekenen(); } };
+
+function stalenTekenen() {
+  const u = cfg.uiterlijk;
+  let html = Object.entries(ACHTERGRONDEN).map(([k, n]) =>
+    `<div class="staal bg-${k} ${u.achtergrond === k ? 'actief' : ''}" data-bg="${k}"><span>${n}</span></div>`).join('');
+  if (u.versie) html += `<div class="staal ${u.achtergrond === 'eigen' ? 'actief' : ''}" data-bg="eigen"
+      style="background-image:url('/achtergrond?v=${u.versie}')"><span>Eigen foto</span></div>`;
+  html += `<div class="staal foto" data-bg="+">+<span>Foto kiezen</span></div>`;
+  $('#stalen').innerHTML = html;
+  $('#vaag-rij').style.display = u.achtergrond === 'eigen' ? '' : 'none';
+}
+$('#stalen').onclick = e => {
+  const s = e.target.closest('.staal'); if (!s) return;
+  if (s.dataset.bg === '+') return $('#foto').click();
+  cfg.uiterlijk.achtergrond = s.dataset.bg; stalenTekenen();
+};
+$('#foto').onchange = async () => {
+  const f = $('#foto').files[0]; if (!f) return;
+  try {
+    const r = await fetch('/api/admin/achtergrond', {method: 'POST', body: f, headers: {'Content-Type': f.type}});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.fout || r.statusText);
+    cfg.uiterlijk.achtergrond = 'eigen'; cfg.uiterlijk.versie = d.versie; stalenTekenen();
+    melding('#opslaan-melding', 'Foto staat erop. Hij is meteen actief op het dashboard.', true);
+  } catch (e) { melding('#opslaan-melding', e.message, false); }
+  $('#foto').value = '';
+};
 
 async function laden() {
   const d = await api('/api/admin/config');
@@ -49,29 +85,31 @@ async function laden() {
   $('#instellingen').style.display = '';
   $('#naam').value = cfg.naam;
   $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon;
+  themaTekenen(); stalenTekenen();
+  $('#vaag').checked = !!cfg.uiterlijk.vaag;
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
   $('#hw-aan').checked = hw.aan; $('#hw-host').value = hw.host;
   $('#an-aan').checked = an.aan; $('#an-email').value = an.email; $('#an-land').value = an.land;
   $('#an-int').value = an.interval;
-  $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? '(ingevuld – leeg laten = ongewijzigd)' : '';
+  $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
 
   $('#koppeling').innerHTML = Object.entries(WAARDEN).map(([k, naam]) =>
-    `<label for="k-${k}">${naam}</label><select id="k-${k}">` +
-    `<option value="">(geen)</option>` +
+    `<div class="rij"><label for="k-${k}">${naam}</label><select id="k-${k}">` +
+    `<option value="">Geen</option>` +
     Object.entries(BRONNEN).map(([b, bn]) =>
       `<option value="${b}" ${cfg.koppeling[k] === b ? 'selected' : ''}>${bn}</option>`).join('') +
-    `</select>`).join('');
+    `</select></div>`).join('');
   tegelsTekenen();
 }
 
 function tegelsTekenen() {
   $('#tegels').innerHTML = cfg.tegels.map((t, i) =>
-    `<div class="tegel-rij"><input type="checkbox" data-i="${i}" ${t.aan ? 'checked' : ''}>
-       <span>${NAMEN[t.id] || t.id}</span>
-       <button type="button" class="knop grijs klein" data-op="${i}">↑</button>
-       <button type="button" class="knop grijs klein" data-neer="${i}">↓</button></div>`).join('');
+    `<div class="tegel-rij"><span>${NAMEN[t.id] || t.id}</span>
+       <button type="button" class="knop grijs klein" data-op="${i}" aria-label="omhoog">↑</button>
+       <button type="button" class="knop grijs klein" data-neer="${i}" aria-label="omlaag">↓</button>
+       <input type="checkbox" class="schakel" data-i="${i}" ${t.aan ? 'checked' : ''}></div>`).join('');
   $('#tegels').querySelectorAll('input').forEach(c => c.onchange = () => cfg.tegels[c.dataset.i].aan = c.checked);
   $('#tegels').querySelectorAll('[data-op]').forEach(b => b.onclick = () => schuif(+b.dataset.op, -1));
   $('#tegels').querySelectorAll('[data-neer]').forEach(b => b.onclick = () => schuif(+b.dataset.neer, 1));
@@ -86,6 +124,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
+    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       anker: {aan: $('#an-aan').checked, email: $('#an-email').value.trim(),
@@ -98,7 +137,7 @@ $('#opslaan').onclick = async () => {
   };
   try {
     await api('/api/admin/config', {method: 'PUT', body: JSON.stringify(nieuw)});
-    melding('#opslaan-melding', 'Opgeslagen. Bronnen worden opnieuw gestart…', true);
+    melding('#opslaan-melding', 'Bewaard. Bronnen worden opnieuw gestart…', true);
     setTimeout(laden, 4000);
   } catch (e) { melding('#opslaan-melding', e.message, false); }
 };

@@ -2,77 +2,97 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wandpaneel – beheer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Instellingen – Wandpaneel</title>
+<link rel="stylesheet" href="/static/achtergronden.css">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <div class="admin">
-  <header style="padding:0 0 6px"><h1>Wandpaneel – beheer</h1><a class="sub" href="/">← naar het dashboard</a></header>
+  <a class="terug" href="/">Woning</a>
+  <h1>Instellingen</h1>
 
   <!-- inloggen / wachtwoord instellen -->
-  <section id="login" class="card" style="display:none">
-    <h3 id="login-titel">Inloggen</h3>
-    <p class="sub" id="login-uitleg"></p>
-    <label for="ww">Wachtwoord</label>
-    <input type="password" id="ww" autocomplete="current-password">
+  <section id="login" style="display:none">
+    <h2 id="login-titel">Inloggen</h2>
+    <div class="card">
+      <div class="rij"><label for="ww">Wachtwoord</label><input type="password" id="ww" autocomplete="current-password" placeholder="vereist"></div>
+    </div>
+    <p class="voet" id="login-uitleg"></p>
     <div class="melding" id="login-melding"></div>
-    <p style="margin-top:12px"><button class="knop" id="login-knop">Inloggen</button></p>
+    <p style="margin-top:16px"><button class="knop breed" id="login-knop">Inloggen</button></p>
   </section>
 
   <!-- instellingen -->
   <form id="instellingen" style="display:none" onsubmit="return false">
     <h2>Algemeen</h2>
     <div class="card">
-      <label for="naam">Naam (bovenaan het dashboard)</label><input type="text" id="naam">
-      <div class="twee">
-        <div><label for="lat">Breedtegraad (dag/nacht)</label><input type="number" step="0.01" id="lat"></div>
-        <div><label for="lon">Lengtegraad</label><input type="number" step="0.01" id="lon"></div>
-      </div>
+      <div class="rij"><label for="naam">Naam</label><input type="text" id="naam"></div>
+      <div class="rij"><label for="lat">Breedtegraad</label><input type="number" step="0.01" id="lat"></div>
+      <div class="rij"><label for="lon">Lengtegraad</label><input type="number" step="0.01" id="lon"></div>
     </div>
+    <p class="voet">De naam staat bovenaan het dashboard. Met de ligging berekent het paneel zonsopkomst en -ondergang.</p>
 
-    <h2>Bronnen</h2>
+    <h2>Uiterlijk</h2>
     <div class="card">
-      <h3>HomeWizard P1-meter (lokaal)</h3>
-      <label class="vink"><input type="checkbox" id="hw-aan"> Gebruiken</label>
-      <label for="hw-host">IP-adres van de P1-meter</label><input type="text" id="hw-host" placeholder="192.168.2.x">
-      <p class="sub" style="margin-top:6px">In de HomeWizard-app: Instellingen → Meters → P1-meter → <i>Lokale API</i> aan.</p>
+      <div class="rij"><span>Weergave</span>
+        <div class="segment" id="thema">
+          <button type="button" data-v="auto">Automatisch</button><button type="button" data-v="licht">Licht</button><button type="button" data-v="donker">Donker</button>
+        </div></div>
+      <div class="stalen" id="stalen"></div>
+      <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
+    </div>
+    <p class="voet">Automatisch = licht overdag, donker na zonsondergang. Tik op <b>+</b> voor een eigen foto (JPEG, PNG of WebP, max. 10 MB).</p>
+    <input type="file" id="foto" accept="image/jpeg,image/png,image/webp" style="display:none">
+
+    <h2>HomeWizard P1-meter</h2>
+    <div class="card">
+      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="hw-aan"></div>
+      <div class="rij"><label for="hw-host">IP-adres</label><input type="text" id="hw-host" placeholder="192.168.2.x"></div>
       <div id="st-homewizard"></div>
     </div>
-    <div class="card" style="margin-top:12px">
-      <h3>Anker Solix (cloud)</h3>
-      <label class="vink"><input type="checkbox" id="an-aan"> Gebruiken</label>
-      <div class="twee">
-        <div><label for="an-email">E-mail Anker-account</label><input type="text" id="an-email" autocomplete="off"></div>
-        <div><label for="an-pw">Wachtwoord</label><input type="password" id="an-pw" autocomplete="new-password" placeholder="(ongewijzigd)"></div>
-      </div>
-      <div class="twee">
-        <div><label for="an-land">Land</label><input type="text" id="an-land" maxlength="2"></div>
-        <div><label for="an-int">Ophalen elke … seconden (min. 30)</label><input type="number" id="an-int" min="30"></div>
-      </div>
+    <p class="voet">In de HomeWizard-app: Instellingen → Meters → P1-meter → Lokale API aan.</p>
+
+    <h2>Anker Solix</h2>
+    <div class="card">
+      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="an-aan"></div>
+      <div class="rij"><label for="an-email">E-mail</label><input type="text" id="an-email" autocomplete="off" placeholder="account@voorbeeld.nl"></div>
+      <div class="rij"><label for="an-pw">Wachtwoord</label><input type="password" id="an-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij"><label for="an-land">Land</label><input type="text" id="an-land" maxlength="2"></div>
+      <div class="rij"><label for="an-int">Ophalen elke (s)</label><input type="number" id="an-int" min="30"></div>
       <div id="st-anker"></div>
     </div>
-    <div class="card later" style="margin-top:12px">
-      <h3>Home Assistant · Homebridge · Hue · Sonos · camera's</h3>
-      <p class="sub">Volgen in de volgende versies.</p>
+    <p class="voet">Je gewone Anker-account; de Anker-app blijft ingelogd. Gegevens staan alleen op de server.</p>
+
+    <h2>Binnenkort</h2>
+    <div class="card later">
+      <div class="rij"><span>Homebridge</span></div>
+      <div class="rij"><span>Philips Hue</span></div>
+      <div class="rij"><span>Sonos</span></div>
+      <div class="rij"><span>Camera's</span></div>
+      <div class="rij"><span>Home Assistant</span></div>
     </div>
 
     <h2>Welke bron levert wat</h2>
     <div class="card" id="koppeling"></div>
 
-    <h2>Tegels</h2>
+    <h2>Onderdelen op het dashboard</h2>
     <div class="card" id="tegels"></div>
 
-    <div class="melding" id="opslaan-melding"></div>
-    <p style="margin:16px 0"><button class="knop" id="opslaan">Opslaan</button>
-      <button class="knop grijs" id="uitloggen" type="button">Uitloggen</button></p>
-
-    <h2>Beheerwachtwoord wijzigen</h2>
-    <div class="card">
-      <label for="nieuw-ww">Nieuw wachtwoord (min. 8 tekens)</label><input type="password" id="nieuw-ww" autocomplete="new-password">
-      <div class="melding" id="ww-melding"></div>
-      <p style="margin-top:10px"><button class="knop grijs" id="ww-knop" type="button">Wijzigen</button></p>
+    <div class="opslaanbalk">
+      <div class="melding" id="opslaan-melding"></div>
+      <button class="knop breed" id="opslaan">Bewaar</button>
     </div>
+
+    <h2>Beheerwachtwoord</h2>
+    <div class="card">
+      <div class="rij"><label for="nieuw-ww">Nieuw</label><input type="password" id="nieuw-ww" autocomplete="new-password" placeholder="min. 8 tekens"></div>
+      <div class="rij"><button class="knop grijs klein" id="ww-knop" type="button">Wijzig wachtwoord</button></div>
+    </div>
+    <div class="melding" id="ww-melding"></div>
+
+    <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
 <script src="/static/admin.js"></script>

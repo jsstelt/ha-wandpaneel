@@ -1,81 +1,84 @@
-/* Wandpaneel – dashboard in de stijl van Apple Woning: matglazen tegels op een zachte achtergrond. */
+/* Wandpaneel – dashboard in de stijl van Apple Woning.
+   Thema: body.licht (overdag) of body.donker (nacht); achtergrond: .behang.bg-<naam>. */
 :root{
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --glas:rgba(40,40,46,.42);--glas-rand:rgba(255,255,255,.14);
-  --aan:rgba(255,255,255,.92);--tekst:#fff;--sub:rgba(255,255,255,.62);--sub-aan:rgba(0,0,0,.55);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI Variable Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --geel:#ffcc00;--oranje:#ff9500;--groen:#34c759;--blauw:#0a84ff;--paars:#bf5af2;--rood:#ff453a;--grijs:#8e8e93;
 }
+body.donker{--tegel:rgba(38,38,42,.55);--rand:rgba(255,255,255,.10);--tekst:#fff;--sub:rgba(235,235,245,.6);
+  --ic-uit:rgba(255,255,255,.16);--ic-lijn:#fff;--aan:rgba(255,255,255,.94);--chip:rgba(38,38,42,.5)}
+body.licht{--tegel:rgba(255,255,255,.42);--rand:rgba(255,255,255,.35);--tekst:#1c1c1e;--sub:rgba(60,60,67,.62);
+  --ic-uit:rgba(120,120,128,.18);--ic-lijn:#3c3c43;--aan:rgba(255,255,255,.97);--chip:rgba(255,255,255,.45)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%}
-body{font-family:var(--font);color:var(--tekst);-webkit-font-smoothing:antialiased;background:#1b1530}
-/* achtergrond: zachte kleurvlekken, wisselt met dag/nacht */
-.behang{position:fixed;inset:-10%;z-index:-1;filter:blur(60px) saturate(1.2);transition:opacity 1.5s}
-.behang.dag{background:
-  radial-gradient(40% 50% at 15% 20%,#ffb36b 0,transparent 70%),
-  radial-gradient(45% 55% at 85% 15%,#6fb6ff 0,transparent 70%),
-  radial-gradient(50% 60% at 70% 85%,#7ee0b0 0,transparent 70%),
-  radial-gradient(60% 60% at 20% 90%,#a78bfa 0,transparent 70%),#3b5b8c}
-.behang.nacht{background:
-  radial-gradient(40% 50% at 15% 20%,#3a2a6b 0,transparent 70%),
-  radial-gradient(45% 55% at 85% 15%,#0f3a6b 0,transparent 70%),
-  radial-gradient(50% 60% at 70% 85%,#5a2a4a 0,transparent 70%),
-  radial-gradient(60% 60% at 20% 90%,#13324a 0,transparent 70%),#0c0f1e}
-.pagina{max-width:1280px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 20px 30px}
+body{font-family:var(--font);color:var(--tekst);-webkit-font-smoothing:antialiased;background:#222;transition:color .6s}
+a{color:inherit;text-decoration:none}
 
-/* kop */
-.kop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 2px 14px}
-.kop h1{font-size:34px;font-weight:700;letter-spacing:.2px;line-height:1.1}
-.kop .datum{color:var(--sub);font-size:15px;margin-top:2px}
-.kop .bron{font-size:12px;color:var(--sub);text-align:right}
-.stip{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 4px 1px 10px;background:var(--grijs);vertical-align:middle}
+/* ── achtergronden ── */
+.behang{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center}
+.behang::after{content:"";position:absolute;inset:0;transition:background 1.2s}
+body.donker .behang::after{background:rgba(0,0,10,.38)}
+
+.pagina{max-width:1280px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 20px 28px}
+
+/* ── kop ── */
+.kop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 2px 12px}
+.kop h1{font-size:34px;font-weight:700;letter-spacing:.3px;line-height:1.1}
+.kop .datum{color:var(--sub);font-size:15px;margin-top:3px}
+.kop .bron{font-size:12px;color:var(--sub);margin-top:5px}
+.rondknop{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--chip);flex:none;
+  border:1px solid var(--rand);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6)}
+.rondknop svg{width:21px;height:21px;fill:none;stroke:var(--tekst);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stip{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 4px 1px 0;background:var(--grijs);vertical-align:middle}
+.bron i{font-style:normal;margin-right:10px}
 .stip.ok{background:var(--groen)}.stip.bad{background:var(--rood)}
 
-/* samenvattingsknoppen bovenaan (zoals Klimaat / Verlichting in Woning) */
-.chips{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+/* ── samenvatting (zoals Klimaat / Verlichting / Beveiliging in Woning) ── */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;align-items:center;gap:10px;padding:9px 16px 9px 10px;border-radius:999px;
-      background:var(--glas);border:1px solid var(--glas-rand);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
-.chip .ic{width:30px;height:30px}
-.chip b{display:block;font-size:14px;font-weight:600}
+.chip{flex:none;display:flex;align-items:center;gap:9px;padding:7px 14px 7px 8px;border-radius:14px;background:var(--chip);
+  border:1px solid var(--rand);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
+.chip .ic{width:28px;height:28px;background:var(--kleur)}
+.chip .ic svg{stroke:#fff}
+.chip b{display:block;font-size:13px;font-weight:600}
 .chip span{display:block;font-size:13px;color:var(--sub)}
 
-/* secties */
-h2{font-size:20px;font-weight:700;margin:22px 2px 10px}
-.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-@media (min-width:900px){.tegels{grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}}
+/* ── kamers / secties ── */
+h2{font-size:21px;font-weight:700;margin:20px 4px 9px;display:flex;align-items:center;gap:4px}
+h2::after{content:"";width:8px;height:8px;border-right:2.5px solid var(--sub);border-top:2.5px solid var(--sub);transform:rotate(45deg) scale(.8);margin-left:4px}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+@media (min-width:700px){.tegels{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 
-/* tegel */
-.tegel{position:relative;min-height:74px;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px;
-       background:var(--glas);border:1px solid var(--glas-rand);
-       backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);
-       transition:background .4s,color .4s}
-.tegel .ic{width:38px;height:38px;flex:none}
-.tegel .naam{font-size:15px;font-weight:600;line-height:1.2}
-.tegel .status{font-size:14px;color:var(--sub);margin-top:2px;line-height:1.2}
+/* ── tegel: vierkant, icoon boven, naam en status onder ── */
+.tegel{position:relative;aspect-ratio:1;border-radius:20px;padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between;
+  background:var(--tegel);border:1px solid var(--rand);
+  backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);
+  transition:background .4s,color .4s,transform .15s;min-width:0}
+.tegel .ic{width:40px;height:40px}
+.tegel .naam{font-size:15px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tegel .status{font-size:14px;color:var(--sub);margin-top:1px;line-height:1.25}
 .tegel.aan{background:var(--aan);color:#1c1c1e;border-color:transparent}
-.tegel.aan .status{color:var(--sub-aan)}
-.tegel.groot{grid-column:span 2;min-height:160px;flex-direction:column;align-items:flex-start;justify-content:space-between}
-.tegel.groot .waarde{font-size:40px;font-weight:600;letter-spacing:-.5px;line-height:1}
-.tegel .balk{width:100%;height:8px;border-radius:4px;background:rgba(127,127,127,.3);overflow:hidden;margin-top:8px}
-.tegel .balk i{display:block;height:100%;background:var(--groen);border-radius:4px;transition:width .6s}
+.tegel.aan .status{color:rgba(60,60,67,.65)}
 
-/* icoon in rondje */
-.ic{border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18)}
-.ic svg{width:58%;height:58%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.aan .ic{background:var(--kleur,#ffcc00)}
-.aan .ic svg{stroke:#fff}
+/* icoon: uit = grijs rondje, aan = gekleurd rondje */
+.ic{border-radius:50%;display:grid;place-items:center;background:var(--ic-uit);flex:none;transition:background .4s}
+.ic svg{width:56%;height:56%;fill:none;stroke:var(--ic-lijn);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tegel.aan .ic{background:var(--kleur,#ffcc00)}
+.tegel.aan .ic svg{stroke:#fff}
 
-/* scène als brede tegel */
-.scene{position:relative;grid-column:1/-1;aspect-ratio:16/9;max-height:62vh;border-radius:22px;overflow:hidden;
-       container-type:inline-size;border:1px solid var(--glas-rand);background:#1c1c1c}
-@media (min-width:900px){.scene{grid-column:span 3;aspect-ratio:16/9}}
+/* grote tegels naast de scène */
+.tegel.groot{aspect-ratio:auto;min-height:150px}
+.tegel.groot .waarde{font-size:38px;font-weight:600;letter-spacing:-.6px;line-height:1;margin:6px 0 2px}
+.balk{width:100%;height:7px;border-radius:4px;background:rgba(127,127,135,.28);overflow:hidden;margin:8px 0 4px}
+.balk i{display:block;height:100%;background:var(--groen);border-radius:4px;transition:width .6s}
+
+/* ── scène ── */
+.boven{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:900px){.boven{grid-template-columns:3fr 1fr}}
+.scene{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;container-type:inline-size;border:1px solid var(--rand);background:#1c1c1c}
 .scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene .flow{display:none}.scene .flow.aan{display:block}
 .scene .w{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:600;color:#fff;font-size:3.1cqw}
-.scene .l{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#c3c8d0;font-size:2.15cqw}
-.boven{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-@media (min-width:900px){.boven{grid-template-columns:repeat(4,1fr)}}
-.zij{display:grid;gap:12px;grid-column:1/-1;grid-template-columns:1fr 1fr}
-.zij .tegel.groot{grid-column:auto;min-height:150px}
-@media (min-width:900px){.zij{grid-column:auto;grid-template-columns:1fr;grid-template-rows:repeat(2,1fr)}}
-.leeg{color:var(--sub);padding:40px 0;text-align:center}.leeg a{color:#fff}
+.scene .l{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#d0d4da;font-size:2.15cqw}
+.zij{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+@media (min-width:900px){.zij{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.leeg{color:var(--sub);padding:40px 0;text-align:center}.leeg a{text-decoration:underline}
