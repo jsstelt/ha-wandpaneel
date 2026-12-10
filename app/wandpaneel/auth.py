@@ -1,0 +1,52 @@
+"""Beheerwachtwoord (scrypt-hash) en ondertekende sessiecookie voor /admin."""
+import hashlib
+import hmac
+import secrets
+import time
+
+COOKIE = "wandpaneel_admin"
+GELDIG = 12 * 3600          # 12 uur
+_pogingen = {}              # ip -> [aantal, geblokkeerd_tot]
+
+
+def _hash(wachtwoord, salt):
+    return hashlib.scrypt(wachtwoord.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1).hex()
+
+
+def wachtwoord_zetten(cfg, wachtwoord):
+    salt = secrets.token_hex(16)
+    cfg["admin"]["salt"] = salt
+    cfg["admin"]["hash"] = _hash(wachtwoord, salt)
+
+
+def heeft_wachtwoord(cfg):
+    return bool(cfg["admin"]["hash"])
+
+
+def controleren(cfg, wachtwoord, ip):
+    n, tot = _pogingen.get(ip, (0, 0))
+    if tot > time.time():
+        return False, "Te veel pogingen, probeer het over een kwartier opnieuw."
+    ok = heeft_wachtwoord(cfg) and hmac.compare_digest(
+        _hash(wachtwoord, cfg["admin"]["salt"]), cfg["admin"]["hash"])
+    if ok:
+        _pogingen.pop(ip, None)
+        return True, ""
+    n += 1
+    _pogingen[ip] = (0, time.time() + 900) if n >= 5 else (n, 0)
+    return False, "Onjuist wachtwoord."
+
+
+def cookie_maken(cfg):
+    t = str(int(time.time()))
+    sig = hmac.new(cfg["admin"]["geheim"].encode(), t.encode(), "sha256").hexdigest()
+    return f"{t}.{sig}"
+
+
+def cookie_geldig(cfg, waarde):
+    try:
+        t, sig = (waarde or "").split(".", 1)
+        goed = hmac.new(cfg["admin"]["geheim"].encode(), t.encode(), "sha256").hexdigest()
+        return hmac.compare_digest(sig, goed) and time.time() - int(t) < GELDIG
+    except ValueError:
+        return False

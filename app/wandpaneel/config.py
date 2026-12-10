@@ -1,0 +1,95 @@
+"""Instellingen van de paneel-app: één JSON-bestand in /data (alleen op de server)."""
+import copy
+import json
+import os
+import secrets
+import threading
+from pathlib import Path
+
+DATA = Path(os.environ.get("WANDPANEEL_DATA", "/data"))
+FILE = DATA / "config.json"
+
+# Velden die nooit naar de browser gaan (alleen "is ingevuld" of niet).
+GEHEIM = {"password", "token", "api_token", "app_key"}
+
+STANDAARD = {
+    "naam": "Thuis",
+    "locatie": {"lat": 52.37, "lon": 4.89},     # voor zonsopkomst/-ondergang (dag/nacht)
+    "bronnen": {
+        "homewizard": {"aan": False, "host": "", "api": "v1"},
+        "anker": {"aan": False, "email": "", "password": "", "land": "NL", "interval": 60},
+        "homeassistant": {"aan": False, "url": "", "token": ""},
+        "homebridge": {"aan": False, "url": "", "gebruiker": "", "password": ""},
+    },
+    # welke bron levert welke waarde
+    "koppeling": {
+        "net": "homewizard",        # W, + = afname, − = teruglevering
+        "gas": "homewizard",        # m³ meterstand
+        "zon": "anker",             # W
+        "accu": "anker",            # W, + = ontladen (naar huis), − = laden
+        "accu_soc": "anker",        # %
+    },
+    "tegels": [
+        {"id": "scene", "aan": True},
+        {"id": "energie", "aan": True},
+        {"id": "accu", "aan": True},
+        {"id": "klok", "aan": True},
+    ],
+    "admin": {"hash": "", "salt": "", "geheim": ""},
+}
+
+_lock = threading.Lock()
+
+
+def _merge(basis, extra):
+    for k, v in extra.items():
+        if isinstance(v, dict) and isinstance(basis.get(k), dict):
+            _merge(basis[k], v)
+        else:
+            basis[k] = v
+    return basis
+
+
+def laden():
+    cfg = copy.deepcopy(STANDAARD)
+    if FILE.exists():
+        _merge(cfg, json.loads(FILE.read_text(encoding="utf-8")))
+    if not cfg["admin"]["geheim"]:
+        cfg["admin"]["geheim"] = secrets.token_hex(32)
+        opslaan(cfg)
+    return cfg
+
+
+def opslaan(cfg):
+    with _lock:
+        DATA.mkdir(parents=True, exist_ok=True)
+        tmp = FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(FILE)
+
+
+def voor_browser(cfg):
+    """Kopie zonder geheimen; geheime velden worden '__ingevuld__' of ''."""
+    uit = copy.deepcopy(cfg)
+    uit.pop("admin", None)
+    for bron in uit["bronnen"].values():
+        for k in list(bron):
+            if k in GEHEIM:
+                bron[k] = "__ingevuld__" if bron[k] else ""
+    return uit
+
+
+def bijwerken(cfg, nieuw):
+    """Neemt wijzigingen uit de adminpagina over; '__ingevuld__' laat een geheim staan."""
+    nieuw = copy.deepcopy(nieuw)
+    nieuw.pop("admin", None)
+    for naam, bron in nieuw.get("bronnen", {}).items():
+        for k in list(bron):
+            if k in GEHEIM and bron[k] == "__ingevuld__":
+                bron.pop(k)
+    _merge(cfg, nieuw)
+    if "tegels" in nieuw:
+        cfg["tegels"] = nieuw["tegels"]
+    opslaan(cfg)
+    return cfg

@@ -1,0 +1,162 @@
+"""Databronnen. Elke bron levert een dict met waarden; de koppeling in de config
+bepaalt welke bron welke waarde voor het dashboard levert."""
+import asyncio
+import logging
+import time
+
+import aiohttp
+
+log = logging.getLogger("wandpaneel.bronnen")
+
+
+class Bron:
+    naam = "?"
+
+    def __init__(self):
+        self.waarden = {}
+        self.ok = False
+        self.fout = ""
+        self.tijd = 0.0
+
+    def status(self):
+        return {"ok": self.ok, "fout": self.fout,
+                "leeftijd": round(time.time() - self.tijd) if self.tijd else None,
+                "waarden": self.waarden}
+
+    def gelukt(self, waarden):
+        self.waarden, self.ok, self.fout, self.tijd = waarden, True, "", time.time()
+
+    def mislukt(self, fout):
+        self.ok, self.fout = False, str(fout)[:300]
+        log.warning("%s: %s", self.naam, fout)
+
+
+class HomeWizard(Bron):
+    """P1-meter, lokale API v1 (in de HomeWizard-app: Instellingen → Meters → Lokale API aan)."""
+    naam = "homewizard"
+    interval = 2
+
+    def __init__(self, cfg):
+        super().__init__()
+        self.host = cfg["host"].strip()
+
+    async def ophalen(self, sessie):
+        async with sessie.get(f"http://{self.host}/api/v1/data", timeout=aiohttp.ClientTimeout(total=5)) as r:
+            r.raise_for_status()
+            d = await r.json()
+        w = {"net": d.get("active_power_w")}
+        if d.get("total_gas_m3") is not None:
+            w["gas"] = d["total_gas_m3"]
+        for k_in, k_uit in (("total_power_import_kwh", "import_kwh"), ("total_power_export_kwh", "export_kwh")):
+            if d.get(k_in) is not None:
+                w[k_uit] = d[k_in]
+        return w
+
+
+class Anker(Bron):
+    """Anker Solix Solarbank via de Anker-cloud (bibliotheek anker-solix-api)."""
+    naam = "anker"
+
+    def __init__(self, cfg):
+        super().__init__()
+        self.cfg = cfg
+        self.interval = max(30, int(cfg.get("interval", 60)))
+        self.api = None
+        self.details_tijd = 0
+
+    async def ophalen(self, sessie):
+        from anker_solix_api import api as solix   # pas laden als Anker aan staat
+        if self.api is None:
+            self.api = solix.AnkerSolixApi(self.cfg["email"], self.cfg["password"],
+                                           self.cfg.get("land", "NL"), sessie, log)
+            # inloggen gebeurt vanzelf bij de eerste update-aanroep
+        if time.time() - self.details_tijd > 600:
+            await self.api.update_sites()
+            await self.api.update_device_details()
+            self.details_tijd = time.time()
+        else:
+            await self.api.update_sites()
+        bank = next((d for d in self.api.devices.values()
+                     if d.get("type") == "solarbank" or "battery_soc" in d), None)
+        if not bank:
+            raise RuntimeError("geen Solarbank gevonden op dit account")
+
+        def f(k):
+            try:
+                return float(bank.get(k))
+            except (TypeError, ValueError):
+                return None
+        laden = f("charging_power")                      # + = laden, − = ontladen
+        return {
+            "accu_soc": f("battery_soc"),
+            "zon": f("input_power"),
+            "accu_uit": f("output_power"),               # wat de Solarbank aan huis levert
+            "accu": -laden if laden is not None else None,
+            "apparaat": bank.get("name") or bank.get("device_pn") or "Solarbank",
+        }
+
+
+SOORTEN = {"homewizard": HomeWizard, "anker": Anker}
+
+
+class Verzamelaar:
+    """Draait alle ingeschakelde bronnen in de achtergrond."""
+
+    def __init__(self):
+        self.bronnen = {}
+        self.taken = []
+        self.sessie = None
+
+    async def starten(self, cfg):
+        await self.stoppen()
+        self.sessie = aiohttp.ClientSession()
+        for naam, bcfg in cfg["bronnen"].items():
+            if bcfg.get("aan") and naam in SOORTEN:
+                bron = SOORTEN[naam](bcfg)
+                self.bronnen[naam] = bron
+                self.taken.append(asyncio.create_task(self._lus(bron)))
+
+    async def stoppen(self):
+        for t in self.taken:
+            t.cancel()
+        self.taken, self.bronnen = [], {}
+        if self.sessie:
+            await self.sessie.close()
+            self.sessie = None
+
+    async def _lus(self, bron):
+        wacht = bron.interval
+        while True:
+            try:
+                bron.gelukt(await bron.ophalen(self.sessie))
+                wacht = bron.interval
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:                       # noqa: BLE001 – bron mag nooit de app stoppen
+                bron.mislukt(e)
+                if isinstance(bron, Anker):
+                    bron.api = None                      # volgende keer opnieuw inloggen
+                wacht = min(300, wacht * 2)
+            await asyncio.sleep(wacht)
+
+    def waarden(self, cfg):
+        """Waarden voor het dashboard volgens de koppeling in de config."""
+        w = {}
+        for sleutel, bronnaam in cfg["koppeling"].items():
+            bron = self.bronnen.get(bronnaam)
+            if bron and bron.ok:
+                w[sleutel] = bron.waarden.get(sleutel)
+        a = self.bronnen.get("anker")
+        if a and a.ok:
+            w["accu_uit"] = a.waarden.get("accu_uit")
+        # verbruik in huis = net + wat de Solarbank levert (of net + zon + accu zonder Solarbank)
+        if w.get("net") is not None:
+            if w.get("accu_uit") is not None:
+                w["huis"] = max(0, w["net"] + w["accu_uit"])
+            else:
+                w["huis"] = max(0, w["net"] + (w.get("zon") or 0) + (w.get("accu") or 0))
+        hw = self.bronnen.get("homewizard")
+        if hw and hw.ok:
+            for k in ("import_kwh", "export_kwh"):
+                w[k] = hw.waarden.get(k)
+        return w

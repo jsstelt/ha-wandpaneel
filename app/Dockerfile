@@ -1,0 +1,22 @@
+# Wandpaneel – bouwen vanuit de hoofdmap van de repo:
+#   docker compose -f app/docker-compose.yml up -d --build
+FROM python:3.13-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY app/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Anker Solix-bibliotheek (niet op PyPI): van GitHub
+ARG ANKER_REF=main
+RUN git clone --depth 1 --branch ${ANKER_REF} https://github.com/thomluther/anker-solix-api /tmp/anker \
+    && pip install --no-cache-dir /tmp/anker && rm -rf /tmp/anker
+
+COPY app/wandpaneel ./wandpaneel
+COPY config/www/paneel ./wandpaneel/static/scene
+
+ENV WANDPANEEL_DATA=/data PYTHONUNBUFFERED=1
+USER 1000:1000
+EXPOSE 8080
+CMD ["uvicorn", "wandpaneel.main:app", "--host", "0.0.0.0", "--port", "8080"]

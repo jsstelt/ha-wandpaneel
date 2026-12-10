@@ -69,3 +69,15 @@ Echte wachtwoorden en tokens komen nooit in de repo. Uitrollen via de SSH-add-on
 - ProDVX: exact model (10")?
 - Welke ruimte(s) bedient de Sonos Amp Pro, en zijn er nog andere Sonos-speakers?
 - Kan het Anker-account het systeem delen met een tweede account?
+
+## Paneel-app (algemeen, met beheerpagina) – `app/`
+Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op de NAS
+192.168.2.2:8581). Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
+- Dashboard `http://192.168.2.5:8080/` – schaalt mee (telefoon, tablet, pc, wandpaneel).
+- Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
+  welke bron welke waarde levert, tegels aan/uit en volgorde.
+- Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.1.0: HomeWizard P1 (lokale API v1), Anker Solix (cloud, anker-solix-api), scène dag/nacht
+  (zonnestand uit breedte-/lengtegraad), tegels Energie, Accu, Tijd.
+  Volgt: Home Assistant, Homebridge, Hue, Sonos, camera's (go2rtc).
+- Eenmalig: `sudo bash install-docker.sh` op de server. Uitrollen: `bash app/deploy.sh` (Git Bash).

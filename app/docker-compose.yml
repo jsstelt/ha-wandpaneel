@@ -1,0 +1,14 @@
+# Wandpaneel op de server (alleen LAN, poort 8080). Instellingen in /opt/wandpaneel/data.
+services:
+  wandpaneel:
+    build:
+      context: ..
+      dockerfile: app/Dockerfile
+    image: wandpaneel:latest
+    container_name: wandpaneel
+    restart: unless-stopped
+    network_mode: host          # nodig voor Sonos/Hue-ontdekking later
+    environment:
+      - TZ=Europe/Amsterdam
+    volumes:
+      - /opt/wandpaneel/data:/data
