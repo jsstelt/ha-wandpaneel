@@ -278,14 +278,18 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 /* ── maan: shuttle landt achter de maan, astronautje loopt over de rand ── */
 .eieren .maanklik,.eieren .deurklik{pointer-events:all;cursor:pointer}
 .scene:not(.nacht) .eieren .maanklik{pointer-events:none}
-.eieren .ei-shuttle,.eieren .ei-astro{visibility:hidden}
-.eieren.maan .ei-shuttle{visibility:visible;animation:shuttle 4.2s cubic-bezier(.3,.1,.5,1) forwards}
-@keyframes shuttle{0%{transform:translate(440px,12px) rotate(-6deg) scale(1.15)}55%{transform:translate(250px,48px) rotate(-14deg) scale(.95)}100%{transform:translate(180px,84px) rotate(-32deg) scale(.7)}}
+.eieren .ei-shuttle,.eieren .ei-astro,.eieren .ei-vlag{visibility:hidden}
+.eieren.maan .ei-shuttle{visibility:visible;animation:shuttle 5s cubic-bezier(.3,.1,.5,1) forwards}
+@keyframes shuttle{0%{transform:translate(830px,8px) rotate(-4deg) scale(1.2)}55%{transform:translate(300px,42px) rotate(-12deg) scale(.95)}100%{transform:translate(180px,84px) rotate(-32deg) scale(.7)}}
 .eieren .ei-shuttle .vlam{animation:vlam .12s infinite alternate}
 @keyframes vlam{to{opacity:.4}}
 .eieren .ei-astro{transform-origin:175px 90px}
-.eieren.maan .ei-astro{visibility:visible;opacity:0;animation:astro 6.2s linear 4.8s forwards}
-@keyframes astro{0%{transform:rotate(64deg);opacity:0}8%,90%{opacity:1}100%{transform:rotate(-64deg);opacity:0}}
+.eieren.maan .ei-astro{visibility:visible;transform:translateY(12px);animation:astro 8.5s ease-in-out 5.4s forwards}
+/* komt achter de maan omhoog, loopt een stukje, plant de vlag en verdwijnt weer achter de maan */
+@keyframes astro{0%{transform:rotate(0) translateY(12px)}12%{transform:rotate(0) translateY(0)}34%,50%{transform:rotate(-13deg) translateY(0)}78%{transform:rotate(0) translateY(0)}90%,100%{transform:rotate(0) translateY(12px)}}
+.eieren .ei-vlag{transform-origin:175px 63.4px}
+.eieren.maan .ei-vlag{visibility:visible;transform:scaleY(0);animation:vlag 6s ease-out 9.2s forwards}
+@keyframes vlag{0%{transform:scaleY(0);opacity:1}6%{transform:scaleY(1)}75%{opacity:1}100%{transform:scaleY(1);opacity:0}}
 .eieren.maan .ei-astro .loopje{animation:maanhop .55s ease-in-out infinite}
 @keyframes maanhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.3px)}}
 /* ── huis: voordeur gaat open, zwarte kat rent weg ── */
@@ -365,3 +369,13 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren .ei-accu .led.aan{opacity:1}
 .eieren .ei-accu .led.laden{animation:ledlaad 1.6s ease-in-out infinite}
 @keyframes ledlaad{0%,100%{opacity:.1}50%{opacity:1}}
+
+/* ── camera's ── */
+.camraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:12px}
+.camtegel{position:relative;padding:0;border:0;border-radius:16px;overflow:hidden;background:#0d1117;aspect-ratio:16/9;cursor:pointer;color:#fff}
+.camtegel img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
+.camtegel img.geladen{opacity:1}
+.camtegel span{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;font-size:13px;font-weight:600;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+#camgroot{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+#camgroot img{max-width:96vw;max-height:88vh;border-radius:12px}
+#camgroot span{color:#fff;opacity:.75;font-size:14px}

@@ -26,6 +26,7 @@ STANDAARD = {
         "weer": {"aan": True},                   # Open-Meteo, op de locatie hierboven
         "sonos": {"aan": False, "spelers": []},  # [{"id", "naam", "host"}]
         "hue": {"aan": False, "host": "", "sleutel": ""},   # Hue-bridge; sleutel via "Koppelen" in de instellingen
+        "cameras": {"aan": False, "gebruiker": "", "password": "", "lijst": []},   # ONVIF; lijst: [{id, host, naam, aan}]
         "tado": {"aan": False, "sleutel": "", "interval": 900},   # tado° (cloud); sleutel via "Koppelen", 900 s = binnen de daglimiet
     },
     # welke bron levert welke waarde

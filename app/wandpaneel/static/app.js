@@ -20,6 +20,7 @@ const ICO = {
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   thermo: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
+  camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
 };
@@ -154,9 +155,10 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   ${heeftLader() ? autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') : ''}
   <clipPath id="buitenmaan"><path clip-rule="evenodd" d="M0 0H800V450H0ZM148 90a27 27 0 1 0 54 0a27 27 0 1 0-54 0Z"/></clipPath>
   <g clip-path="url(#buitenmaan)">
-    <g class="ei-shuttle"><path d="M5 1.5L9 4.2H6Z" fill="#e8e8ea"/><path class="vlam" d="M7.2 -.5Q11.5 0 7.2 .5Z" fill="#ffb347"/>
+    <g class="ei-shuttle"><path d="M-8.6 2.9Q-8.4 1.3 -5.5 1.2H6.8Q7.8 1.2 7.8 2.9Q7.8 4.6 6.8 4.6H-5.5Q-8.4 4.5 -8.6 2.9Z" fill="#e8772e"/><path d="M-5.5 4.6H6.8Q7.8 4.6 7.8 2.9" fill="none" stroke="#a8501a" stroke-width=".5"/><path d="M5 1.5L9 4.2H6Z" fill="#e8e8ea"/><path class="vlam" d="M7.2 -.5Q11.5 0 7.2 .5Z" fill="#ffb347"/>
       <path d="M-7 0Q-6.5 -1.6 -4 -1.7H6.5V1.6H-4Q-6.5 1.6 -7 0Z" fill="#f4f4f6"/><path d="M-7 0Q-6.5 -1.6 -4.8 -1.7V1.6Q-6.5 1.6 -7 0Z" fill="#2a2d33"/>
       <path d="M-1 1.6L5.5 1.6L6.5 3.6L2 3.4Z" fill="#c9ccd2"/><path d="M3.5 -1.7L6.5 -5L6.8 -1.7Z" fill="#e8e8ea"/><circle cx="-3.4" cy="-.6" r=".5" fill="#5aa9e6"/></g>
+    <g transform="rotate(-16 175 90)"><g class="ei-vlag"><path d="M175 63.4V55.6" stroke="#d9dbe0" stroke-width=".45"/><rect x="175.2" y="55.6" width="4" height=".9" fill="#ae1c28"/><rect x="175.2" y="56.5" width="4" height=".9" fill="#fff"/><rect x="175.2" y="57.4" width="4" height=".9" fill="#21468b"/></g></g>
     <g class="ei-astro"><g transform="translate(175 63) scale(1.25)"><g class="loopje">
       <path d="M-.7 -1.7L-1 0M.7 -1.7L1 0" stroke="#eceef2" stroke-width=".9" stroke-linecap="round"/>
       <rect x="1.1" y="-4.7" width="1.3" height="2.7" rx=".3" fill="#b9bdc6"/><rect x="-1.4" y="-4.9" width="2.8" height="3.4" rx=".8" fill="#eceef2"/>
@@ -219,7 +221,7 @@ function eiPlannen() {
   }, test ? 16000 : (15 + Math.random() * 30) * 60000);   // heel af en toe: elke 15–45 minuten
 }
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
-const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 11500], ['.deurklik', 'kat', 6200]];
+const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 15500], ['.deurklik', 'kat', 6200]];
 document.addEventListener('click', e => {
   for (const [sel, kl, duur] of EIKLIK) {
     const k = e.target.closest && e.target.closest(sel); if (!k) continue;
@@ -350,6 +352,7 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Sonos', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2'},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35'},
+  {id: 'cameras', naam: "Camera's", ico: 'camera', kleur: '#64d2ff', toon: s => s.cameras && s.cameras.status !== 'uit'},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
 if (!PAGINAS.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
@@ -655,7 +658,44 @@ function tadoKlik(b) {
   clearTimeout(w.t);
   w.t = setTimeout(async () => { await post(`/api/tado/${encodeURIComponent(zid)}`, {temp: w.doel}); delete TADO_WACHT[zid]; }, 1500);
 }
-const PAGINAHTML = {homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina};
+
+// ── camera's: momentopnames via de server, elke 3 s ververst (groot: elke seconde) ──
+function camerasPagina(s) {
+  const c = s.cameras || {status: 'uit'};
+  if (!c.lijst || !c.lijst.length) return leeg('Nog geen camera\'s. Open de <a href="/admin">instellingen</a> → <b>Camera\'s</b>, vul de inlog in en kies <b>Zoek camera\'s</b>.');
+  return (c.status === 'fout' ? leeg('Camera\'s: ' + esc(c.fout)) : '') + `<div class="camraster">${c.lijst.map(x => {
+    const st = (c.cams || {})[x.id] || {};
+    return `<button type="button" class="camtegel" data-camgroot="${esc(x.id)}"><img data-cam="${esc(x.id)}" alt="">
+      <span>${esc(x.naam)}${st.ok === false ? ' · ' + esc(st.fout || 'geen beeld') : ''}</span></button>`; }).join('')}</div>`;
+}
+let CAMGROOT = null;
+function camVernieuw(img, id) {
+  if (img._bezig) return;
+  img._bezig = true;
+  const n = new Image();
+  n.onload = () => { img.src = n.src; img._bezig = false; img.classList.add('geladen'); };
+  n.onerror = () => { img._bezig = false; img.classList.add('fout'); };
+  n.src = `/api/camera/${encodeURIComponent(id)}/beeld?t=${Date.now()}`;
+}
+setInterval(() => {
+  if (document.hidden || DEMO) return;
+  if (CAMGROOT) { const g = document.querySelector('#camgroot img'); if (g) camVernieuw(g, CAMGROOT); return; }
+  if (PAGINA !== 'cameras') return;
+  const nu = Date.now();
+  document.querySelectorAll('img[data-cam]').forEach(i => { if (!i._t || nu - i._t > 2900) { i._t = nu; camVernieuw(i, i.dataset.cam); } });
+}, 1000);
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-camgroot]');
+  if (t) {
+    CAMGROOT = t.dataset.camgroot;
+    const d = document.createElement('div'); d.id = 'camgroot';
+    d.innerHTML = `<img alt="" src="${t.querySelector('img').src || ''}"><span>${esc(t.querySelector('span').textContent)} · tik om te sluiten</span>`;
+    document.body.appendChild(d);
+    return;
+  }
+  if (e.target.closest && e.target.closest('#camgroot')) { CAMGROOT = null; document.getElementById('camgroot').remove(); }
+});
+const PAGINAHTML = {homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina, cameras: camerasPagina};
 function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
@@ -790,7 +830,7 @@ function neerslagTekenen(s) {
 }
 
 // ── lampen in de tekening volgen Hue (welke kamer: Instellingen → Uiterlijk; standaard op naam) ──
-const LICHTPLEK = {woon: /woon|living|zitkamer|huiskamer/i, slaap: /slaap|bed/i, buiten: /buiten|tuin|voordeur|gevel|garden|outdoor/i};
+const LICHTPLEK = {woon: /woon|living|zitkamer|huiskamer/i, slaap: /slaap|bed/i, buiten: /voordeur|buitenlamp|gevel|entree/i};   // geen 'tuin': dat is tuinverlichting
 function lichtTekenen(s) {
   const e = document.querySelector('.eieren'); if (!e) return;
   const h = s.hue && s.hue.status === 'ok' ? s.hue : null, keuze = (s.uiterlijk || {}).hue_kamers || {};

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.24.0">
-<link rel="stylesheet" href="/static/style.css?v=0.24.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.25.1">
+<link rel="stylesheet" href="/static/style.css?v=0.25.1">
 </head>
 <body>
 <div class="admin">
@@ -105,6 +105,18 @@
     </div>
     <p class="voet">Lokaal, zonder Hue-account. Koppelen: druk op de ronde knop bovenop de bridge en klik daarna binnen 30 seconden op <b>Koppelen</b>. De sleutel staat alleen op de server.</p>
 
+    <h2>Camera's</h2>
+    <div class="card">
+      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="cam-aan"></div>
+      <div class="rij"><label for="cam-gebruiker">Gebruikersnaam</label><input type="text" id="cam-gebruiker" autocomplete="off" placeholder="bv. admin"></div>
+      <div class="rij"><label for="cam-pw">Wachtwoord</label><input type="password" id="cam-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij"><span class="sub">Zelfde inlog voor alle camera's</span><button type="button" class="knop grijs klein" id="cam-zoek">Zoek camera's</button></div>
+      <div id="cam-lijst"></div>
+      <div id="cam-melding" class="voet"></div>
+      <div id="st-cam"></div>
+    </div>
+    <p class="voet">Via ONVIF, lokaal (Safire, Hikvision, Dahua, Reolink en andere). Het paneel haalt de beelden zelf op; de inlog staat alleen op de server. Maak bij voorkeur op de camera's een aparte gebruiker met alleen kijkrechten.</p>
+
     <h2>tado°</h2>
     <div class="card">
       <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="tado-aan"></div>
@@ -153,6 +165,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.24.0"></script>
+<script src="/static/admin.js?v=0.25.1"></script>
 </body>
 </html>

@@ -179,6 +179,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "solaredge":
         from .solaredge import SolarEdge
         return SolarEdge(bcfg)
+    if naam == "cameras":
+        from .camera import Cameras
+        return Cameras(bcfg)
     if naam == "tado":
         from . import config
         from .tado import Tado

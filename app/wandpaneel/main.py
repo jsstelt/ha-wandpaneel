@@ -17,7 +17,7 @@ from . import auth, config, hue_indeling, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 
-VERSIE = "0.24.0"
+VERSIE = "0.25.1"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -88,6 +88,14 @@ def _hue():
     return {"status": "ok", **b.waarden, "indeling": cfg.get("hue_indeling") or hue_indeling.leeg()}
 
 
+def _cameras():
+    b = verzamelaar.bronnen.get("cameras")
+    if not b:
+        return {"status": "uit"}
+    lijst = [{"id": c["id"], "naam": c.get("naam") or c["host"]} for c in b._lijst()]
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, "lijst": lijst, "cams": b.waarden.get("cams", {})}
+
+
 def _tado():
     b = verzamelaar.bronnen.get("tado")
     if not b:
@@ -125,6 +133,7 @@ def state():
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
         "tado": _tado(),
+        "cameras": _cameras(),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
         "versie": VERSIE,
@@ -311,6 +320,29 @@ async def hue_indeling_opslaan(request: Request):
     cfg["hue_indeling"] = hue_indeling.schoon(await request.json())
     config.opslaan(cfg)
     return {"ok": True, "indeling": cfg["hue_indeling"]}
+
+
+@app.get("/api/camera/{cid}/beeld")
+async def camera_beeld(cid: str):
+    """Momentopname via de server: de inlog van de camera komt nooit in de browser."""
+    b = verzamelaar.bronnen.get("cameras")
+    if not b:
+        raise HTTPException(404, "Camera's staan uit")
+    try:
+        jpg = await b.beeld(verzamelaar.sessie, cid)
+    except KeyError:
+        raise HTTPException(404, "Onbekende camera")
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Camera: {e}")
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/admin/camera/zoeken")
+async def camera_zoeken(request: Request):
+    eis_admin(request)
+    from . import camera
+    gevonden = await asyncio.to_thread(camera.zoeken)
+    return {"cameras": gevonden}
 
 
 @app.post("/api/tado/{zid}")

@@ -108,6 +108,7 @@ async function laden() {
   $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
   hueTekenen(d.bronnen.hue);
   tadoTekenen(d.bronnen.tado);
+  camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
   metersTekenen();
@@ -154,6 +155,7 @@ $('#opslaan').onclick = async () => {
       weer: {aan: $('#weer-aan').checked},
       hue: {aan: $('#hue-aan').checked, host: $('#hue-host').value.trim()},
       tado: {aan: $('#tado-aan').checked, interval: +$('#tado-int').value || 900},
+      cameras: {aan: $('#cam-aan').checked, gebruiker: $('#cam-gebruiker').value.trim(), password: $('#cam-pw').value || '__ingevuld__', lijst: CAMLIJST},
       anker: {aan: $('#an-aan').checked, email: $('#an-email').value.trim(),
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
@@ -291,6 +293,37 @@ async function hueKamersVullen() {
     sel.value = [...sel.options].some(o => o.value === w) ? w : '';
   }
 }
+
+// ── camera's (ONVIF) ──
+let CAMLIJST = [];
+function camTekenen(st) {
+  const c = cfg.bronnen.cameras || {};
+  $('#cam-aan').checked = !!c.aan; $('#cam-gebruiker').value = c.gebruiker || '';
+  $('#cam-pw').placeholder = c.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
+  CAMLIJST = JSON.parse(JSON.stringify(c.lijst || []));
+  camLijstTekenen();
+  const cams = (st && st.waarden && st.waarden.cams) || {};
+  $('#st-cam').innerHTML = st ? statusHtml({...st, waarden: {}}) + Object.values(cams).filter(x => !x.ok).map(x => `<div class="sub">${esc(x.naam)}: ${esc(x.fout || '')}</div>`).join('') : '';
+}
+function camLijstTekenen() {
+  $('#cam-lijst').innerHTML = CAMLIJST.map((c, i) => `<div class="rij"><input type="checkbox" class="schakel" data-ci="${i}" ${c.aan !== false ? 'checked' : ''} aria-label="Gebruiken">
+    <input type="text" data-cn="${i}" value="${esc(c.naam || '')}" style="flex:1;margin:0 10px" aria-label="Naam"><span class="sub">${esc(c.host)}${c.model ? ' · ' + esc(c.model) : ''}</span></div>`).join('');
+}
+$('#cam-lijst').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.ci) CAMLIJST[+t.dataset.ci].aan = t.checked;
+  if (t.dataset.cn) CAMLIJST[+t.dataset.cn].naam = t.value;
+});
+$('#cam-zoek').onclick = async e => {
+  e.target.textContent = 'Zoeken…'; e.target.disabled = true;
+  try {
+    const d = await api('/api/admin/camera/zoeken'), nieuw = (d.cameras || []).filter(g => !CAMLIJST.some(c => c.host === g.host));
+    nieuw.forEach(g => CAMLIJST.push({id: g.host.replace(/\./g, '-'), host: g.host, naam: g.naam, model: g.model, aan: true}));
+    camLijstTekenen();
+    $('#cam-melding').textContent = d.cameras.length ? `${d.cameras.length} camera's gevonden${nieuw.length ? `, ${nieuw.length} nieuw` : ''}. Vergeet niet op Opslaan te drukken.` : 'Geen camera\'s gevonden.';
+  } catch (err) { $('#cam-melding').textContent = 'Zoeken lukt nu niet.'; }
+  e.target.textContent = 'Zoek camera\'s'; e.target.disabled = false;
+};
 // ── tado° ──
 function tadoTekenen(st) {
   const t = cfg.bronnen.tado || {};
