@@ -14,20 +14,25 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import auth, config, hue_indeling, zon
+from .historie import Historie, meten
 from .bronnen import Verzamelaar
 
-VERSIE = "0.16.0"
+VERSIE = "0.17.1"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
 cfg = config.laden()
 verzamelaar = Verzamelaar()
+historie = Historie()
 
 
 @asynccontextmanager
 async def levensloop(app):
     await verzamelaar.starten(cfg)
+    meet = asyncio.create_task(meten(historie, verzamelaar, cfg))
     yield
+    meet.cancel()
+    historie.bewaren()
     await verzamelaar.stoppen()
 
 
@@ -94,6 +99,12 @@ def _tado():
 def _net(request):
     h = request.url.hostname or ""
     return ".".join(h.split(".")[:3]) if h.count(".") == 3 and h[0].isdigit() else "192.168.2"
+
+
+@app.get("/api/historie")
+def historie_lezen():
+    """Laatste 24 uur per meter: [[begin vakje (epoch), gemiddeld W, meterstand kWh], ...]."""
+    return {"vak": 600, "reeks": historie.uit()}
 
 
 @app.get("/api/state")

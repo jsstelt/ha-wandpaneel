@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.17.1: HomeWizard-pagina – stekkers als kaarten met schakelaar, nu/vandaag/totaal en een grafiek van de laatste 24 uur; ook grafieken bij de kWh-meters en de P1 (teruglevering groen). Historie per 10 min in /data/historie.json (/api/historie). Hue: lege kamers verborgen.
 - v0.16.0: Hue indelen op de pagina zelf (knop Indelen): kamers en lampen in eigen volgorde, meerdere lampen samenvoegen tot één knop (hernoemen/losmaken), bewaard in hue_indeling; tado X "Volg schema" gaf 400 (JSON vereist); foutmeldingen tonen de reden.
 - v0.15.1: tado X (generation LINE_X) via hops.tado.com – kamers in één aanvraag, handmatige stand/Volg schema/Uit via manualControl en resumeSchedule.
 - v0.15.0: tado° (cloud) – pagina Klimaat met per kamer temperatuur, vochtigheid, ingestelde temperatuur (+/−, tot het volgende schemablok), Volg schema en Uit; koppelen via Instellingen → tado° (inloggen bij tado zelf, sleutel alleen op de server); standaard elke 15 min verversen i.v.m. de daglimiet.
