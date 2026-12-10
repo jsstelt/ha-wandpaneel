@@ -17,6 +17,8 @@ const ICO = {
   auto: '<path d="M5 16l1.6-5.2A2 2 0 0 1 8.5 9.4h7a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3.5" y="15" width="17" height="4.5" rx="1.5"/><path d="M6 19.5v1.5M18 19.5v1.5"/><circle cx="7.5" cy="17.3" r=".6"/><circle cx="16.5" cy="17.3" r=".6"/><path d="M12 2.5l-1.5 3h3L12 8.5"/>',
   airco: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 5l2.5-1.5M9.5 20.5L12 19l2.5 1.5M3.7 10.2l2.6-.7-.7-2.6M20.3 13.8l-2.6.7.7 2.6M3.7 13.8l2.6.7-.7 2.6M20.3 10.2l-2.6-.7.7-2.6"/>',
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
+  noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
 };
 const SOORT = {auto: ['auto', '#34c759', 'Laden'], airco: ['airco', '#5ac8fa', 'Aan'],
@@ -64,86 +66,6 @@ const STROMEN = {
 };
 
 // auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is.
-// Drie eigen silhouetten (geen merktekens): suv (lange elektrische crossover), bus (bestelbus) en hatchback.
-function mengKleur(hex, doel, t) {
-  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const a = p(/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#6e7378'), b = p(doel);
-  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
-}
-const wiel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#16181c"/>
-  <circle cx="${x}" cy="${y}" r="${r * .64}" fill="url(#a-velg)"/>
-  <g stroke="#6b737d" stroke-width="1.6" stroke-linecap="round">${[0, 72, 144, 216, 288].map(h =>
-    `<path d="M${x} ${y}l${(Math.sin(h * Math.PI / 180) * r * .58).toFixed(2)} ${(-Math.cos(h * Math.PI / 180) * r * .58).toFixed(2)}"/>`).join('')}</g>
-  <circle cx="${x}" cy="${y}" r="${r * .17}" fill="#4a515b"/>`;
-// turbinevelg (zoals het voorbeeld): grote lichte velg met 5 gebogen donkere bladen
-const turbine = (x, y, r) => {
-  const p = (rad, gr) => `${(x + Math.sin(gr * Math.PI / 180) * r * rad).toFixed(2)} ${(y - Math.cos(gr * Math.PI / 180) * r * rad).toFixed(2)}`;
-  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#16181c"/>
-  <circle cx="${x}" cy="${y}" r="${r * .74}" fill="url(#a-velg)"/>
-  <circle cx="${x}" cy="${y}" r="${r * .74}" fill="none" stroke="#5d646d" stroke-width=".6"/>
-  ${[0, 72, 144, 216, 288].map(h => `<path d="M${p(.2, h - 14)}Q${p(.5, h - 6)} ${p(.7, h + 22)}L${p(.7, h + 44)}Q${p(.44, h + 22)} ${p(.2, h + 22)}Z" fill="#3b414a"/>`).join('')}
-  <circle cx="${x}" cy="${y}" r="${r * .2}" fill="#8d949c"/><circle cx="${x}" cy="${y}" r="${r * .09}" fill="#3b414a"/>`;
-};
-// Verhoudingen naar echte maten (± 30 px per meter, gelijk aan de voordeur van 2,1 m).
-const AUTOS = {
-  // elektrische SUV naar het voorbeeld van de gebruiker: hoge flank, zwarte ruitenband, zwarte wielkasten, grote turbinevelgen
-  suv: () => `
-  <ellipse cx="172" cy="343.5" rx="78" ry="3" fill="#000" opacity=".32"/>
-  <path d="M101 334.5L100.6 318Q100.5 309 102 305L106 292Q108 288.5 112 288L118 285.5Q150 283 180 284L190 289L210.5 300.6L238 306Q244.2 307.5 244.8 313V330.5Q244.8 334.5 241 334.8Z" fill="url(#a-lak)"/>
-  <path d="M112.8 300.6L116.6 290.3Q140 287.4 177.6 287.8L202.6 300.9Z" fill="#14181d"/>
-  <path d="M120 299.8L122.5 291Q128 290.2 135 289.8L134 299.8ZM139.5 299.8L140.5 289.5Q152 289 165.2 289.1V299.9ZM168.6 299.9V289.2Q174 289.2 176.6 289.6L198.2 300.2Z" fill="url(#a-ruit)" opacity=".85"/>
-  <path d="M170 299.6L176 290.4H180.5L174.5 299.6Z" fill="#fff" opacity=".1"/>
-  <path d="M107.8 288.8L116.2 285.4L117.4 287.2L109.2 290.4Z" fill="#14181d"/>
-  <path d="M102.6 305.4Q170 303.4 238.5 306.4" stroke="#fff" stroke-opacity=".28" stroke-width="1" fill="none"/>
-  <path d="M103 316.5Q170 315 244 317" stroke="#000" stroke-opacity=".16" stroke-width="1" fill="none"/>
-  <path d="M135.6 301V328M166.8 301V329M201.8 301.5Q200.5 315 202.5 324" stroke="#000" stroke-opacity=".32" stroke-width=".8" fill="none"/>
-  <path d="M143 304.6h6M172.5 304.6h6" stroke="#14181d" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M190 297L196.6 295.6Q199.2 295.8 198.8 299L192.2 300.6Z" fill="url(#a-lak)"/><path d="M192.2 300.6L198.8 299L199.4 301.2L193 302Z" fill="#14181d"/>
-  <path d="M101.6 305.5L115.4 305V307.8L101.3 308.4Z" fill="#d23a35"/><path d="M103 306.3H114" stroke="#ff9a8a" stroke-width=".5"/>
-  <path d="M229 309.2L244.6 310.4V312.2L231 311.4Z" fill="#f4fbff"/><path d="M231 311.6L244 312.6" stroke="#bfe3ff" stroke-width=".5"/>
-  <path d="M236.5 321.5H244.8V329H239Z" fill="#14181d"/>
-  <path d="M100.8 329.5H244.8V331Q244.8 334.6 241 334.9H101Z" fill="#14181d"/>
-  <path d="M112.3 334.9V328A17 17 0 0 1 146.3 328V334.9ZM202.9 334.9V328A17 17 0 0 1 236.9 328V334.9Z" fill="#14181d"/>
-  ${turbine(129.3, 328.6, 14.2)}${turbine(219.9, 328.6, 14.2)}`,
-  // bestelbus (4,9 × 1,97 m, wielbasis 3,0 m): plat dak, rechte achterkant, korte motorkap, schuifdeur
-  bus: () => `
-  <ellipse cx="172" cy="343" rx="78" ry="3" fill="#000" opacity=".32"/>
-  <path d="M100 338L99 331V290Q99 284 105 284H199Q204 284 206 288L227 309L242 313Q246 314 246 319V332Q246 337 242 338Z" fill="url(#a-lak)"/>
-  <path d="M104 289.5Q104 288 105.5 288H149V305H104Z" fill="url(#a-ruit)"/>
-  <path d="M154 288H191V305H154Z" fill="url(#a-ruit)"/>
-  <path d="M196 288H203.5L221.5 306.5H196Z" fill="url(#a-ruit)"/>
-  <path d="M201 306.5L196 300V293L209 306.5Z" fill="#fff" opacity=".12"/>
-  <path d="M151.5 286V333M193.5 286V333" stroke="#000" stroke-opacity=".32" stroke-width=".9"/>
-  <path d="M104 308.5H150" stroke="#15171a" stroke-opacity=".55" stroke-width="1.2"/>
-  <path d="M100 315H244" stroke="#fff" stroke-opacity=".26" stroke-width="1.1"/>
-  <path d="M100 317H244" stroke="#000" stroke-opacity=".16" stroke-width="1.1"/>
-  <path d="M158 311h7M199 311h7" stroke="#15171a" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M211.5 297.5l5-.8v5h-5z" fill="#15171a"/>
-  <path d="M234 313.8L245.2 316.2V319.4L237 318.6Z" fill="#eaf4ff"/>
-  <path d="M240.5 322H246V328.5H241.5Z" fill="#15171a"/><path d="M241.5 324.2H246M241.5 326.4H246" stroke="#8d949b" stroke-width=".6"/>
-  <rect x="99" y="291" width="2.4" height="15" rx="1" fill="#c93434"/>
-  <path d="M108 334H238" stroke="#1d2024" stroke-width="3"/>
-  <path d="M112.5 338A13.5 13.5 0 0 1 139.5 338ZM202.5 338A13.5 13.5 0 0 1 229.5 338Z" fill="#1d2024"/>
-  ${wiel(126, 332.5, 10.5)}${wiel(216, 332.5, 10.5)}`,
-  // compacte hatchback (4,28 × 1,46 m, wielbasis 2,63 m): dikke C-stijl, steile achterklep
-  hatchback: () => `
-  <ellipse cx="180" cy="343" rx="66" ry="3" fill="#000" opacity=".3"/>
-  <path d="M117 337L115 330V313Q115 306 118 302L124 299Q150 297 178 298.5L206 310L236 314Q243 315.5 244 320V331Q244 336 240 337Z" fill="url(#a-lak)"/>
-  <path d="M125 308.5L129 301.5Q150 299.6 176 300.6L200 310.5Z" fill="url(#a-ruit)"/>
-  <path d="M134.5 301L146 300.2L142 309.6L130.5 309.2Z" fill="url(#a-lak)"/>
-  <path d="M168 300V310" stroke="#15171a" stroke-width="2"/>
-  <path d="M176 310L184 301H188L180 310Z" fill="#fff" opacity=".13"/>
-  <path d="M118 314Q175 311.5 237 315.5" stroke="#fff" stroke-opacity=".24" stroke-width="1.1" fill="none"/>
-  <path d="M197 311Q196 322 198 331M168 311V331" stroke="#000" stroke-opacity=".3" stroke-width=".9" fill="none"/>
-  <path d="M182 315.5h6M150 315h6" stroke="#15171a" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M197 307l6-1v4h-6z" fill="#15171a"/>
-  <path d="M231 314L243 316.6V319L234 317.8Z" fill="#eaf4ff"/>
-  <path d="M240 322H244V328H241Z" fill="#15171a"/>
-  <path d="M115 306L121 305.4V310L115 310.5Z" fill="#c93434"/>
-  <path d="M116 332.5H243L240 337H117Z" fill="#1d2024"/>
-  <path d="M124.5 337A13.5 13.5 0 0 1 151.5 337ZM203.5 337A13.5 13.5 0 0 1 230.5 337Z" fill="#1d2024"/>
-  ${wiel(138, 332.5, 10.5)}${wiel(217, 332.5, 10.5)}`,
-};
 // foto's (eigen afbeeldingen van de gebruiker, uitgeknipt): [lengte in px op dezelfde schaal, breedte/hoogte van de png]
 const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194]};
 function autoFoto(s) {
@@ -152,18 +74,8 @@ function autoFoto(s) {
   <image href="/static/autos/${s}.png?v=${V}" x="${245 - b}" y="${(344 - h).toFixed(1)}" width="${b}" height="${h.toFixed(1)}"/>`;
 }
 function autolaag(auto) {
-  const soort = (AUTOS[auto && auto.type] || AUTOFOTO[auto && auto.type]) ? auto.type : 'suv', k = (auto && auto.kleur) || '#6e7378';
+  const soort = AUTOFOTO[auto && auto.type] ? auto.type : 'enyaq';
   return `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true">
-  <defs>
-    <linearGradient id="a-lak" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${mengKleur(k, '#ffffff', .3)}"/><stop offset=".22" stop-color="${k}"/>
-      <stop offset=".65" stop-color="${mengKleur(k, '#000000', .2)}"/><stop offset="1" stop-color="${mengKleur(k, '#000000', .45)}"/>
-    </linearGradient>
-    <radialGradient id="a-velg" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#e2e6ea"/><stop offset="1" stop-color="#8d949b"/></radialGradient>
-    <linearGradient id="a-ruit" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4a5f7a"/><stop offset=".5" stop-color="#1d2a3a"/><stop offset="1" stop-color="#121a24"/>
-    </linearGradient>
-  </defs>
   <!-- oprit van klinkers -->
   <path d="M86 351L110 333H270L280 351Z" fill="#8e9196"/>
   <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
@@ -175,9 +87,8 @@ function autolaag(auto) {
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
   <rect x="250.5" y="301" width="7" height="8" rx="1.5" fill="#1d2a3a"/>
   <circle cx="254" cy="313" r="1.6" fill="#3ddc4a"/>
-  ${AUTOFOTO[soort] ? autoFoto(soort) : AUTOS[soort]()}
+  ${autoFoto(soort)}
   <!-- laadkabel naar de laadklep -->
-  ${AUTOFOTO[soort] ? '' : '<rect x="238" y="319" width="4" height="4.5" rx="1" fill="#1d2024"/>'}
   <path d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
 }
@@ -287,11 +198,187 @@ function opbouwen(tegels) {
   const links = tegels.includes('scene');
   const ov = links || rechts.length ? `<h2>Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
       ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t]()).join('')}</div>` : ''}</div>` : '';
+  if (PAGINA !== 'overzicht') { $('#inhoud').innerHTML = '<div id="pg"></div>'; pgHtml = ''; return; }
   $('#inhoud').innerHTML = ov || groepen.length ? ov + groepen.map(t => GROEPEN[t]()).join('')
     : '<div class="leeg">Nog niets ingesteld. Open de <a href="/admin">instellingen</a>.</div>';
   woningLaden();
   sonosKoppelen();
 }
+
+// ── pagina's (knoppen bovenaan) ──
+const PAGINAS = [
+  {id: 'overzicht', naam: 'Overzicht', ico: 'huis', kleur: '#0a84ff'},
+  {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
+  {id: 'energie', naam: 'Zon en accu', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
+  {id: 'sonos', naam: 'Sonos', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
+  {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2'},
+];
+let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
+if (!PAGINAS.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
+let pgHtml = '', druk = false, LAATST = null;
+function tabsTekenen(s) {
+  const zicht = PAGINAS.filter(p => !p.toon || p.toon(s));
+  if (!zicht.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
+  const html = zicht.map(p => `<button type="button" data-p="${p.id}" class="${p.id === PAGINA ? 'actief' : ''}">${icoon(p.ico, p.kleur)}<b>${p.naam}</b></button>`).join('');
+  if ($('#tabs').innerHTML !== html) $('#tabs').innerHTML = html;
+}
+$('#tabs').onclick = e => {
+  const b = e.target.closest('[data-p]'); if (!b || b.dataset.p === PAGINA) return;
+  PAGINA = b.dataset.p; localStorage.setItem('pagina', PAGINA); history.replaceState(null, '', '#' + PAGINA);
+  opbouw = ''; if (LAATST) bijwerken(LAATST);
+};
+
+const kwh = v => v == null ? '–' : getal(v, 1) + ' kWh';
+const stat = (lab, val, sub = '') => `<div class="stat"><span>${lab}</span><b>${val}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
+const leeg = t => `<div class="leeg">${t}</div>`;
+
+function hwPagina(s) {
+  const p = s.p1, socks = METERS.filter(m => m.type === 'HWE-SKT'), kwhm = METERS.filter(m => m.type !== 'HWE-SKT');
+  let h = '';
+  if (p) {
+    const fasen = [1, 2, 3].filter(i => p[`active_power_l${i}_w`] != null);
+    const water = (p.extern || []).find(x => x.type === 'water_meter');
+    const dalnorm = (t1, t2) => t1 != null && t2 != null ? `dal ${kwh(t1)} · normaal ${kwh(t2)}` : '';
+    h += `<h2>P1-meter</h2><div class="kaart"><div class="stats">
+      ${stat(p.active_power_w < 0 ? 'Teruglevering nu' : 'Afname nu', watt(Math.abs(p.active_power_w)))}
+      ${p.active_tariff ? stat('Tarief', p.active_tariff === 1 ? 'Dal' : 'Normaal') : ''}
+      ${p.montly_power_peak_w != null ? stat('Hoogste piek deze maand', watt(p.montly_power_peak_w)) : ''}
+      ${stat('Afgenomen', kwh(p.total_power_import_kwh), dalnorm(p.total_power_import_t1_kwh, p.total_power_import_t2_kwh))}
+      ${stat('Teruggeleverd', kwh(p.total_power_export_kwh), dalnorm(p.total_power_export_t1_kwh, p.total_power_export_t2_kwh))}
+      ${p.total_gas_m3 != null ? stat('Gas', getal(p.total_gas_m3, 3) + ' m³') : ''}
+      ${water ? stat('Water', getal(water.value, 3) + ' m³') : ''}
+      ${p.wifi_strength != null ? stat('Wifi', pct(p.wifi_strength)) : ''}</div>
+      ${fasen.length ? `<div class="fasen">${fasen.map(i => `<div><span>Fase L${i}</span><b>${watt(p[`active_power_l${i}_w`])}</b>
+        <i>${getal(p[`active_voltage_l${i}_v`], 0)} V · ${getal(p[`active_current_l${i}_a`], 1)} A</i></div>`).join('')}</div>` : ''}</div>`;
+  }
+  if (kwhm.length) {
+    h += `<h2>kWh-meters</h2><div class="kaarten">${kwhm.map(m => { const [ic, kl] = SOORT[m.soort] || SOORT.stekker, d = m.data || {};
+      return `<div class="kaart"><div class="kaartrij">${icoon(ic, kl)}<div><b>${esc(m.naam)}</b><div class="sub">${esc(m.product || '')}</div></div></div>
+        ${!m.ok ? '<div class="sub">Niet bereikbaar</div>' : `<div class="stats">${stat('Nu', watt(m.w))}${stat('Totaal', kwh(m.kwh))}
+        ${d.total_power_export_kwh ? stat('Terug', kwh(d.total_power_export_kwh)) : ''}
+        ${d.active_voltage_v != null ? stat('Spanning', getal(d.active_voltage_v, 0) + ' V') : ''}
+        ${d.active_current_a != null ? stat('Stroom', getal(d.active_current_a, 1) + ' A') : ''}</div>`}</div>`; }).join('')}</div>`;
+  }
+  h += `<h2>Stekkers</h2>` + (socks.length ? `<div class="tegels">${socks.map(m => {
+    const aan = m.ok && m.aan;
+    return `<button type="button" class="tegel knoptegel${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''}>
+      ${icoon('stekker', '#ff9f0a')}<div><div class="naam">${esc(m.naam)}</div>
+      <div class="status">${!m.ok ? 'Niet bereikbaar' : (aan ? 'Aan · ' + watt(m.w) : 'Uit') + (m.slot ? ' · op slot' : '')}</div></div></button>`; }).join('')}</div>`
+    : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
+  return h;
+}
+
+function energiePagina(s) {
+  const a = s.anker, se = s.solaredge, w = s.waarden || {};
+  let h = '';
+  if (a) {
+    const st = a.accu == null ? '–' : a.accu > 5 ? 'Ontladen · ' + watt(a.accu) : a.accu < -5 ? 'Laden · ' + watt(-a.accu) : 'In rust';
+    h += `<h2>Thuisaccu</h2><div class="kaart"><div class="kaartrij">${icoon('accu', '#34c759')}<div><b>${esc(a.apparaat || 'Accu')}</b><div class="sub">${st}</div></div></div>
+      <div class="grootgetal">${pct(a.accu_soc)}</div><div class="balk"><i style="width:${a.accu_soc || 0}%"></i></div>
+      <div class="stats">${stat('Naar huis', watt(a.accu_uit))}${stat('Zon op de accu', watt(a.zon))}${stat('Accustroom', watt(a.accu == null ? null : Math.abs(a.accu)), a.accu > 5 ? 'ontladen' : a.accu < -5 ? 'laden' : '')}</div></div>`;
+  }
+  if (se) {
+    h += `<h2>Zonnepanelen</h2><div class="kaart"><div class="stats">${stat('Nu', watt(w.zon != null ? w.zon : se.zon))}${stat('Omvormers', watt(se.zon))}
+      ${stat('Van de panelen (DC)', watt(se.zon_dc))}${stat('Totale opbrengst', getal(se.zon_kwh, 0) + ' kWh')}</div></div>
+      <h2>Omvormers</h2><div class="kaarten">${(se.omvormers || []).map((o, i) => `<div class="kaart"><div class="kaartrij">${icoon('zon', '#ffcc00')}
+        <div><b>Omvormer ${i + 1}</b><div class="sub">${esc(o.host)} · ${esc(o.status)}</div></div></div>
+        <div class="stats">${stat('Nu', watt(o.w))}${stat('Opbrengst', getal(o.kwh, 0) + ' kWh')}${stat('Temperatuur', getal(o.temp, 0) + ' °C')}</div></div>`).join('')}
+      ${(se.fouten || []).map(f => `<div class="kaart"><div class="sub">${esc(f)}</div></div>`).join('')}</div>`;
+  }
+  return h || leeg('Geen accu of omvormers ingesteld.');
+}
+
+function sonosPagina() {
+  return `<h2>Sonos</h2><div class="kaarten">${SPELERS.map(p => `<div class="kaart sonos-p">
+    <div class="kaartkop">${p.speelt ? '<i class="eq"><i></i><i></i><i></i></i> ' : ''}${esc(p.naam)}</div>
+    <div class="media"><div class="hoes">${p.hoes ? `<img src="${esc(p.hoes)}" alt="" onerror="this.remove()">` : knop('noot')}</div>
+      <div class="titels"><b>${esc(!p.ok ? 'Niet bereikbaar' : p.titel || p.zender || (p.speelt ? 'Speelt' : 'Niets aan het afspelen'))}</b>
+      <span>${esc([p.artiest, p.titel && p.zender ? p.zender : ''].filter(Boolean).join(' · '))}</span></div></div>
+    <div class="bedien"><button type="button" data-sid="${esc(p.id)}" data-sa="previous" aria-label="Vorige">${knop('vorige')}</button>
+      <button type="button" class="hoofd" data-sid="${esc(p.id)}" data-sa="${p.speelt ? 'pause' : 'play'}" aria-label="Afspelen of pauzeren">${knop(p.speelt ? 'pauze' : 'speel')}</button>
+      <button type="button" data-sid="${esc(p.id)}" data-sa="next" aria-label="Volgende">${knop('volgende')}</button></div>
+    <div class="volume"><button type="button" data-sid="${esc(p.id)}" data-sa="mute" data-w="${p.stil ? 0 : 1}" aria-label="Geluid aan of uit">${knop(p.stil ? 'stil' : 'luid')}</button>
+      <input type="range" min="0" max="100" value="${p.volume || 0}" data-svol="${esc(p.id)}" style="--v:${p.volume || 0}%" aria-label="Volume"><b>${p.volume ?? '–'}</b></div>
+  </div>`).join('')}</div>`;
+}
+
+// Hue: kleur van een lamp uit xy (CIE) of kleurtemperatuur
+function lampKleur(l) {
+  if (l.modus === 'ct' && l.ct) { const t = Math.min(1, Math.max(0, (l.ct - 153) / 347));
+    return mengKleur('#dfe9ff', '#ffb04a', t); }
+  if (l.xy) {
+    const [x, y] = l.xy, X = x / y, Z = (1 - x - y) / y;
+    let rgb = [X * 1.656492 - 0.354851 - Z * 0.255038, -X * 0.707196 + 1.655397 + Z * 0.036152, X * 0.051713 - 0.121364 + Z * 1.011530]
+      .map(v => Math.max(0, v));
+    const m = Math.max(...rgb) || 1;
+    rgb = rgb.map(v => v / m).map(v => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+    return '#' + rgb.map(v => Math.round(Math.min(1, v) * 255).toString(16).padStart(2, '0')).join('');
+  }
+  return '#ffcc00';
+}
+function mengKleur(hex, doel, t) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const a = p(hex), b = p(doel);
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const briPct = b => Math.max(1, Math.round((b || 0) / 254 * 100));
+function huePagina(s) {
+  const h = s.hue || {status: 'uit'};
+  if (h.status === 'uit') return leeg('Hue is nog niet gekoppeld. Open de <a href="/admin">instellingen</a> → <b>Philips Hue</b> → Koppelen.');
+  if (h.status === 'fout') return leeg('Hue-bridge: ' + esc(h.fout || 'niet bereikbaar'));
+  return h.kamers.map(k => `<div class="huekop"><h2>${esc(k.naam)}</h2>
+    ${k.id !== '0' ? `<div class="huebed">${k.bri != null ? `<input type="range" min="1" max="254" value="${k.bri}" data-hue-bri="${esc(k.id)}" style="--v:${briPct(k.bri)}%" aria-label="Helderheid ${esc(k.naam)}">` : ''}
+      <button type="button" class="schakelaar${k.aan ? ' aan' : ''}" data-hue-g="${esc(k.id)}" data-w="${k.aan ? 0 : 1}" aria-label="${esc(k.naam)} aan of uit"><i></i></button></div>` : ''}</div>
+    <div class="tegels">${k.lampen.map(l => {
+      const aan = l.aan && l.bereikbaar;
+      return `<button type="button" class="tegel knoptegel${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>
+        ${icoon('lamp', aan ? lampKleur(l) : '#ffcc00')}<div><div class="naam">${esc(l.naam)}</div>
+        <div class="status">${!l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit'}</div></div></button>`; }).join('')}</div>`).join('');
+}
+
+const PAGINAHTML = {homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina};
+function paginaTekenen(s) {
+  const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
+  if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
+  const html = PAGINAHTML[PAGINA](s);
+  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; }
+}
+async function post(url, body) {
+  bezig = Date.now();
+  try {
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) { const d = await r.json().catch(() => ({})); toon(d.fout || 'Dat lukte niet'); }
+  } catch (e) { toon('Geen verbinding'); }
+  bezig = 0; setTimeout(verversen, 300);
+}
+function toon(t) {
+  let m = $('#melding'); if (!m) { m = document.createElement('div'); m.id = 'melding'; document.body.appendChild(m); }
+  m.textContent = t; m.className = 'zicht'; clearTimeout(toon.t); toon.t = setTimeout(() => m.className = '', 3500);
+}
+$('#inhoud').addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) druk = true; });
+addEventListener('pointerup', () => { druk = false; });
+$('#inhoud').addEventListener('click', e => {
+  if (DEMO) return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }
+  else if (b.dataset.hueL) { b.classList.toggle('aan'); post(`/api/hue/lamp/${encodeURIComponent(b.dataset.hueL)}`, {aan: b.dataset.w === '1'}); }
+  else if (b.dataset.hueG) { b.classList.toggle('aan'); post(`/api/hue/groep/${encodeURIComponent(b.dataset.hueG)}`, {aan: b.dataset.w === '1'}); }
+  else if (b.dataset.sid && b.dataset.sa) {
+    const a = b.dataset.sa;
+    post(`/api/sonos/${encodeURIComponent(b.dataset.sid)}/${a}`, a === 'mute' ? {waarde: b.dataset.w === '1'} : {});
+  }
+});
+$('#inhoud').addEventListener('input', e => {
+  const r = e.target; if (!r.matches('[data-hue-bri],[data-svol]')) return;
+  bezig = Date.now();
+  r.style.setProperty('--v', (r.dataset.hueBri ? briPct(+r.value) : r.value) + '%');
+  if (r.dataset.svol && r.nextElementSibling) r.nextElementSibling.textContent = r.value;
+});
+$('#inhoud').addEventListener('change', e => {
+  const r = e.target; if (DEMO) return;
+  if (r.dataset.hueBri) post(`/api/hue/groep/${encodeURIComponent(r.dataset.hueBri)}`, {bri: +r.value});
+  else if (r.dataset.svol) post(`/api/sonos/${encodeURIComponent(r.dataset.svol)}/volume`, {waarde: +r.value});
+});
 
 // ── Sonos ──
 let AUTO = null;
@@ -367,7 +454,9 @@ function bijwerken(s) {
   SPELERS = s.sonos || [];
   PLAATS = s.plaats || '';
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
-  const sleutel = s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length;
+  LAATST = s;
+  tabsTekenen(s);
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length;
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
@@ -384,16 +473,6 @@ function bijwerken(s) {
   const d = new Date();
   const tijd = '';   // de tijd staat in de klok-kaart
   $('#datum').textContent = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}${tijd}`;
-  $('#bronnen').innerHTML = Object.entries(s.bronnen)
-    .map(([n, b]) => `<span class="stip ${b.ok ? 'ok' : 'bad'}"></span><i>${BRONNAAM[n] || n}</i>`).join('');
-
-  // samenvatting bovenaan
-  const chips = [];
-  if (w.huis != null) chips.push([icoon('huis', '#0a84ff'), 'Verbruik', watt(w.huis)]);
-  if (w.zon != null) chips.push([icoon('zon'), 'Zon', watt(w.zon)]);
-  if (w.accu_soc != null) chips.push([icoon('accu', '#34c759'), 'Accu', pct(w.accu_soc)]);
-  if (w.net != null) chips.push([icoon('net', '#34c759'), w.net < 0 ? 'Teruglevering' : 'Net', watt(Math.abs(w.net))]);
-  $('#chips').innerHTML = chips.map(([i, a, b]) => `<div class="chip">${i}<div><b>${a}</b><span>${b}</span></div></div>`).join('');
 
   // scène
   const sc = document.querySelector('.scene');
@@ -437,16 +516,22 @@ function bijwerken(s) {
     const aanw = m.ok && (m.w || 0) > 5, woord = (SOORT[m.soort] || SOORT.stekker)[2];
     zet('m-' + m.id, !m.ok ? 'Niet bereikbaar' : aanw ? `${woord} · ${watt(m.w)}` : `Uit · ${getal(m.kwh, 0)} kWh`, aanw);
   }
+  paginaTekenen(s);
 }
 
 // ?demo=1 (of ?demo=nacht): voorbeeldwaarden, handig om de opmaak te bekijken zonder bronnen
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek", auto: {type: new URLSearchParams(location.search).get("auto") || "suv", kleur: "#" + (new URLSearchParams(location.search).get("kleur") || "6e7378")}}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek", auto: {type: new URLSearchParams(location.search).get("auto") || "enyaq", kleur: "#" + (new URLSearchParams(location.search).get("kleur") || "6e7378")}}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
     weer: {temp: 6.2, code: DEMO === "nacht" ? 0 : 2, dag: DEMO !== "nacht", bft: 4, dagen: [{datum: "2026-12-11", code: 61, max: 7, min: 3}, {datum: "2026-12-12", code: 3, max: 6, min: 2}, {datum: "2026-12-13", code: 2, max: 5, min: 0}, {datum: "2026-12-14", code: 0, max: 4, min: -1}]},
     sonos: [{id: "w", naam: "Woonkamer", ok: true, speelt: true, volume: 35, titel: "Bohemian Rhapsody", artiest: "Queen", zender: "NPO Radio 2"}, {id: "t", naam: "Tuin", ok: true, speelt: false, volume: 20}, {id: "b", naam: "Badkamer", ok: true, speelt: false, volume: 25}],
-    meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520}],
+    meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229, type: "HWE-KWH1", product: "kWh Meter", data: {active_voltage_v: 231, active_current_a: 0.1, total_power_export_kwh: 0}}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520, type: "SDM230-wifi", product: "kWh Meter", data: {active_voltage_v: 229, active_current_a: 3.6}},
+      {id: "s1", naam: "Kerstboom", soort: "stekker", ok: true, w: 42, kwh: 12, type: "HWE-SKT", aan: true}, {id: "s2", naam: "Wasmachine", soort: "stekker", ok: true, w: 0, kwh: 210, type: "HWE-SKT", aan: false}, {id: "s3", naam: "Vriezer", soort: "stekker", ok: true, w: 88, kwh: 340, type: "HWE-SKT", aan: true, slot: true}],
+    p1: {active_power_w: 412, active_tariff: 2, montly_power_peak_w: 6830, total_power_import_kwh: 888.8, total_power_import_t1_kwh: 412.1, total_power_import_t2_kwh: 476.7, total_power_export_kwh: 91.4, total_power_export_t1_kwh: 30.2, total_power_export_t2_kwh: 61.2, total_gas_m3: 292.076, wifi_strength: 86, active_power_l1_w: 210, active_power_l2_w: 96, active_power_l3_w: 106, active_voltage_l1_v: 231, active_voltage_l2_v: 229, active_voltage_l3_v: 232, active_current_l1_a: 1.1, active_current_l2_a: 0.6, active_current_l3_a: 0.5},
+    anker: {accu_soc: 72, zon: 180, accu_uit: 240, accu: -150, apparaat: "Solarbank 2 E1600 Pro"},
+    solaredge: {zon: 3120, zon_dc: 3290, zon_kwh: 35930, omvormers: [{host: "192.168.2.58", w: 1580, kwh: 18120, temp: 38, status: "levert"}, {host: "192.168.2.64", w: 1540, kwh: 17810, temp: 36, status: "levert"}]},
+    hue: {status: "ok", aantal: 6, aan: 3, kamers: [{id: "1", naam: "Woonkamer", aan: true, bri: 180, lampen: [{id: "1", naam: "Plafond", aan: true, bri: 180, bereikbaar: true, modus: "ct", ct: 366, dimbaar: true}, {id: "2", naam: "Leeslamp", aan: true, bri: 120, bereikbaar: true, modus: "xy", xy: [0.52, 0.41], dimbaar: true}, {id: "3", naam: "Lightstrip", aan: true, bri: 254, bereikbaar: true, modus: "xy", xy: [0.17, 0.08], dimbaar: true}]}, {id: "2", naam: "Slaapkamer", aan: false, bri: 100, lampen: [{id: "4", naam: "Bedlamp", aan: false, bri: 100, bereikbaar: true, dimbaar: true}, {id: "5", naam: "Plafond", aan: false, bereikbaar: false, dimbaar: true}]}]},
     bronnen: {homewizard: {ok: true}, anker: {ok: true}}, waarden: DEMO === "nacht"
       ? {net: 180, zon: 0, accu: 390, accu_uit: 390, accu_soc: 64, huis: 570, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}
       : {net: -120, zon, accu: -150, accu_uit: zon - 150, accu_soc: 72, huis: zon - 270, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}};
@@ -457,7 +542,7 @@ async function verversen() {
   try {
     const r = await fetch('/api/state', {cache: 'no-store'});
     bijwerken(await r.json());
-  } catch (e) { $('#bronnen').textContent = 'geen verbinding'; }
+  } catch (e) { $("#datum").textContent = "Geen verbinding met het paneel"; }
 }
 verversen();
 setInterval(verversen, 3000);

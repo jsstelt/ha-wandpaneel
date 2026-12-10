@@ -103,6 +103,7 @@ async function laden() {
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
   $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
+  hueTekenen(d.bronnen.hue);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
   metersTekenen();
@@ -147,6 +148,7 @@ $('#opslaan').onclick = async () => {
       meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},
       sonos: {aan: spelers.some(m => m.host), spelers: spelers.filter(m => m.host.trim())},
       weer: {aan: $('#weer-aan').checked},
+      hue: {aan: $('#hue-aan').checked, host: $('#hue-host').value.trim()},
       anker: {aan: $('#an-aan').checked, email: $('#an-email').value.trim(),
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
@@ -185,7 +187,28 @@ function metersTekenen() {
         `<option value="${k}" ${m.soort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
       ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
-  }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="meter-erbij">+ Meter toevoegen</button></div>`;
+  }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="hw-zoek">Zoek apparaten</button>
+    <button type="button" class="knop grijs klein" id="meter-erbij">+ Handmatig</button></div>`;
+  $('#hw-zoek').onclick = async e => {
+    e.target.textContent = 'Zoeken…'; e.target.disabled = true;
+    const p1 = $('#hw-host').value.trim();
+    try {
+      const d = await api('/api/admin/hw/zoeken');
+      const uit = [], nieuw = [];
+      for (const a of d.apparaten || []) {
+        if (!a.api) { uit.push(a.host); continue; }
+        if (a.host === p1 || a.type === 'HWE-P1' || a.type === 'HWE-WTR') continue;
+        if (meters.some(m => m.host.trim() === a.host)) continue;
+        const stekker = a.type === 'HWE-SKT';
+        meters.push({id: Math.random().toString(36).slice(2, 8), naam: stekker ? 'Stekker ' + a.host.split('.').pop() : (a.product || 'kWh-meter'),
+                     host: a.host, soort: 'stekker'});
+        nieuw.push(a.host);
+      }
+      $('#hw-zoek-melding').innerHTML = (nieuw.length ? `${nieuw.length} nieuw toegevoegd – geef ze een naam en druk op Bewaar. ` : 'Geen nieuwe apparaten met Lokale API. ')
+        + (uit.length ? `<br>Lokale API staat nog <b>uit</b> op ${uit.join(', ')}. Zet hem aan in de HomeWizard-app en zoek opnieuw.` : '');
+    } catch (err) { $('#hw-zoek-melding').textContent = 'Zoeken lukt nu niet.'; }
+    metersTekenen();
+  };
   $('#meters').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meters[el.dataset.i][el.dataset.k] = el.value; });
   $('#meters').querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { meters.splice(+b.dataset.weg, 1); metersTekenen(); });
   $('#meter-erbij').onclick = () => {
@@ -223,6 +246,33 @@ function spelersTekenen() {
   };
 }
 
+// ── Philips Hue ──
+function hueTekenen(st) {
+  const h = cfg.bronnen.hue || {};
+  $('#hue-aan').checked = !!h.aan; $('#hue-host').value = h.host || '';
+  $('#hue-gekoppeld').innerHTML = h.sleutel ? '<span class="stip ok"></span>Gekoppeld' : 'Nog niet gekoppeld';
+  $('#st-hue').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {lampen: st.waarden.aantal, aan: st.waarden.aan} : {}}) : '';
+}
+$('#hue-zoek').onclick = async e => {
+  e.target.textContent = 'Zoeken…'; e.target.disabled = true;
+  try {
+    const d = await api('/api/admin/hue/zoeken'), b = d.bridges || [];
+    if (b.length) $('#hue-host').value = b[0].host;
+    $('#hue-melding').textContent = b.length ? `Gevonden: ${b.map(x => `${x.naam} (${x.host})`).join(', ')}` : 'Geen bridge gevonden.';
+  } catch (err) { $('#hue-melding').textContent = 'Zoeken lukt nu niet.'; }
+  e.target.textContent = 'Zoek bridge'; e.target.disabled = false;
+};
+$('#hue-koppel').onclick = async e => {
+  e.target.disabled = true;
+  $('#hue-melding').textContent = 'Druk nu op de knop op de bridge… (30 s)';
+  try {
+    await api('/api/admin/hue/koppelen', {method: 'POST', body: JSON.stringify({host: $('#hue-host').value.trim()})});
+    $('#hue-melding').textContent = 'Gekoppeld! De lampen staan op de pagina Hue.';
+    setTimeout(laden, 3000);
+  } catch (err) { $('#hue-melding').textContent = err.message; }
+  e.target.disabled = false;
+};
+
 // ── plaats zoeken voor het weer ──
 async function plaatsZoeken() {
   const q = $('#plaats').value.trim(), l = $('#plaatsen');
@@ -245,7 +295,7 @@ $('#plaats').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pla
 // ── auto bij de laadpaal: soort en kleur ──
 const AUTOKLEUREN = [['#6e7378', 'Grijs metallic'], ['#e9ecef', 'Wit'], ['#1f2125', 'Zwart'], ['#2f5fa8', 'Blauw'],
                      ['#b3262e', 'Rood'], ['#3f6b4a', 'Groen'], ['#c0c4c8', 'Zilver']];
-const autoKeuze = () => ({type: (cfg.uiterlijk.auto && cfg.uiterlijk.auto.type) || 'suv',
+const autoKeuze = () => ({type: ['enyaq', 'tiguan', 'transporter'].includes(cfg.uiterlijk.auto && cfg.uiterlijk.auto.type) ? cfg.uiterlijk.auto.type : 'enyaq',
                           kleur: (cfg.uiterlijk.auto && cfg.uiterlijk.auto.kleur) || '#6e7378'});
 function autoTekenen() {
   const a = autoKeuze();

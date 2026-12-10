@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.11.0">
-<link rel="stylesheet" href="/static/style.css?v=0.11.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.12.2">
+<link rel="stylesheet" href="/static/style.css?v=0.12.2">
 </head>
 <body>
 <div class="admin">
@@ -47,7 +47,7 @@
     </div>
       <div class="rij"><span>Auto bij de laadpaal</span>
         <div class="segment" id="autotype" style="flex-wrap:wrap;justify-content:flex-end">
-          <button type="button" data-v="enyaq">Enyaq</button><button type="button" data-v="tiguan">Tiguan</button><button type="button" data-v="transporter">Transporter</button><button type="button" data-v="suv">SUV</button><button type="button" data-v="bus">Bus</button><button type="button" data-v="hatchback">Hatchback</button>
+          <button type="button" data-v="enyaq">Enyaq</button><button type="button" data-v="tiguan">Tiguan</button><button type="button" data-v="transporter">Transporter</button>
         </div></div>
       <div class="rij" id="autokleurrij"><span>Kleur van de auto</span><div class="autokleuren" id="autokleuren"></div></div>
       <div class="segment" id="scenekeuze" hidden><button type="button" data-v="klassiek">Klassiek</button></div>
@@ -85,7 +85,20 @@
 
     <h2>Losse meters (HomeWizard)</h2>
     <div class="card" id="meters"></div>
-    <p class="voet">kWh-meters of Energy Sockets, bv. laadpaal of airco. Zet in de HomeWizard-app per apparaat de Lokale API aan. Ze verschijnen op het dashboard onder <b>Apparaten</b>.</p>
+    <div id="hw-zoek-melding" class="voet"></div>
+    <p class="voet">kWh-meters of Energy Sockets, bv. laadpaal of airco. Zet in de HomeWizard-app per apparaat de Lokale API aan (apparaat → Instellingen → Lokale API). <b>Zoek apparaten</b> vindt ze op je netwerk; daarna Bewaar. Stekkers kun je op de pagina HomeWizard aan- en uitzetten.</p>
+
+    <h2>Philips Hue</h2>
+    <div class="card">
+      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="hue-aan"></div>
+      <div class="rij"><label for="hue-host">IP-adres bridge</label><input type="text" id="hue-host" placeholder="192.168.2.x"></div>
+      <div class="rij"><span id="hue-gekoppeld" class="sub">–</span>
+        <span><button type="button" class="knop grijs klein" id="hue-zoek">Zoek bridge</button>
+        <button type="button" class="knop klein" id="hue-koppel">Koppelen</button></span></div>
+      <div id="hue-melding" class="voet"></div>
+      <div id="st-hue"></div>
+    </div>
+    <p class="voet">Lokaal, zonder Hue-account. Koppelen: druk op de ronde knop bovenop de bridge en klik daarna binnen 30 seconden op <b>Koppelen</b>. De sleutel staat alleen op de server.</p>
 
     <h2>Sonos</h2>
     <div class="card" id="sonos-lijst"></div>
@@ -124,6 +137,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.11.0"></script>
+<script src="/static/admin.js?v=0.12.2"></script>
 </body>
 </html>

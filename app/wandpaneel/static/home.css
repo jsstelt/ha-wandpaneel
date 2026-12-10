@@ -153,3 +153,52 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .volume input::-moz-range-thumb{width:0;height:28px;border:0}
 .scene .autolaag{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter 1s}
 .scene.nacht .autolaag{filter:brightness(.55) saturate(.75)}
+
+/* ── paginaknoppen bovenaan ── */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;display:flex;align-items:center;gap:9px;padding:6px 16px 6px 6px;border-radius:22px;background:var(--chip);
+  border:1px solid var(--rand);color:var(--tekst);font:inherit;cursor:pointer;
+  backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);transition:background .3s,color .3s}
+.tabs button b{font-size:15px;font-weight:600}
+.tabs .ic{width:32px;height:32px}
+.tabs button.actief{background:var(--aan);color:#1c1c1e;border-color:transparent}
+.tabs button.actief .ic{background:var(--kleur)}
+.tabs button.actief .ic svg{stroke:#fff}
+
+/* ── pagina's: kaarten met getallen ── */
+.kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.kaartrij{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.kaartrij .ic{width:40px;height:40px;background:var(--kleur)}
+.kaartrij .ic svg{stroke:#fff}
+.kaartrij b{font-size:17px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px 12px}
+.stat span{display:block;font-size:13px;color:var(--sub)}
+.stat b{display:block;font-size:24px;font-weight:600;letter-spacing:-.3px;margin-top:2px}
+.stat i{display:block;font-style:normal;font-size:12px;color:var(--sub);margin-top:2px}
+.fasen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--rand)}
+.fasen span{display:block;font-size:13px;color:var(--sub)}.fasen b{display:block;font-size:20px;font-weight:600}
+.fasen i{display:block;font-style:normal;font-size:12px;color:var(--sub)}
+.grootgetal{font-size:46px;font-weight:600;letter-spacing:-1px;line-height:1}
+.kaart .balk{margin:10px 0 16px}
+.knoptegel{font:inherit;color:inherit;text-align:left;cursor:pointer}
+.knoptegel:active{transform:scale(.97)}
+.knoptegel:disabled{cursor:default;opacity:.6}
+.sonos-p{display:flex;flex-direction:column}
+.sonos-p .kaartkop{display:flex;align-items:center;gap:6px}
+/* Hue: kamerkop met helderheid en schakelaar */
+.huekop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.huebed{display:flex;align-items:center;gap:12px;margin-top:10px}
+.huebed input{width:180px;-webkit-appearance:none;appearance:none;height:28px;border-radius:14px;cursor:pointer;
+  background:linear-gradient(90deg,var(--aan) var(--v,0%),var(--ic-uit) var(--v,0%))}
+.huebed input::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:28px}
+.huebed input::-moz-range-thumb{width:0;height:28px;border:0}
+.schakelaar{width:51px;height:31px;border-radius:16px;border:0;background:rgba(120,120,128,.4);position:relative;cursor:pointer;flex:none;transition:background .25s}
+.schakelaar i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:left .25s}
+.schakelaar.aan{background:var(--groen)}.schakelaar.aan i{left:22px}
+#melding{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:all .3s;
+  background:rgba(30,30,32,.92);color:#fff;padding:10px 18px;border-radius:14px;font-size:15px}
+#melding.zicht{opacity:1;transform:translate(-50%,0)}
+.leeg b{font-weight:600}
+.kaarten .stats{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}
+.kaarten .stat b{font-size:20px}

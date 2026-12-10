@@ -10,7 +10,7 @@ DATA = Path(os.environ.get("WANDPANEEL_DATA", "/data"))
 FILE = DATA / "config.json"
 
 # Velden die nooit naar de browser gaan (alleen "is ingevuld" of niet).
-GEHEIM = {"password", "token", "api_token", "app_key"}
+GEHEIM = {"password", "token", "api_token", "app_key", "sleutel"}
 
 STANDAARD = {
     "naam": "Thuis",
@@ -25,6 +25,7 @@ STANDAARD = {
         "meters": {"aan": False, "lijst": []},
         "weer": {"aan": True},                   # Open-Meteo, op de locatie hierboven
         "sonos": {"aan": False, "spelers": []},  # [{"id", "naam", "host"}]
+        "hue": {"aan": False, "host": "", "sleutel": ""},   # Hue-bridge; sleutel via "Koppelen" in de instellingen
     },
     # welke bron levert welke waarde
     "koppeling": {
@@ -36,7 +37,7 @@ STANDAARD = {
     },
     # dashboard: thema auto = licht overdag, donker na zonsondergang; achtergrond = voorbeeld of "eigen" (foto)
     "uiterlijk": {"thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0, "scene": "klassiek",
-                  "auto": {"type": "suv", "kleur": "#6e7378"}},  # auto bij de laadpaal
+                  "auto": {"type": "enyaq", "kleur": "#6e7378"}},  # auto bij de laadpaal
     "tegels": [
         {"id": "scene", "aan": True},
         {"id": "energie", "aan": True},

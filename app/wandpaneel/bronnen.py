@@ -50,6 +50,9 @@ class HomeWizard(Bron):
         for k_in, k_uit in (("total_power_import_kwh", "import_kwh"), ("total_power_export_kwh", "export_kwh")):
             if d.get(k_in) is not None:
                 w[k_uit] = d[k_in]
+        w["p1"] = {k: v for k, v in d.items() if not isinstance(v, (list, dict))}   # alles voor de HomeWizard-pagina
+        if isinstance(d.get("external"), list):
+            w["p1"]["extern"] = d["external"]                                          # bv. watermeter/gasmeter
         return w
 
 
@@ -105,16 +108,41 @@ class Meters(Bron):
     def __init__(self, cfg):
         super().__init__()
         self.lijst = [m for m in cfg.get("lijst", []) if m.get("host", "").strip()]
+        self.info = {}                                   # host → {"type", "product"} (één keer opgehaald)
 
     async def _een(self, sessie, m):
+        host = m["host"].strip()
+        t = aiohttp.ClientTimeout(total=4)
         try:
-            async with sessie.get(f"http://{m['host'].strip()}/api/v1/data",
-                                  timeout=aiohttp.ClientTimeout(total=4)) as r:
+            if host not in self.info:
+                async with sessie.get(f"http://{host}/api", timeout=t) as r:
+                    r.raise_for_status()
+                    i = await r.json()
+                self.info[host] = {"type": i.get("product_type"), "product": i.get("product_name")}
+            async with sessie.get(f"http://{host}/api/v1/data", timeout=t) as r:
                 r.raise_for_status()
                 d = await r.json()
-            return {"ok": True, "w": d.get("active_power_w"), "kwh": d.get("total_power_import_kwh")}
+            uit = {"ok": True, "w": d.get("active_power_w"), "kwh": d.get("total_power_import_kwh"),
+                   "data": {k: v for k, v in d.items() if not isinstance(v, (list, dict))}, **self.info[host]}
+            if self.info[host]["type"] == "HWE-SKT":     # Energy Socket: aan/uit en kinderslot
+                async with sessie.get(f"http://{host}/api/v1/state", timeout=t) as r:
+                    s = await r.json()
+                uit.update(aan=s.get("power_on"), slot=s.get("switch_lock"))
+            return uit
         except Exception as e:                           # noqa: BLE001
             return {"ok": False, "fout": str(e)[:120] or type(e).__name__}
+
+    async def schakelen(self, sessie, mid, aan):
+        m = next((m for m in self.lijst if m["id"] == mid), None)
+        if not m or self.info.get(m["host"].strip(), {}).get("type") != "HWE-SKT":
+            raise KeyError(mid)
+        if (self.waarden.get(mid) or {}).get("slot"):
+            raise RuntimeError("deze stekker staat op slot (in de HomeWizard-app)")
+        async with sessie.put(f"http://{m['host'].strip()}/api/v1/state", json={"power_on": bool(aan)},
+                              timeout=aiohttp.ClientTimeout(total=4)) as r:
+            r.raise_for_status()
+        if mid in self.waarden:
+            self.waarden[mid]["aan"] = bool(aan)
 
     async def ophalen(self, sessie):
         uit = await asyncio.gather(*(self._een(sessie, m) for m in self.lijst))
@@ -122,6 +150,23 @@ class Meters(Bron):
         if self.lijst and not any(u["ok"] for u in uit):
             raise RuntimeError("geen enkele meter bereikbaar")
         return w
+
+
+async def hw_zoeken(sessie, net):
+    """Alle HomeWizard-apparaten op het netwerk; ook die met de lokale API nog uit."""
+    async def een(ip):
+        try:
+            async with sessie.get(f"http://{ip}/api", timeout=aiohttp.ClientTimeout(total=1.5)) as r:
+                d = await r.json(content_type=None)
+            if r.status == 200 and isinstance(d, dict) and d.get("product_type"):
+                return {"host": ip, "type": d["product_type"], "product": d.get("product_name"), "api": True}
+            if r.status == 403 and isinstance(d, dict) and (d.get("error") or {}).get("id") == 202:
+                return {"host": ip, "type": None, "product": None, "api": False}
+        except Exception:                                # noqa: BLE001
+            pass
+        return None
+    res = await asyncio.gather(*(een(f"{net}.{i}") for i in range(1, 255)))
+    return [r for r in res if r]
 
 
 SOORTEN = {"homewizard": HomeWizard, "anker": Anker, "meters": Meters}
@@ -134,6 +179,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "solaredge":
         from .solaredge import SolarEdge
         return SolarEdge(bcfg)
+    if naam == "hue":
+        from .hue import Hue
+        return Hue(bcfg)
     if naam == "weer":
         from .weer import Weer
         return Weer(bcfg, cfg["locatie"])
@@ -189,7 +237,9 @@ class Verzamelaar:
                 continue
             v = bron.waarden.get(m["id"], {}) if bron else {}
             uit.append({"id": m["id"], "naam": m.get("naam") or m["host"], "soort": m.get("soort", "stekker"),
-                        "ok": bool(v.get("ok")), "w": v.get("w"), "kwh": v.get("kwh")})
+                        "ok": bool(v.get("ok")), "w": v.get("w"), "kwh": v.get("kwh"),
+                        "type": v.get("type"), "product": v.get("product"), "aan": v.get("aan"),
+                        "slot": v.get("slot"), "data": v.get("data") or {}})
         return uit
 
     def waarden(self, cfg):

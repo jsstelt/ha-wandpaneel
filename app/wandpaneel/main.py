@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.11.0"
+VERSIE = "0.12.2"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -72,6 +72,18 @@ def _sonos():
     return uit
 
 
+def _hue():
+    b = verzamelaar.bronnen.get("hue")
+    if not b:
+        return {"status": "uit"}
+    return {"status": "ok", **b.waarden} if b.ok else {"status": "fout", "fout": b.fout}
+
+
+def _net(request):
+    h = request.url.hostname or ""
+    return ".".join(h.split(".")[:3]) if h.count(".") == 3 and h[0].isdigit() else "192.168.2"
+
+
 @app.get("/api/state")
 def state():
     lat, lon = cfg["locatie"]["lat"], cfg["locatie"]["lon"]
@@ -84,6 +96,11 @@ def state():
         "weer": _bronwaarden("weer"),
         "plaats": cfg["locatie"].get("plaats", ""),
         "sonos": _sonos(),
+        # details voor de pagina's HomeWizard, Energie en Hue
+        "p1": (_bronwaarden("homewizard") or {}).get("p1"),
+        "anker": _bronwaarden("anker"),
+        "solaredge": _bronwaarden("solaredge"),
+        "hue": _hue(),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
         "versie": VERSIE,
@@ -212,9 +229,8 @@ async def sonos_zoeken(request: Request):
     eis_admin(request)
     import aiohttp
     from . import sonos
-    net = ".".join(request.url.hostname.split(".")[:3]) if request.url.hostname.count(".") == 3 else "192.168.2"
     async with aiohttp.ClientSession() as s:
-        return {"spelers": await sonos.zoeken(s, net)}
+        return {"spelers": await sonos.zoeken(s, _net(request))}
 
 
 @app.get("/api/sonos/{sid}/hoes")
@@ -231,6 +247,78 @@ async def sonos_hoes(sid: str):
         raise HTTPException(502, "Hoes niet bereikbaar")
     soort = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
     return Response(data, media_type=soort, headers={"Cache-Control": "max-age=3600"})
+
+
+# ── HomeWizard-stekkers en Hue bedienen (vanaf het paneel, zonder inloggen) ──
+@app.post("/api/hw/{mid}/schakel")
+async def hw_schakelen(mid: str, request: Request):
+    b = verzamelaar.bronnen.get("meters")
+    if not b:
+        raise HTTPException(404, "Geen meters")
+    try:
+        await b.schakelen(verzamelaar.sessie, mid, (await request.json()).get("aan"))
+    except KeyError:
+        raise HTTPException(404, "Geen stekker")
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"HomeWizard: {e}")
+    return {"ok": True}
+
+
+@app.post("/api/hue/{soort}/{hid}")
+async def hue_bedienen(soort: str, hid: str, request: Request):
+    b = verzamelaar.bronnen.get("hue")
+    if not b or soort not in ("groep", "lamp"):
+        raise HTTPException(404, "Onbekend")
+    body = await request.json()
+    try:
+        await b.bedienen(verzamelaar.sessie, soort, hid, body.get("aan"), body.get("bri"))
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Hue: {e}")
+    return {"ok": True}
+
+
+@app.get("/api/admin/hw/zoeken")
+async def hw_zoeken(request: Request):
+    eis_admin(request)
+    import aiohttp
+    from .bronnen import hw_zoeken as zoek
+    async with aiohttp.ClientSession() as s:
+        return {"apparaten": await zoek(s, _net(request))}
+
+
+@app.get("/api/admin/hue/zoeken")
+async def hue_zoeken(request: Request):
+    eis_admin(request)
+    import aiohttp
+    from . import hue
+    async with aiohttp.ClientSession() as s:
+        return {"bridges": await hue.zoeken(s, _net(request))}
+
+
+@app.post("/api/admin/hue/koppelen")
+async def hue_koppelen(request: Request):
+    """Wacht tot 30 s tot de knop op de bridge is ingedrukt en bewaart dan de sleutel (alleen op de server)."""
+    eis_admin(request)
+    import aiohttp
+    from . import hue
+    host = str((await request.json()).get("host", "")).strip()
+    if not host:
+        raise HTTPException(400, "Vul eerst het IP-adres van de bridge in.")
+    try:
+        async with aiohttp.ClientSession() as s:
+            if not await hue.bridge_info(s, host):
+                raise HTTPException(400, "Op dit adres staat geen Hue-bridge.")
+            sleutel = await hue.koppelen(s, host)
+    except HTTPException:
+        raise
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Bridge niet bereikbaar: {e}")
+    if not sleutel:
+        raise HTTPException(408, "Geen knop ingedrukt. Druk op de ronde knop op de bridge en probeer het opnieuw.")
+    cfg["bronnen"]["hue"] = {"aan": True, "host": host, "sleutel": sleutel}
+    config.opslaan(cfg)
+    await verzamelaar.starten(cfg)
+    return {"ok": True}
 
 
 @app.get("/api/admin/plaats")
