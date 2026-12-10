@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', weer: 'Weer', sonos: 'Muziek (Sonos)'};
 const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
-const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix'};
+const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix', solaredge: 'SolarEdge'};
 const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
 let cfg = null;
 
@@ -95,11 +95,14 @@ async function laden() {
   autoTekenen();
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
   $('#hw-aan').checked = hw.aan; $('#hw-host').value = hw.host;
+  const se = cfg.bronnen.solaredge || {};
+  $('#se-aan').checked = !!se.aan; $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
   $('#an-aan').checked = an.aan; $('#an-email').value = an.email; $('#an-land').value = an.land;
   $('#an-int').value = an.interval;
   $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
+  $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
   metersTekenen();
@@ -140,6 +143,7 @@ $('#opslaan').onclick = async () => {
     uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
+      solaredge: {aan: $('#se-aan').checked, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
       meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},
       sonos: {aan: spelers.some(m => m.host), spelers: spelers.filter(m => m.host.trim())},
       weer: {aan: $('#weer-aan').checked},

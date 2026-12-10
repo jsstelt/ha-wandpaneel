@@ -131,6 +131,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "sonos":
         from .sonos import Sonos
         return Sonos(bcfg)
+    if naam == "solaredge":
+        from .solaredge import SolarEdge
+        return SolarEdge(bcfg)
     if naam == "weer":
         from .weer import Weer
         return Weer(bcfg, cfg["locatie"])
@@ -199,8 +202,17 @@ class Verzamelaar:
         a = self.bronnen.get("anker")
         if a and a.ok:
             w["accu_uit"] = a.waarden.get("accu_uit")
+        se = self.bronnen.get("solaredge")
+        se_zon = se.waarden.get("zon") if se and se.ok else None
+        if se_zon is not None:
+            # SolarEdge-omvormer (achter de P1-meter): zon = omvormer + eventueel zon op de Solarbank
+            anker_zon = (a.waarden.get("zon") or 0) if a and a.ok else 0
+            w["zon"] = se_zon + anker_zon
+            w["zon_kwh"] = se.waarden.get("zon_kwh")
+            if w.get("net") is not None:
+                w["huis"] = max(0, w["net"] + se_zon + (w.get("accu_uit") or 0))
         # verbruik in huis = net + wat de Solarbank levert (of net + zon + accu zonder Solarbank)
-        if w.get("net") is not None:
+        elif w.get("net") is not None:
             if w.get("accu_uit") is not None:
                 w["huis"] = max(0, w["net"] + w["accu_uit"])
             else:
