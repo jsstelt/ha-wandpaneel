@@ -51,7 +51,7 @@ function themaTekenen() {
   $('#thema').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === cfg.uiterlijk.thema));
 }
 function sceneTekenen() {
-  $('#scenekeuze').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === (cfg.uiterlijk.scene || 'woning')));
+  $('#scenekeuze').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === 'klassiek'));
 }
 $('#scenekeuze').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.scene = v; sceneTekenen(); } };
 $('#thema').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.thema = v; themaTekenen(); } };
@@ -136,7 +136,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: cfg.uiterlijk.scene || 'woning'},
+    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: 'klassiek'},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},

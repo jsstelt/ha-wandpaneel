@@ -63,7 +63,7 @@ const STROMEN = {
 };
 
 // ── opbouw per ingeschakelde tegelgroep ──
-let SCENEKEUZE = 'woning';
+let SCENEKEUZE = 'klassiek';
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
@@ -241,7 +241,7 @@ function bijwerken(s) {
   const w = s.waarden;
   V = s.versie || V;
   METERS = s.meters || [];
-  SCENEKEUZE = (s.uiterlijk && s.uiterlijk.scene) || 'woning';
+  SCENEKEUZE = 'klassiek';   // Woning staat tijdelijk uit
   SPELERS = s.sonos || [];
   PLAATS = s.plaats || '';
   const sleutel = s.tegels.join(',') + V + SCENEKEUZE + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length;
@@ -320,7 +320,7 @@ function bijwerken(s) {
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "woning"}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek"}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
     weer: {temp: 6.2, code: DEMO === "nacht" ? 0 : 2, dag: DEMO !== "nacht", bft: 4, dagen: [{datum: "2026-12-11", code: 61, max: 7, min: 3}, {datum: "2026-12-12", code: 3, max: 6, min: 2}, {datum: "2026-12-13", code: 2, max: 5, min: 0}, {datum: "2026-12-14", code: 0, max: 4, min: -1}]},
     sonos: [{id: "w", naam: "Woonkamer", ok: true, speelt: true, volume: 35, titel: "Bohemian Rhapsody", artiest: "Queen", zender: "NPO Radio 2"}, {id: "t", naam: "Tuin", ok: true, speelt: false, volume: 20}, {id: "b", naam: "Badkamer", ok: true, speelt: false, volume: 25}],
     meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520}],

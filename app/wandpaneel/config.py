@@ -34,7 +34,7 @@ STANDAARD = {
         "accu_soc": "anker",        # %
     },
     # dashboard: thema auto = licht overdag, donker na zonsondergang; achtergrond = voorbeeld of "eigen" (foto)
-    "uiterlijk": {"thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0, "scene": "woning"},
+    "uiterlijk": {"thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0, "scene": "klassiek"},
     "tegels": [
         {"id": "scene", "aan": True},
         {"id": "energie", "aan": True},
