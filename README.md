@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.15.1: tado X (generation LINE_X) via hops.tado.com – kamers in één aanvraag, handmatige stand/Volg schema/Uit via manualControl en resumeSchedule.
 - v0.15.0: tado° (cloud) – pagina Klimaat met per kamer temperatuur, vochtigheid, ingestelde temperatuur (+/−, tot het volgende schemablok), Volg schema en Uit; koppelen via Instellingen → tado° (inloggen bij tado zelf, sleutel alleen op de server); standaard elke 15 min verversen i.v.m. de daglimiet.
 - v0.14.1: easter eggs – overdag af en toe een huppelend konijntje, 's avonds een uil die op de schoorsteen landt en weer wegvliegt (elke 15–45 min), tik op de auto = koplampen en knipperlichten (test: ?ei=konijn of ?ei=uil).
 - v0.13.0: tabletmodus (Instellingen → Uiterlijk): zonder titel/datum, kopje Nu en de tegels onderin; tandwiel naast de paginaknoppen.

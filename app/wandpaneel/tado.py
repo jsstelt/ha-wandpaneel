@@ -15,6 +15,7 @@ from .bronnen import Bron
 
 LOGIN = "https://login.tado.com/oauth2"
 API = "https://my.tado.com/api/v2"
+HOPS = "https://hops.tado.com"                     # tado X (generation LINE_X)
 CLIENT = "1bb50063-6b0c-4d11-bd99-387f4a91cc46"     # openbare client-id van tado voor apps
 T = aiohttp.ClientTimeout(total=10)
 
@@ -49,6 +50,7 @@ class Tado(Bron):
         self.interval = max(60, int(cfg.get("interval") or 900))
         self.token, self.token_tot = None, 0
         self.home, self.zones, self.zones_tijd = None, {}, 0
+        self.x = False                                        # tado X gebruikt een andere API
 
     async def _token(self, sessie):
         if self.token and time.time() < self.token_tot - 30:
@@ -67,9 +69,9 @@ class Tado(Bron):
             self.bewaren()
         return self.token
 
-    async def _get(self, sessie, pad):
+    async def _get(self, sessie, pad, basis=API):
         h = {"Authorization": "Bearer " + await self._token(sessie)}
-        async with sessie.get(API + pad, headers=h, timeout=T) as r:
+        async with sessie.get(basis + pad, headers=h, timeout=T) as r:
             if r.status == 429:
                 raise RuntimeError("tado: daglimiet bereikt (te veel aanvragen) – probeert het later opnieuw")
             r.raise_for_status()
@@ -82,6 +84,9 @@ class Tado(Bron):
             if not homes:
                 raise RuntimeError("geen tado-huis op dit account")
             self.home = homes[0]["id"]
+            self.x = (await self._get(sessie, f"/homes/{self.home}")).get("generation") == "LINE_X"
+        if self.x:
+            return await self._ophalen_x(sessie)
         if time.time() - self.zones_tijd > 6 * 3600:          # namen van de zones: af en toe
             zs = await self._get(sessie, f"/homes/{self.home}/zones")
             self.zones = {str(z["id"]): {"naam": z.get("name"), "type": z.get("type")} for z in zs}
@@ -105,9 +110,44 @@ class Tado(Bron):
             })
         return {"zones": uit, "interval": self.interval}
 
+    async def _ophalen_x(self, sessie):
+        """tado X: één aanvraag geeft alle kamers met hun stand."""
+        uit = []
+        for k in await self._get(sessie, f"/homes/{self.home}/rooms", HOPS):
+            sens, inst = k.get("sensorDataPoints") or {}, k.get("setting") or {}
+            aan = inst.get("power") == "ON"
+            uit.append({
+                "id": str(k["id"]), "naam": k.get("name"), "type": "HEATING",
+                "temp": (sens.get("insideTemperature") or {}).get("value"),
+                "vocht": (sens.get("humidity") or {}).get("percentage"),
+                "aan": aan, "doel": (inst.get("temperature") or {}).get("value") if aan else None,
+                "verwarmt": (k.get("heatingPower") or {}).get("percentage"),
+                "handmatig": bool(k.get("manualControlTermination")) or bool(k.get("boostMode")),
+                "open_raam": bool(k.get("openWindow")),
+                "online": (k.get("connection") or {}).get("state", "CONNECTED") == "CONNECTED",
+            })
+        self.zones = {z["id"]: {"naam": z["naam"], "type": "HEATING"} for z in uit}
+        return {"zones": uit, "interval": self.interval}
+
+    async def _bedienen_x(self, sessie, zid, temp, schema, uit):
+        h = {"Authorization": "Bearer " + await self._token(sessie)}
+        basis = f"{HOPS}/homes/{self.home}/rooms/{zid}"
+        if schema:
+            async with sessie.post(basis + "/resumeSchedule", headers=h, timeout=T) as r:
+                r.raise_for_status()
+            return
+        setting = {"power": "OFF"} if uit else {"power": "ON", "temperature": {"value": round(max(5, min(25, float(temp))) * 2) / 2}}
+        body = {"setting": setting, "termination": {"type": "NEXT_TIME_BLOCK"}}
+        async with sessie.post(basis + "/manualControl", headers=h, json=body, timeout=T) as r:
+            r.raise_for_status()
+
     async def bedienen(self, sessie, zid, temp=None, schema=False, uit=False):
         if self.home is None or zid not in self.zones:
             raise KeyError(zid)
+        if self.x:
+            await self._bedienen_x(sessie, zid, temp, schema, uit)
+            self._lokaal(zid, temp, schema, uit)
+            return
         h = {"Authorization": "Bearer " + await self._token(sessie)}
         url = f"{API}/homes/{self.home}/zones/{zid}/overlay"
         if schema:
@@ -120,6 +160,9 @@ class Tado(Bron):
             body = {"setting": setting, "termination": {"typeSkillBasedApp": "NEXT_TIME_BLOCK"}}
             async with sessie.put(url, headers=h, json=body, timeout=T) as r:
                 r.raise_for_status()
+        self._lokaal(zid, temp, schema, uit)
+
+    def _lokaal(self, zid, temp, schema, uit):
         for z in self.waarden.get("zones", []):               # meteen tonen, niet wachten op de volgende ronde
             if z["id"] == zid:
                 z["handmatig"] = not schema
