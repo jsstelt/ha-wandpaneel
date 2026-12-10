@@ -45,6 +45,8 @@ KLEUREN = {
     "#6b5248": "#2e2420", "#8a736a": "#3a302b", "#353a43": "#20232a",
     # voordeur, buitenlamp aan
     "#b98a55": "#5a4126", "#9c6f3f": "#47321d", "#e8e2c8": "#ffe08a",
+    # dakraam (doorsnede): donkere ruit, daglicht valt weg tegen het licht binnen
+    "#9fcdf0": "#3a5288", "#fffbe6": "#ffe0a3",
     # bloemen
     "#ff6b6b": "#6e3434", "#ffd166": "#7a6630", "#f78fb3": "#6a3d52",
 }
@@ -96,7 +98,7 @@ svg, n = re.subn(r"  <!-- ZONLIJN-BEGIN -->.*?<!-- ZONLIJN-EIND -->", "", svg, f
 assert n == 1, "ZONLIJN-markers niet gevonden"
 
 # gedimde gele lijn panelen -> knooppunt weg
-PANEELLIJN = '  <path d="M440 222V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>\n'
+PANEELLIJN = '  <path d="M440 246V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>\n'
 assert PANEELLIJN in svg, "gele paneellijn niet gevonden"
 svg = svg.replace(PANEELLIJN, "")
 
@@ -113,7 +115,6 @@ EXTRA = """  <!-- NACHT-EXTRA: licht van binnen -->
     </radialGradient>
   </defs>
   <ellipse cx="511" cy="338" rx="120" ry="16" fill="url(#schijnsel)"/>
-  <ellipse cx="350" cy="207" rx="22" ry="18" fill="url(#schijnsel)" opacity=".6"/>
   <!-- buitenlamp boven de deur -->
   <circle cx="345" cy="263" r="10" fill="url(#schijnsel)"/>"""
 assert "<!-- NACHT-EXTRA -->" in svg

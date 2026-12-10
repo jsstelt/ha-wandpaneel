@@ -206,24 +206,22 @@
   <path d="M304 242H454" stroke="#6a717c" stroke-width="3" stroke-linecap="round"/>
   <path d="M373 164H512" stroke="#23272d" stroke-width="5" stroke-linecap="round"/>
   <path d="M306 238L373 164" stroke="#23272d" stroke-width="4" stroke-linecap="round"/>
-  <path d="M354.4 229L400.4 177H490L444 229Z" fill="url(#paneel)" stroke="#a9bbd8" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M332 229L378 177H490L444 229Z" fill="url(#paneel)" stroke="#a9bbd8" stroke-width="1.6" stroke-linejoin="round"/>
   <g stroke="#7f97c2" stroke-width="1" opacity=".9">
-    <path d="M376.8 229L422.8 177M399.2 229L445.2 177M421.6 229L467.6 177"/>
-    <path d="M377.4 203H467"/>
+    <path d="M354.4 229L400.4 177M376.8 229L422.8 177M399.2 229L445.2 177M421.6 229L467.6 177"/>
+    <path d="M355 203H467"/>
   </g>
   <g stroke="#7f97c2" stroke-width=".6" opacity=".45">
-    <path d="M365.9 216H455.5M388.9 190H478.5"/>
+    <path d="M343.5 216H455.5M366.5 190H478.5"/>
   </g>
-  <path d="M374.4 229L420.4 177H434.4L388.4 229Z" fill="#ffffff" opacity=".1"/>
-  <path d="M432.4 229L478.4 177H484.4L438.4 229Z" fill="#ffffff" opacity=".08"/>
-  <!-- dakraam (links op het dak) -->
-  <path d="M328 222L353.6 193H371.6L346 222Z" fill="#23272d"/>
-  <path d="M332.5 219L354.9 195.5H367.9L345.5 219Z" fill="url(#ruit)"/>
-  <path d="M336 216l9-11M342 216l8-10" stroke="#ffffff" stroke-opacity=".15" stroke-width="2"/>
+  <path d="M352 229L398 177H412L366 229Z" fill="#ffffff" opacity=".1"/>
+  <path d="M410 229L456 177H462L416 229Z" fill="#ffffff" opacity=".08"/>
 
   <!-- ── huis: opengewerkte kopgevel ── -->
   <path d="M452 238L512 168L570 238V332H452Z" fill="url(#binnen)"/>
   <path d="M452 238L512 168L570 238V332H452Z" fill="url(#schaduwbinnen)"/>
+  <!-- daglicht door het dakraam -->
+  <path d="M530 190L546 208L522 261H494Z" fill="#fffbe6" opacity=".35"/>
   <!-- verdieping: slaapkamer -->
   <path d="M456 264H566" stroke="#3d424d" stroke-width="6"/>
   <rect x="478" y="248" width="40" height="9" rx="2" fill="#f4f4f2"/>
@@ -250,6 +248,9 @@
   <circle cx="555.8" cy="279.5" r="1.4" fill="#3ddc4a"/>
   <!-- gevelrand en dakoverstek -->
   <path d="M446 242L512 164L576 242" fill="none" stroke="#2c3038" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- dakraam in het schuine dak (doorsnede) -->
+  <path d="M530.3 188.2L545.6 206.7" stroke="#23272d" stroke-width="14"/>
+  <path d="M530.8 188.8L545.1 206.1" stroke="#9fcdf0" stroke-width="7"/>
   <path d="M452 238V332M570 238V332" stroke="#3d424d" stroke-width="9"/>
   <path d="M448 332H574" stroke="#2b2f36" stroke-width="6"/>
 
@@ -264,7 +265,7 @@
   </g>
 
   <!-- vaste lijnen panelen → knooppunt en accu (gedimd) -->
-  <path d="M440 222V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M440 246V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
   <path d="M543 274V270H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- knooppunt -->

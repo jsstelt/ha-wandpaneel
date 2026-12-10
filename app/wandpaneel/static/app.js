@@ -36,7 +36,7 @@ function zet(id, status, aan) {
 
 // bewegende stroomlijnen over de tekening (zelfde paden als config/www/paneel/flow-*.svg)
 const STROMEN = {
-  'zon':      ['M200 102L428 197M440 222V265', '#ffd54f'],
+  'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
   'accu-uit': ['M543 274V270H456', '#35a7ff'],
   'accu-in':  ['M456 270H543V274', '#35a7ff'],
   'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
