@@ -59,14 +59,6 @@
       <stop offset="0" stop-color="#000" stop-opacity=".18"/>
       <stop offset=".25" stop-color="#000" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="pad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#d8cfbd"/>
-      <stop offset="1" stop-color="#bfb5a1" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="accugloed" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#35a7ff" stop-opacity=".45"/>
-      <stop offset="1" stop-color="#35a7ff" stop-opacity="0"/>
-    </radialGradient>
     <!-- bakstenen plint -->
     <pattern id="steen" width="14" height="7" patternUnits="userSpaceOnUse">
       <rect width="14" height="7" fill="#6b5248"/>
@@ -123,6 +115,12 @@
   <path d="M0 306Q170 264 380 292T800 276V345H0Z" fill="#5db55f"/>
   <path d="M0 324Q260 290 520 316T800 306V345H0Z" fill="#4aa54d"/>
 
+  <!-- tweede (verdere) mast, half achter de boom: hier komen de draden van links aan -->
+  <g stroke="#d4dae1" stroke-linecap="round" fill="none" opacity=".85">
+    <path d="M616 310V238" stroke-width="2.6"/>
+    <path d="M606 246h20M609 262h14" stroke-width="2"/>
+  </g>
+
   <!-- bomen en struiken -->
   <g>
     <rect x="92" y="300" width="5" height="34" fill="#5a4330"/>
@@ -145,9 +143,6 @@
   <g stroke="#5cb55a" stroke-width="1.4" stroke-linecap="round" opacity=".7">
     <path d="M40 338l-2-6M44 338l1-7M48 338l3-5M210 340l-2-6M214 340l1-6M248 337l2-6M640 340l-2-6M644 340l1-7M700 338l2-6M760 340l-1-6"/>
   </g>
-  <!-- tuinpad naar de voordeur -->
-  <path d="M334 332H356L376 378H312Z" fill="url(#pad)"/>
-  <g stroke="#bfb5a1" stroke-width="1" opacity=".7"><path d="M337 340H359M332 350H363M326 361H368"/></g>
   <!-- schaduw onder het huis -->
   <ellipse cx="446" cy="334" rx="140" ry="5" fill="#000" opacity=".2"/>
 
@@ -155,8 +150,8 @@
   <g stroke="#d4dae1" stroke-linecap="round" fill="none">
     <path d="M690 340V230" stroke-width="4"/>
     <path d="M672 244h36M678 262h24" stroke-width="3"/>
-    <path d="M708 244Q752 258 800 252M672 244Q642 252 618 246" stroke-width="1.3" opacity=".75"/>
-    <path d="M702 262Q750 276 800 270" stroke-width="1.3" opacity=".6"/>
+    <path d="M708 244Q752 258 800 252M672 244Q642 254 614 246" stroke-width="1.3" opacity=".75"/>
+    <path d="M702 262Q750 276 800 270M678 262Q648 270 618 262" stroke-width="1.3" opacity=".6"/>
   </g>
   <g fill="#e8edf2"><circle cx="674" cy="241" r="2.5"/><circle cx="706" cy="241" r="2.5"/><circle cx="680" cy="259" r="2"/><circle cx="700" cy="259" r="2"/></g>
   <rect x="678" y="318" width="24" height="22" rx="2" fill="#6a717b" stroke="#d4dae1" stroke-width="1.5"/>
@@ -197,12 +192,6 @@
   <!-- buitenlamp boven de deur -->
   <rect x="341" y="257" width="8" height="7" rx="1" fill="#3b414b"/>
   <rect x="342.5" y="262" width="5" height="2.5" rx="1" fill="#e8e2c8"/>
-  <!-- raam (hoog, modern) -->
-  <rect x="384" y="250" width="44" height="50" rx="1.5" fill="#262b33"/>
-  <rect x="387" y="253" width="38" height="44" fill="url(#ruit)"/>
-  <path d="M406 253V297" stroke="#262b33" stroke-width="2"/>
-  <path d="M390 292l14-30M410 292l13-28" stroke="#ffffff" stroke-opacity=".12" stroke-width="3"/>
-  <rect x="382" y="300" width="48" height="3" fill="#5b616b"/>
   <!-- brievenbus -->
   <path d="M374 318V334" stroke="#5b616b" stroke-width="2.5"/>
   <rect x="367" y="310" width="14" height="9" rx="2" fill="#2c3038"/>
@@ -217,20 +206,20 @@
   <path d="M304 242H454" stroke="#6a717c" stroke-width="3" stroke-linecap="round"/>
   <path d="M373 164H512" stroke="#23272d" stroke-width="5" stroke-linecap="round"/>
   <path d="M306 238L373 164" stroke="#23272d" stroke-width="4" stroke-linecap="round"/>
-  <path d="M332 229L378 177H467.6L421.6 229Z" fill="url(#paneel)" stroke="#a9bbd8" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M354.4 229L400.4 177H490L444 229Z" fill="url(#paneel)" stroke="#a9bbd8" stroke-width="1.6" stroke-linejoin="round"/>
   <g stroke="#7f97c2" stroke-width="1" opacity=".9">
-    <path d="M354.4 229L400.4 177M376.8 229L422.8 177M399.2 229L445.2 177"/>
-    <path d="M355 203H444.6"/>
+    <path d="M376.8 229L422.8 177M399.2 229L445.2 177M421.6 229L467.6 177"/>
+    <path d="M377.4 203H467"/>
   </g>
   <g stroke="#7f97c2" stroke-width=".6" opacity=".45">
-    <path d="M343.5 216H433.1M366.5 190H456.1"/>
+    <path d="M365.9 216H455.5M388.9 190H478.5"/>
   </g>
-  <!-- dakraam -->
-  <path d="M431 222L456.6 192H476.6L451 222Z" fill="#23272d"/>
-  <path d="M435.5 219L457.9 195H472.1L449.7 219Z" fill="url(#ruit)"/>
-  <path d="M440 216l10-12M447 216l9-11" stroke="#ffffff" stroke-opacity=".15" stroke-width="2"/>
-  <path d="M352 229L398 177H412L366 229Z" fill="#ffffff" opacity=".1"/>
-  <path d="M410 229L456 177H462L416 229Z" fill="#ffffff" opacity=".08"/>
+  <path d="M374.4 229L420.4 177H434.4L388.4 229Z" fill="#ffffff" opacity=".1"/>
+  <path d="M432.4 229L478.4 177H484.4L438.4 229Z" fill="#ffffff" opacity=".08"/>
+  <!-- dakraam (links op het dak) -->
+  <path d="M328 222L353.6 193H371.6L346 222Z" fill="#23272d"/>
+  <path d="M332.5 219L354.9 195.5H367.9L345.5 219Z" fill="url(#ruit)"/>
+  <path d="M336 216l9-11M342 216l8-10" stroke="#ffffff" stroke-opacity=".15" stroke-width="2"/>
 
   <!-- ── huis: opengewerkte kopgevel ── -->
   <path d="M452 238L512 168L570 238V332H452Z" fill="url(#binnen)"/>
@@ -242,25 +231,23 @@
   <rect x="474" y="241" width="5" height="17" rx="1" fill="#8b6f52"/>
   <rect x="480" y="244" width="8" height="5" rx="2" fill="#ffffff" stroke="#d9d4cc" stroke-width=".8"/>
   <!-- woonkamer -->
-  <circle cx="470" cy="290" r="22" fill="url(#lampgloed)"/>
-  <path d="M470 292V328M463 328h14" stroke="#6f665b" stroke-width="2.5"/>
-  <path d="M462 280h16l-3 11h-10z" fill="#fbf6ea" stroke="#c9bfae" stroke-width="1"/>
+  <circle cx="470" cy="302" r="20" fill="url(#lampgloed)"/>
+  <path d="M470 302V328M463 328h14" stroke="#6f665b" stroke-width="2.5"/>
+  <path d="M462 291h16l-3 11h-10z" fill="#fbf6ea" stroke="#c9bfae" stroke-width="1"/>
   <rect x="482" y="314" width="36" height="14" rx="4" fill="#7f8e9a"/>
   <rect x="485" y="305" width="30" height="11" rx="4" fill="#93a2ae"/>
   <rect x="480" y="309" width="6" height="16" rx="3" fill="#71808c"/>
   <rect x="514" y="309" width="6" height="16" rx="3" fill="#71808c"/>
   <path d="M476 329H522" stroke="#b9a68c" stroke-width="2"/>
-  <!-- accu: grote thuisaccu met blauwe gloed en accusymbool -->
-  <ellipse cx="543" cy="300" rx="28" ry="34" fill="url(#accugloed)"/>
-  <rect x="526" y="274" width="34" height="55" rx="4" fill="#eef1f4" stroke="#8d96a0" stroke-width="1.5"/>
-  <rect x="552" y="275" width="7" height="53" rx="2" fill="#d5dbe1"/>
-  <rect x="530" y="278" width="19" height="2.5" rx="1.2" fill="#35a7ff"/>
-  <rect x="531" y="289" width="16" height="30" rx="3" fill="none" stroke="#2f80d0" stroke-width="2"/>
-  <rect x="535.5" y="286" width="7" height="3" rx="1" fill="#2f80d0"/>
-  <rect x="534" y="309" width="10" height="7" rx="1" fill="#35a7ff"/>
-  <rect x="534" y="300.5" width="10" height="7" rx="1" fill="#35a7ff"/>
-  <rect x="534" y="292" width="10" height="7" rx="1" fill="#35a7ff" opacity=".35"/>
-  <circle cx="555.5" cy="279.5" r="1.4" fill="#3ddc4a"/>
+  <!-- accu: donkere thuisaccu met accusymbool en 3 groene streepjes -->
+  <rect x="526" y="274" width="34" height="55" rx="4" fill="#24282e" stroke="#4b525d" stroke-width="1.5"/>
+  <rect x="553" y="275.5" width="5.5" height="52" rx="2" fill="#1b1e23"/>
+  <rect x="531" y="290" width="17" height="31" rx="3" fill="none" stroke="#c3c8d0" stroke-width="1.8"/>
+  <rect x="536" y="286.5" width="7" height="3.5" rx="1" fill="#c3c8d0"/>
+  <rect x="534" y="311.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
+  <rect x="534" y="302.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
+  <rect x="534" y="293.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
+  <circle cx="555.8" cy="279.5" r="1.4" fill="#3ddc4a"/>
   <!-- gevelrand en dakoverstek -->
   <path d="M446 242L512 164L576 242" fill="none" stroke="#2c3038" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M452 238V332M570 238V332" stroke="#3d424d" stroke-width="9"/>

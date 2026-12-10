@@ -34,15 +34,21 @@ function zet(id, status, aan) {
   el.classList.toggle('aan', !!aan);
 }
 
+// bewegende stroomlijnen over de tekening (zelfde paden als config/www/paneel/flow-*.svg)
+const STROMEN = {
+  'zon':      ['M200 102L428 197M440 222V265', '#ffd54f'],
+  'accu-uit': ['M543 274V270H456', '#35a7ff'],
+  'accu-in':  ['M456 270H543V274', '#35a7ff'],
+  'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
+  'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
+};
+
 // ── opbouw per ingeschakelde tegelgroep ──
 const SCENE = () => `<div class="scene">
   <img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
   <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">
-  <img class="flow" data-f="zon" src="/static/scene/flow-zon.svg?v=${V}" alt="">
-  <img class="flow" data-f="accu-uit" src="/static/scene/flow-accu-uit.svg?v=${V}" alt="">
-  <img class="flow" data-f="accu-in" src="/static/scene/flow-accu-in.svg?v=${V}" alt="">
-  <img class="flow" data-f="net-in" src="/static/scene/flow-net-in.svg?v=${V}" alt="">
-  <img class="flow" data-f="net-uit" src="/static/scene/flow-net-uit.svg?v=${V}" alt="">
+  <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(STROMEN).map(([k, [d, c]]) =>
+    `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`).join('')}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
   <div class="w" data-v="huis" style="left:37.5%;top:94.7%">–</div>

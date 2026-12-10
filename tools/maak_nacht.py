@@ -41,8 +41,8 @@ KLEUREN = {
     "#e7e9ec": "#8d939b",
     # wolkschaduw, bomenrij in de verte
     "#c9dcef": "#222c48", "#3f8f4a": "#173a24",
-    # tuinpad, bakstenen plint/schoorsteen, dakpannen
-    "#d8cfbd": "#4a463e", "#bfb5a1": "#3b372f", "#6b5248": "#2e2420", "#8a736a": "#3a302b", "#353a43": "#20232a",
+    # bakstenen plint/schoorsteen, dakpannen
+    "#6b5248": "#2e2420", "#8a736a": "#3a302b", "#353a43": "#20232a",
     # voordeur, buitenlamp aan
     "#b98a55": "#5a4126", "#9c6f3f": "#47321d", "#e8e2c8": "#ffe08a",
     # bloemen
@@ -101,8 +101,8 @@ assert PANEELLIJN in svg, "gele paneellijn niet gevonden"
 svg = svg.replace(PANEELLIJN, "")
 
 # lamp binnen feller
-svg = svg.replace('<circle cx="470" cy="290" r="22" fill="url(#lampgloed)"/>',
-                  '<circle cx="470" cy="290" r="40" fill="url(#lampgloed)"/>')
+svg = svg.replace('<circle cx="470" cy="302" r="20" fill="url(#lampgloed)"/>',
+                  '<circle cx="470" cy="302" r="36" fill="url(#lampgloed)"/>')
 
 # lichtschijnsel naar buiten
 EXTRA = """  <!-- NACHT-EXTRA: licht van binnen -->
@@ -111,19 +111,11 @@ EXTRA = """  <!-- NACHT-EXTRA: licht van binnen -->
       <stop offset="0" stop-color="#ffc861" stop-opacity=".45"/>
       <stop offset="1" stop-color="#ffc861" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="lichtkegel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/>
-      <stop offset="1" stop-color="#ffd27a" stop-opacity=".05"/>
-    </linearGradient>
   </defs>
   <ellipse cx="511" cy="338" rx="120" ry="16" fill="url(#schijnsel)"/>
-  <ellipse cx="406" cy="275" rx="38" ry="38" fill="url(#schijnsel)" opacity=".5"/>
-  <ellipse cx="406" cy="338" rx="40" ry="7" fill="url(#schijnsel)"/>
-  <ellipse cx="454" cy="207" rx="22" ry="18" fill="url(#schijnsel)" opacity=".6"/>
-  <!-- buitenlamp boven de deur: licht valt recht naar beneden op deur en stoep -->
-  <circle cx="345" cy="263" r="10" fill="url(#schijnsel)"/>
-  <path d="M341 265H349L368 333H322Z" fill="url(#lichtkegel)"/>
-  <ellipse cx="345" cy="337" rx="30" ry="8" fill="url(#schijnsel)"/>"""
+  <ellipse cx="350" cy="207" rx="22" ry="18" fill="url(#schijnsel)" opacity=".6"/>
+  <!-- buitenlamp boven de deur -->
+  <circle cx="345" cy="263" r="10" fill="url(#schijnsel)"/>"""
 assert "<!-- NACHT-EXTRA -->" in svg
 svg = svg.replace("  <!-- NACHT-EXTRA -->", EXTRA)
 
