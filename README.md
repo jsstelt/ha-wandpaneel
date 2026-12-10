@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.3.2: huisscène rustiger binnen (bed, lamp, bank), grote duidelijke accu, dakraam, buitenlamp boven de deur, rond raam en warmtepomp weg.
 - v0.3.1: Apple Woning-stijl (vierkante tegels, licht/donker, achtergronden + eigen foto), instellingen in
   Apple-stijl via het tandwiel, gedetailleerdere huisscène. Voorbeeld zonder bronnen: `/?demo=1`, `/?demo=nacht`.
   Bij een nieuwe versie ook `?v=` in index.html en admin.html ophogen (cache).

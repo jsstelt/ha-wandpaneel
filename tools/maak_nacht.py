@@ -36,10 +36,9 @@ KLEUREN = {
     "#3a5a9a": "#1d2e52", "#22386a": "#16264a", "#a9bbd8": "#53668a", "#7f97c2": "#3f5378",
     # binnen: licht aan
     "#d9cbb6": "#f2c97f", "#eadfcf": "#ffe0a3",
-    "#9fcdf0": "#ffd678",                                  # rond raam
     "#3d5068": "#ffe7a6", "#1d2a3a": "#ffc95a", "#121a24": "#f0a63a",   # ruiten
-    # warmtepomp in het donker
-    "#e7e9ec": "#8d939b", "#f6f7f8": "#a1a6ad", "#cfd3d8": "#7b8189",
+    # deurklink in het donker
+    "#e7e9ec": "#8d939b",
     # wolkschaduw, bomenrij in de verte
     "#c9dcef": "#222c48", "#3f8f4a": "#173a24",
     # tuinpad, bakstenen plint/schoorsteen, dakpannen
@@ -112,13 +111,19 @@ EXTRA = """  <!-- NACHT-EXTRA: licht van binnen -->
       <stop offset="0" stop-color="#ffc861" stop-opacity=".45"/>
       <stop offset="1" stop-color="#ffc861" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="lichtkegel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity=".05"/>
+    </linearGradient>
   </defs>
   <ellipse cx="511" cy="338" rx="120" ry="16" fill="url(#schijnsel)"/>
-  <ellipse cx="405" cy="300" rx="34" ry="34" fill="url(#schijnsel)" opacity=".5"/>
-  <ellipse cx="405" cy="338" rx="40" ry="7" fill="url(#schijnsel)"/>
-  <ellipse cx="511" cy="214" rx="26" ry="26" fill="url(#schijnsel)" opacity=".7"/>
-  <circle cx="365" cy="281" r="16" fill="url(#schijnsel)"/>
-  <ellipse cx="350" cy="345" rx="30" ry="10" fill="url(#schijnsel)" opacity=".7"/>"""
+  <ellipse cx="406" cy="275" rx="38" ry="38" fill="url(#schijnsel)" opacity=".5"/>
+  <ellipse cx="406" cy="338" rx="40" ry="7" fill="url(#schijnsel)"/>
+  <ellipse cx="454" cy="207" rx="22" ry="18" fill="url(#schijnsel)" opacity=".6"/>
+  <!-- buitenlamp boven de deur: licht valt recht naar beneden op deur en stoep -->
+  <circle cx="345" cy="263" r="10" fill="url(#schijnsel)"/>
+  <path d="M341 265H349L368 333H322Z" fill="url(#lichtkegel)"/>
+  <ellipse cx="345" cy="337" rx="30" ry="8" fill="url(#schijnsel)"/>"""
 assert "<!-- NACHT-EXTRA -->" in svg
 svg = svg.replace("  <!-- NACHT-EXTRA -->", EXTRA)
 
