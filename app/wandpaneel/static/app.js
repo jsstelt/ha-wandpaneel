@@ -14,7 +14,15 @@ const ICO = {
   af: '<path d="M12 4v14M6 12l6 6 6-6"/>',
   op: '<path d="M12 20V6M6 12l6-6 6 6"/>',
   bliksem: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  auto: '<path d="M5 16l1.6-5.2A2 2 0 0 1 8.5 9.4h7a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3.5" y="15" width="17" height="4.5" rx="1.5"/><path d="M6 19.5v1.5M18 19.5v1.5"/><circle cx="7.5" cy="17.3" r=".6"/><circle cx="16.5" cy="17.3" r=".6"/><path d="M12 2.5l-1.5 3h3L12 8.5"/>',
+  airco: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 5l2.5-1.5M9.5 20.5L12 19l2.5 1.5M3.7 10.2l2.6-.7-.7-2.6M20.3 13.8l-2.6.7.7 2.6M3.7 13.8l2.6.7-.7 2.6M20.3 10.2l-2.6-.7.7-2.6"/>',
+  stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
+  warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
 };
+const SOORT = {auto: ['auto', '#34c759', 'Laden'], airco: ['airco', '#5ac8fa', 'Aan'],
+               stekker: ['stekker', '#ff9f0a', 'Aan'], warmtepomp: ['warmtepomp', '#ff6b35', 'Aan']};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let METERS = [];
 const icoon = (k, kleur) => `<div class="ic" style="--kleur:${kleur || '#ffcc00'}"><svg viewBox="0 0 24 24">${ICO[k]}</svg></div>`;
 
 function watt(v) {
@@ -74,6 +82,8 @@ const GROEPEN = {
       ${tegel('soc', 'accu', '#34c759', 'Accu')}
       ${tegel('laden', 'bliksem', '#34c759', 'Accustroom')}
       ${tegel('uit', 'huis', '#0a84ff', 'Accu naar huis')}</div>`,
+  apparaten: () => !METERS.length ? '' : `<h2>Apparaten</h2><div class="tegels">
+      ${METERS.map(m => { const [ic, kl] = SOORT[m.soort] || SOORT.stekker; return tegel('m-' + m.id, ic, kl, esc(m.naam)); }).join('')}</div>`,
 };
 
 let V = '0';   // versie: nieuwe tekeningen na een update niet uit de cache
@@ -87,7 +97,8 @@ function opbouwen(tegels) {
 function bijwerken(s) {
   const w = s.waarden;
   V = s.versie || V;
-  const sleutel = s.tegels.join(',') + V;
+  METERS = s.meters || [];
+  const sleutel = s.tegels.join(',') + V + METERS.map(m => m.id + m.naam + m.soort).join(',');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
 
   // achtergrond en kop
@@ -146,13 +157,19 @@ function bijwerken(s) {
   zet('laden', w.accu == null ? '–' : w.accu > 5 ? 'Ontladen · ' + watt(w.accu) : w.accu < -5 ? 'Laden · ' + watt(-w.accu) : 'In rust',
       Math.abs(w.accu || 0) > 5);
   zet('uit', watt(w.accu_uit), (w.accu_uit || 0) > 5);
+  // losse meters: aan boven 5 W
+  for (const m of METERS) {
+    const aanw = m.ok && (m.w || 0) > 5, woord = (SOORT[m.soort] || SOORT.stekker)[2];
+    zet('m-' + m.id, !m.ok ? 'Niet bereikbaar' : aanw ? `${woord} · ${watt(m.w)}` : `Uit · ${getal(m.kwh, 0)} kWh`, aanw);
+  }
 }
 
 // ?demo=1 (of ?demo=nacht): voorbeeldwaarden, handig om de opmaak te bekijken zonder bronnen
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur"}, tegels: ["scene", "energie", "accu", "klok"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur"}, tegels: ["scene", "energie", "accu", "apparaten", "klok"],
+    meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520}],
     bronnen: {homewizard: {ok: true}, anker: {ok: true}}, waarden: DEMO === "nacht"
       ? {net: 180, zon: 0, accu: 390, accu_uit: 390, accu_soc: 64, huis: 570, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}
       : {net: -120, zon, accu: -150, accu_uit: zon - 150, accu_soc: 72, huis: zon - 270, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}};

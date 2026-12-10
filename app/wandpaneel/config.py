@@ -20,6 +20,8 @@ STANDAARD = {
         "anker": {"aan": False, "email": "", "password": "", "land": "NL", "interval": 60},
         "homeassistant": {"aan": False, "url": "", "token": ""},
         "homebridge": {"aan": False, "url": "", "gebruiker": "", "password": ""},
+        # losse HomeWizard kWh-meters/stekkers: [{"id", "naam", "host", "soort": auto|airco|stekker|warmtepomp}]
+        "meters": {"aan": False, "lijst": []},
     },
     # welke bron levert welke waarde
     "koppeling": {
@@ -35,6 +37,7 @@ STANDAARD = {
         {"id": "scene", "aan": True},
         {"id": "energie", "aan": True},
         {"id": "accu", "aan": True},
+        {"id": "apparaten", "aan": True},
         {"id": "klok", "aan": True},
     ],
     "admin": {"hash": "", "salt": "", "geheim": ""},
@@ -56,6 +59,11 @@ def laden():
     cfg = copy.deepcopy(STANDAARD)
     if FILE.exists():
         _merge(cfg, json.loads(FILE.read_text(encoding="utf-8")))
+    # nieuwe tegels uit een nieuwere versie achteraan toevoegen
+    bekend = {t["id"] for t in cfg["tegels"]}
+    for t in STANDAARD["tegels"]:
+        if t["id"] not in bekend:
+            cfg["tegels"].append(dict(t))
     if not cfg["admin"]["geheim"]:
         cfg["admin"]["geheim"] = secrets.token_hex(32)
         opslaan(cfg)

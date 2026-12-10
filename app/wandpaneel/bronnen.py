@@ -96,7 +96,35 @@ class Anker(Bron):
         }
 
 
-SOORTEN = {"homewizard": HomeWizard, "anker": Anker}
+class Meters(Bron):
+    """Losse HomeWizard kWh-meters/stekkers (lokale API v1), bv. laadpaal of airco.
+    Config: {"lijst": [{"id", "naam", "host", "soort"}]}. Eén mislukte meter stopt de rest niet."""
+    naam = "meters"
+    interval = 3
+
+    def __init__(self, cfg):
+        super().__init__()
+        self.lijst = [m for m in cfg.get("lijst", []) if m.get("host", "").strip()]
+
+    async def _een(self, sessie, m):
+        try:
+            async with sessie.get(f"http://{m['host'].strip()}/api/v1/data",
+                                  timeout=aiohttp.ClientTimeout(total=4)) as r:
+                r.raise_for_status()
+                d = await r.json()
+            return {"ok": True, "w": d.get("active_power_w"), "kwh": d.get("total_power_import_kwh")}
+        except Exception as e:                           # noqa: BLE001
+            return {"ok": False, "fout": str(e)[:120] or type(e).__name__}
+
+    async def ophalen(self, sessie):
+        uit = await asyncio.gather(*(self._een(sessie, m) for m in self.lijst))
+        w = {m["id"]: u for m, u in zip(self.lijst, uit)}
+        if self.lijst and not any(u["ok"] for u in uit):
+            raise RuntimeError("geen enkele meter bereikbaar")
+        return w
+
+
+SOORTEN = {"homewizard": HomeWizard, "anker": Anker, "meters": Meters}
 
 
 class Verzamelaar:
@@ -138,6 +166,18 @@ class Verzamelaar:
                     bron.api = None                      # volgende keer opnieuw inloggen
                 wacht = min(300, wacht * 2)
             await asyncio.sleep(wacht)
+
+    def meters(self, cfg):
+        """Lijst voor de tegels 'Apparaten': naam, soort, vermogen (W) en meterstand (kWh)."""
+        bron = self.bronnen.get("meters")
+        uit = []
+        for m in cfg["bronnen"].get("meters", {}).get("lijst", []):
+            if not m.get("host", "").strip():
+                continue
+            v = bron.waarden.get(m["id"], {}) if bron else {}
+            uit.append({"id": m["id"], "naam": m.get("naam") or m["host"], "soort": m.get("soort", "stekker"),
+                        "ok": bool(v.get("ok")), "w": v.get("w"), "kwh": v.get("kwh")})
+        return uit
 
     def waarden(self, cfg):
         """Waarden voor het dashboard volgens de koppeling in de config."""

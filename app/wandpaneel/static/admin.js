@@ -1,6 +1,6 @@
 // Wandpaneel – instellingenpagina.
 const $ = s => document.querySelector(s);
-const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', klok: 'Tijd in de kop'};
+const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Tijd in de kop'};
 const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix'};
 const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
@@ -94,6 +94,9 @@ async function laden() {
   $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
+  meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
+  meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
+  metersTekenen();
 
   $('#koppeling').innerHTML = Object.entries(WAARDEN).map(([k, naam]) =>
     `<div class="rij"><label for="k-${k}">${naam}</label><select id="k-${k}">` +
@@ -127,6 +130,7 @@ $('#opslaan').onclick = async () => {
     uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
+      meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},
       anker: {aan: $('#an-aan').checked, email: $('#an-email').value.trim(),
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
@@ -149,3 +153,26 @@ $('#ww-knop').onclick = async () => {
   } catch (e) { melding('#ww-melding', e.message, false); }
 };
 start();
+
+// ── losse meters ──
+const METERSOORT = {auto: 'Laadpaal / auto', airco: 'Airco', warmtepomp: 'Warmtepomp', stekker: 'Stekker / overig'};
+let meters = [], meterStatus = {};
+function metersTekenen() {
+  $('#meters').innerHTML = meters.map((m, i) => {
+    const st = meterStatus[m.id];
+    const regel = !m.host ? '' : !st ? 'Nog niet opgehaald – druk op Bewaar' :
+      st.ok ? `<span class="stip ok"></span>${st.w ?? '–'} W · ${st.kwh ?? '–'} kWh` : `<span class="stip bad"></span>${esc(st.fout || 'niet bereikbaar')}`;
+    return `<div class="meter">
+      <input type="text" data-i="${i}" data-k="naam" value="${esc(m.naam || '')}" placeholder="Naam" aria-label="Naam">
+      <input type="text" data-i="${i}" data-k="host" value="${esc(m.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
+      <select data-i="${i}" data-k="soort" aria-label="Soort">${Object.entries(METERSOORT).map(([k, n]) =>
+        `<option value="${k}" ${m.soort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
+      ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
+  }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="meter-erbij">+ Meter toevoegen</button></div>`;
+  $('#meters').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meters[el.dataset.i][el.dataset.k] = el.value; });
+  $('#meters').querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { meters.splice(+b.dataset.weg, 1); metersTekenen(); });
+  $('#meter-erbij').onclick = () => {
+    meters.push({id: Math.random().toString(36).slice(2, 8), naam: '', host: '', soort: 'stekker'}); metersTekenen();
+  };
+}

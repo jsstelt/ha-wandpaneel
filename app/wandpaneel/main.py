@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.3.4"
+VERSIE = "0.4.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -62,6 +62,7 @@ def state():
         "uiterlijk": cfg["uiterlijk"],
         "dag": zon.is_dag(lat, lon),
         "waarden": verzamelaar.waarden(cfg),
+        "meters": verzamelaar.meters(cfg),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
         "versie": VERSIE,
