@@ -250,6 +250,7 @@ const autoKeuze = () => ({type: (cfg.uiterlijk.auto && cfg.uiterlijk.auto.type) 
 function autoTekenen() {
   const a = autoKeuze();
   $('#autotype').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === a.type));
+  $('#autokleurrij').hidden = ['enyaq', 'tiguan', 'transporter'].includes(a.type);   // foto's hebben een vaste kleur
   const eigen = !AUTOKLEUREN.some(([k]) => k === a.kleur);
   $('#autokleuren').innerHTML = AUTOKLEUREN.map(([k, n]) =>
     `<button type="button" class="kleurstip${k === a.kleur ? ' actief' : ''}" data-k="${k}" title="${n}" aria-label="${n}" style="background:${k}"></button>`).join('')

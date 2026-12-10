@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.11.0: eigen auto-afbeeldingen (Enyaq, Tiguan, Transporter; uitgeknipt, vaste kleur) naast de getekende; plank in de berging weg, bezem aan de wand; nette bronnamen.
 - v0.10.3: berging kleiner; thuisaccu als platte thuisbatterij met lichtbalk op een extra accu.
 - v0.10.2: SUV opnieuw getekend naar het voorbeeld (zwarte ruitenband en wielkasten, turbinevelgen, ledstrip).
 - v0.10.1: meerdere SolarEdge-omvormers (IP-adressen met komma), waarden opgeteld; per omvormer vermogen/opbrengst/temperatuur/status in de status.

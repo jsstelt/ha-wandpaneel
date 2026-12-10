@@ -1,6 +1,6 @@
 // Wandpaneel – dashboard in Apple Woning-stijl. Haalt elke 3 s /api/state op.
 const $ = s => document.querySelector(s);
-const BRONNAAM = {homewizard: 'HomeWizard', anker: 'Anker', homebridge: 'Homebridge', homeassistant: 'Home Assistant'};
+const BRONNAAM = {homewizard: 'HomeWizard', anker: 'Anker', solaredge: 'SolarEdge', meters: 'kWh-meters', weer: 'Weer', sonos: 'Sonos', homebridge: 'Homebridge', homeassistant: 'Home Assistant'};
 const DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 
@@ -144,8 +144,15 @@ const AUTOS = {
   <path d="M124.5 337A13.5 13.5 0 0 1 151.5 337ZM203.5 337A13.5 13.5 0 0 1 230.5 337Z" fill="#1d2024"/>
   ${wiel(138, 332.5, 10.5)}${wiel(217, 332.5, 10.5)}`,
 };
+// foto's (eigen afbeeldingen van de gebruiker, uitgeknipt): [lengte in px op dezelfde schaal, breedte/hoogte van de png]
+const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194]};
+function autoFoto(s) {
+  const [b, v] = AUTOFOTO[s], h = b / v;
+  return `<ellipse cx="${(245 - b / 2).toFixed(1)}" cy="343.5" rx="${(b * .53).toFixed(1)}" ry="3" fill="#000" opacity=".32"/>
+  <image href="/static/autos/${s}.png?v=${V}" x="${245 - b}" y="${(344 - h).toFixed(1)}" width="${b}" height="${h.toFixed(1)}"/>`;
+}
 function autolaag(auto) {
-  const soort = AUTOS[auto && auto.type] ? auto.type : 'suv', k = (auto && auto.kleur) || '#6e7378';
+  const soort = (AUTOS[auto && auto.type] || AUTOFOTO[auto && auto.type]) ? auto.type : 'suv', k = (auto && auto.kleur) || '#6e7378';
   return `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true">
   <defs>
     <linearGradient id="a-lak" x1="0" y1="0" x2="0" y2="1">
@@ -168,9 +175,9 @@ function autolaag(auto) {
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
   <rect x="250.5" y="301" width="7" height="8" rx="1.5" fill="#1d2a3a"/>
   <circle cx="254" cy="313" r="1.6" fill="#3ddc4a"/>
-  ${AUTOS[soort]()}
+  ${AUTOFOTO[soort] ? autoFoto(soort) : AUTOS[soort]()}
   <!-- laadkabel naar de laadklep -->
-  <rect x="238" y="319" width="4" height="4.5" rx="1" fill="#1d2024"/>
+  ${AUTOFOTO[soort] ? '' : '<rect x="238" y="319" width="4" height="4.5" rx="1" fill="#1d2024"/>'}
   <path d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
 }

@@ -296,12 +296,14 @@
   </defs>
   <rect x="574" y="270" width="64" height="62" fill="url(#berging)"/>
   <rect x="574" y="270" width="64" height="62" fill="url(#schaduwbinnen)"/>
-  <!-- tegelvloer en plank met een doos -->
+  <!-- tegelvloer -->
   <path d="M574 329H638" stroke="#a9aeb5" stroke-width="2"/>
-  <path d="M618 290H632" stroke="#8b6f52" stroke-width="3" stroke-linecap="round"/>
-  <path d="M621 290V295M629 290V295" stroke="#8b6f52" stroke-width="1.5"/>
-  <rect x="620" y="281" width="10" height="8" rx="1" fill="#b48f63"/>
-  <path d="M620 284.5h10" stroke="#8b6f52" stroke-width=".8"/>
+  <!-- bezem aan een haakje aan de wand -->
+  <circle cx="629" cy="283" r="1.2" fill="#4b525d"/>
+  <path d="M629 283.5L627.6 314" stroke="#b0895e" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="623.4" y="313.5" width="8.6" height="3" rx="1" fill="#c4473a"/>
+  <path d="M623.8 316.5H631.6L633 323.5H622.2Z" fill="#d9b35a"/>
+  <path d="M625 317V323M627.4 317V323.4M629.8 317V323.4M632 317.4L632.6 323" stroke="#a9853a" stroke-width=".6"/>
   <!-- thuisaccu: thuisbatterij (boven) op een extra accu (onder), platte blokken met lichtbalk -->
   <ellipse cx="597" cy="328.5" rx="20" ry="2.5" fill="#000" opacity=".25"/>
   <rect x="581" y="326" width="4" height="2.5" rx=".8" fill="#14161a"/><rect x="609" y="326" width="4" height="2.5" rx=".8" fill="#14161a"/>
