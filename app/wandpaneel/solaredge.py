@@ -10,6 +10,7 @@ standaard poort 1502, apparaat-id 1). Gelezen registers (SolarEdge "SunSpec Impl
   40107 I_Status (2 = slaapt, 4 = levert, ...)
 """
 import asyncio
+import re
 import struct
 
 from .bronnen import Bron
@@ -59,20 +60,33 @@ def ontleden(regs):
 
 
 class SolarEdge(Bron):
+    """Eén of meer omvormers (IP-adressen gescheiden door komma's); de waarden worden opgeteld."""
     naam = "solaredge"
     interval = 3
 
     def __init__(self, cfg):
         super().__init__()
-        self.host = cfg.get("host", "").strip()
+        self.hosts = [h for h in re.split(r"[\s,;]+", cfg.get("host", "")) if h]
         self.poort = int(cfg.get("poort") or 1502)
         self.eenheid = int(cfg.get("eenheid") or 1)
 
-    async def ophalen(self, sessie):
-        if not self.host:
-            raise RuntimeError("geen IP-adres ingevuld")
+    async def _een(self, host):
         try:
-            regs = await lees_registers(self.host, self.poort, self.eenheid, START, AANTAL)
+            regs = await lees_registers(host, self.poort, self.eenheid, START, AANTAL)
         except (ConnectionRefusedError, OSError, asyncio.TimeoutError) as e:
-            raise RuntimeError(f"geen Modbus-verbinding op {self.host}:{self.poort} – staat Modbus TCP aan? ({type(e).__name__})")
+            raise RuntimeError(f"geen Modbus-verbinding op {host}:{self.poort} – staat Modbus TCP aan? ({type(e).__name__})")
         return ontleden(regs)
+
+    async def ophalen(self, sessie):
+        if not self.hosts:
+            raise RuntimeError("geen IP-adres ingevuld")
+        res = await asyncio.gather(*(self._een(h) for h in self.hosts), return_exceptions=True)
+        goed = [(h, r) for h, r in zip(self.hosts, res) if not isinstance(r, Exception)]
+        fout = [str(r) for r in res if isinstance(r, Exception)]
+        if not goed:
+            raise RuntimeError("; ".join(fout))
+        som = lambda k: round(sum(r[k] for _, r in goed), 3)
+        return {"zon": som("zon"), "zon_dc": som("zon_dc"), "zon_kwh": som("zon_kwh"),
+                "omvormers": [{"host": h, "w": r["zon"], "kwh": r["zon_kwh"], "temp": r["zon_temp"],
+                               "status": r["zon_status"]} for h, r in goed],
+                **({"fouten": fout} if fout else {})}
