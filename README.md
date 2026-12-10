@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.14.1: easter eggs – overdag af en toe een huppelend konijntje, 's avonds een uil die op de schoorsteen landt en weer wegvliegt (elke 15–45 min), tik op de auto = koplampen en knipperlichten (test: ?ei=konijn of ?ei=uil).
 - v0.13.0: tabletmodus (Instellingen → Uiterlijk): zonder titel/datum, kopje Nu en de tegels onderin; tandwiel naast de paginaknoppen.
 - v0.12.2: paginaknoppen bovenaan (Overzicht, HomeWizard, Zon en accu, Sonos, Hue) i.p.v. bronnen en samenvatting; HomeWizard-pagina (P1 met fasen/tarieven/gas, kWh-meters, stekkers aan/uit), Zon en accu (Anker + omvormers), Sonos per speler, Hue (koppelen in de instellingen, lampen per kamer, helderheid); HomeWizard-apparaten zoeken; getekende auto's weg.
 - v0.11.0: eigen auto-afbeeldingen (Enyaq, Tiguan, Transporter; uitgeknipt, vaste kleur) naast de getekende; plank in de berging weg, bezem aan de wand; nette bronnamen.

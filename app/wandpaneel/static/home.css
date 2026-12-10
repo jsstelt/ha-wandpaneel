@@ -209,3 +209,34 @@ body.tablet .kop{position:absolute;top:max(16px,env(safe-area-inset-top));right:
 body.tablet .kop > div{display:none}
 body.tablet .tabs{padding-right:52px;margin-bottom:12px}
 body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),body.tablet #inhoud > .tegels{display:none}
+
+/* ── easter eggs ── */
+.scene .eieren{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.eieren .autoklik{pointer-events:all;cursor:pointer}
+.eieren .autolicht circle{opacity:0}
+.eieren.lichten .kop{animation:koplamp 4.2s ease-out}
+.eieren.lichten .pink{animation:pinker .9s steps(1) 2}
+.eieren.lichten .rem{animation:koplamp 4.2s ease-out}
+@keyframes koplamp{0%{opacity:0}6%,80%{opacity:1}100%{opacity:0}}
+@keyframes pinker{0%{opacity:1}50%{opacity:0}}
+/* konijntje: huppelt van links naar rechts door het gras */
+.eieren .konijn{transform:translate(-40px,355px);visibility:hidden}
+.eieren .konijn.loop{visibility:visible;animation:kn-loop 14s linear forwards}
+.eieren .konijn.loop .kn-hop{animation:kn-hop .52s ease-in-out infinite}
+@keyframes kn-loop{0%{transform:translate(-40px,355px)}42%{transform:translate(340px,355px)}54%{transform:translate(352px,355px)}100%{transform:translate(840px,355px)}}
+@keyframes kn-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px)}}
+/* uil: komt van rechts aanvliegen, zit even op de schoorsteen en vliegt naar links weg */
+.eieren .uil{transform:translate(860px,70px) scale(.6);visibility:hidden}
+.eieren .uil.loop{visibility:visible;animation:uil-vlucht 14s ease-in-out forwards}
+@keyframes uil-vlucht{0%{transform:translate(860px,70px) scale(.6)}30%{transform:translate(500.5px,124px) scale(1)}
+  68%{transform:translate(500.5px,124px) scale(1)}100%{transform:translate(-60px,40px) scale(.6)}}
+.eieren .vleugel{transition:transform .3s}
+.eieren .vl{transform-origin:-5px -3px;transform:scale(.38)}
+.eieren .vr{transform-origin:5px -3px;transform:scale(.38)}
+.eieren .uil.vliegt .vl{animation:flap-l .24s ease-in-out infinite alternate}
+.eieren .uil.vliegt .vr{animation:flap-r .24s ease-in-out infinite alternate}
+@keyframes flap-l{from{transform:rotate(-28deg)}to{transform:rotate(26deg)}}
+@keyframes flap-r{from{transform:rotate(28deg)}to{transform:rotate(-26deg)}}
+.eieren .uil .ogen{transform-box:fill-box;transform-origin:center;animation:knipper 3.4s infinite}
+@keyframes knipper{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.scene.nacht .eieren .uil .ogen circle:nth-child(3),.scene.nacht .eieren .uil .ogen circle:nth-child(4){filter:drop-shadow(0 0 1.5px #ffd84a)}

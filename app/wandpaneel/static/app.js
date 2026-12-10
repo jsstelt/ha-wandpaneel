@@ -94,13 +94,84 @@ function autolaag(auto) {
 }
 const heeftLader = () => METERS.some(m => m.soort === 'auto');
 
+// ── easter eggs: konijntje (dag), uil op de schoorsteen (avond), autolichten bij een tik op de auto ──
+// koplamp en achterlicht als fractie van de afbeelding (x, y)
+const AUTOLICHT = {enyaq: [[.93, .43], [.05, .365]], tiguan: [[.925, .49], [.045, .405]], transporter: [[.875, .495], [.032, .495]]};
+function autoLichten(soort) {
+  const [b, v] = AUTOFOTO[soort], h = b / v, x0 = 245 - b, y0 = 344 - h, [kop, ach] = AUTOLICHT[soort];
+  const p = ([fx, fy]) => [(x0 + fx * b).toFixed(1), (y0 + fy * h).toFixed(1)];
+  const [kx, ky] = p(kop), [ax, ay] = p(ach);
+  return `<g class="autolicht">
+    <circle class="kop" cx="${kx}" cy="${ky}" r="11" fill="url(#gl-wit)"/>
+    <circle class="pink" cx="${kx}" cy="${ky}" r="8" fill="url(#gl-oranje)"/><circle class="pink" cx="${ax}" cy="${ay}" r="8" fill="url(#gl-oranje)"/>
+    <circle class="rem" cx="${ax}" cy="${ay}" r="7" fill="url(#gl-rood)"/></g>
+  <rect class="autoklik" x="${x0}" y="${y0.toFixed(1)}" width="${b}" height="${h.toFixed(1)}" fill="transparent"/>`;
+}
+const EIEREN = () => `<svg class="eieren" viewBox="0 0 800 450" aria-hidden="true">
+  <defs>
+    <radialGradient id="gl-wit"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#fff4c8" stop-opacity=".7"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gl-oranje"><stop offset="0" stop-color="#fff2c0"/><stop offset=".3" stop-color="#ffa21a" stop-opacity=".9"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gl-rood"><stop offset="0" stop-color="#ffd0c8"/><stop offset=".3" stop-color="#ff2a1a" stop-opacity=".85"/><stop offset="1" stop-color="#ff1a00" stop-opacity="0"/></radialGradient>
+  </defs>
+  ${heeftLader() ? autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') : ''}
+  <g class="konijn"><g class="kn-hop"><g transform="scale(1.3)">
+    <ellipse cx="-4" cy="-1.6" rx="5.5" ry="2.2" fill="#8f7357"/>
+    <ellipse cx="0" cy="-7.5" rx="9.5" ry="6.8" fill="#a98c6f"/>
+    <circle cx="-9.5" cy="-9" r="3.2" fill="#f4efe8"/>
+    <ellipse cx="6.5" cy="-21" rx="1.8" ry="6.5" fill="#a98c6f" transform="rotate(-18 6.5 -21)"/>
+    <ellipse cx="9.5" cy="-21" rx="1.8" ry="6.5" fill="#b69a7d" transform="rotate(8 9.5 -21)"/>
+    <ellipse cx="9.6" cy="-21" rx=".7" ry="4.5" fill="#e8b4b8" transform="rotate(8 9.6 -21)"/>
+    <ellipse cx="8.5" cy="-12.5" rx="5.4" ry="4.8" fill="#a98c6f"/>
+    <circle cx="10.6" cy="-13.6" r="1.1" fill="#1d1d1f"/><circle cx="10.9" cy="-13.9" r=".35" fill="#fff"/>
+    <circle cx="13.6" cy="-11.8" r=".9" fill="#e58c9a"/>
+    <ellipse cx="5.5" cy="-1.2" rx="2.6" ry="1.4" fill="#8f7357"/></g></g></g>
+  <g class="uil"><g transform="scale(1.5)">
+    <path class="vleugel vl" d="M-5 -5Q-20 -16 -27 -2Q-17 -4 -6 5Z" fill="#5e4430"/>
+    <path class="vleugel vr" d="M5 -5Q20 -16 27 -2Q17 -4 6 5Z" fill="#5e4430"/>
+    <path d="M-7 -9L-6.5 -16L-2.5 -10.5ZM7 -9L6.5 -16L2.5 -10.5Z" fill="#5e4430"/>
+    <ellipse cx="0" cy="0" rx="8.5" ry="10.5" fill="#86664a"/>
+    <ellipse cx="0" cy="3.5" rx="5.5" ry="6.2" fill="#d2b48c"/>
+    <path d="M-3 2.5h1.4M1.6 2.5H3M-1.5 5.5h1.2M.6 5.5h1.2M-3 8.5h1.4M1.6 8.5H3" stroke="#9c7b58" stroke-width=".8" stroke-linecap="round"/>
+    <g class="ogen"><circle cx="-3.3" cy="-5" r="3.3" fill="#f6efe2"/><circle cx="3.3" cy="-5" r="3.3" fill="#f6efe2"/>
+      <circle cx="-3.3" cy="-5" r="2.2" fill="#ffc928"/><circle cx="3.3" cy="-5" r="2.2" fill="#ffc928"/>
+      <circle cx="-3.3" cy="-5" r="1.1" fill="#111"/><circle cx="3.3" cy="-5" r="1.1" fill="#111"/></g>
+    <path d="M-1.1 -2.3H1.1L0 .4Z" fill="#e0a23a"/>
+    <path d="M-2.5 10v1.8M-1.2 10v2M1.2 10v2M2.5 10v1.8" stroke="#e0a23a" stroke-width=".9" stroke-linecap="round"/></g></g>
+</svg>`;
+let eiTimer = 0;
+function eiSpelen(soort) {
+  const sc = document.querySelector('.scene'), el = sc && sc.querySelector('.eieren .' + soort);
+  if (!el || el.classList.contains('loop')) return;
+  el.classList.add('loop');
+  if (soort === 'uil') {                     // aanvliegen – even op de schoorsteen – wegvliegen
+    el.classList.add('vliegt');
+    setTimeout(() => el.classList.remove('vliegt'), 4300);
+    setTimeout(() => el.classList.add('vliegt'), 9600);
+  }
+  setTimeout(() => el.classList.remove('loop', 'vliegt'), 14500);
+}
+function eiPlannen() {
+  clearTimeout(eiTimer);
+  const test = new URLSearchParams(location.search).get('ei');
+  eiTimer = setTimeout(() => {
+    const sc = document.querySelector('.scene');
+    if (sc && !document.hidden) eiSpelen(test || (sc.classList.contains('nacht') ? 'uil' : 'konijn'));
+    eiPlannen();
+  }, test ? 16000 : (15 + Math.random() * 30) * 60000);   // heel af en toe: elke 15–45 minuten
+}
+document.addEventListener('click', e => {
+  const k = e.target.closest && e.target.closest('.autoklik'); if (!k) return;
+  const svg = k.closest('svg'); svg.classList.remove('lichten'); void svg.getBBox();
+  svg.classList.add('lichten'); clearTimeout(svg._t); svg._t = setTimeout(() => svg.classList.remove('lichten'), 4200);
+});
+
 // ── opbouw per ingeschakelde tegelgroep ──
 let SCENEKEUZE = 'klassiek';
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
     ? `<img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
-  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}`
+  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${EIEREN()}`
     : `<div class="tek"></div>`;
   return `<div class="scene sc-${SCENEKEUZE}">${tek}
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).map(([k, [d, c]]) =>
@@ -546,3 +617,5 @@ async function verversen() {
 }
 verversen();
 setInterval(verversen, 3000);
+eiPlannen();
+if (new URLSearchParams(location.search).get('ei')) setTimeout(() => eiSpelen(new URLSearchParams(location.search).get('ei')), 1500);
