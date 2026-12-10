@@ -359,3 +359,9 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .lamprij.gekozen{outline:2px solid #bf5af2;outline-offset:-2px}
 .lamprij .hpijl{width:30px;height:28px;font-size:15px}
 .lamprij .hknop{border:0;border-radius:8px;padding:5px 8px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:12px;cursor:pointer}
+
+/* ── lampjes op de thuisaccu ── */
+.eieren .ei-accu .led{opacity:0;transition:opacity .6s}
+.eieren .ei-accu .led.aan{opacity:1}
+.eieren .ei-accu .led.laden{animation:ledlaad 1.6s ease-in-out infinite}
+@keyframes ledlaad{0%,100%{opacity:.1}50%{opacity:1}}

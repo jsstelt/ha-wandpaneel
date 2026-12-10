@@ -124,6 +124,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <linearGradient id="ei-bo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
     <linearGradient id="ei-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
   </defs>
+  <g class="ei-accu">${[585.5, 591.3, 597.1, 602.9].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.4" width="5" height="1.8" rx=".9" fill="#3ddc4a"/>`).join('')}</g>
   <g class="ei-licht">
     <path class="donker woon" d="M456 267H566V329H456Z" fill="#070b16"/>
     <path class="donker slaap" d="M456 261V241L512 175L566 241V261Z" fill="#070b16"/>
@@ -807,6 +808,17 @@ function lichtTekenen(s) {
     e.style.setProperty('--lk-' + plek, kleur); e.style.setProperty('--lb-' + plek, helder.toFixed(2));
   }
 }
+
+// ── lampjes op de thuisaccu: 1 per 25 %, bij laden knippert het volgende lampje ──
+function accuLampjes(w) {
+  const e = document.querySelector('.eieren'); if (!e) return;
+  const soc = w.accu_soc, laadt = (w.accu || 0) < -5;
+  const n = soc == null ? 0 : soc >= 99 ? 4 : Math.max(soc > 0 ? 1 : 0, Math.ceil(soc / 25));
+  e.querySelectorAll('.ei-accu .led').forEach((r, i) => {
+    r.classList.toggle('aan', i < n);
+    r.classList.toggle('laden', laadt && i === Math.min(3, n) && n < 4);
+  });
+}
 function bijwerken(s) {
   const w = s.waarden;
   V = s.versie || V;
@@ -880,6 +892,7 @@ function bijwerken(s) {
   paginaTekenen(s);
   neerslagTekenen(s);
   lichtTekenen(s);
+  accuLampjes(s.waarden || {});
 }
 
 // ?demo=1 (of ?demo=nacht): voorbeeldwaarden, handig om de opmaak te bekijken zonder bronnen

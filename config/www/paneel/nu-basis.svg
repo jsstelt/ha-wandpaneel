@@ -331,12 +331,13 @@
   <rect x="579" y="309.5" width="36" height="17" rx="3" fill="url(#ankerromp)"/>
   <path d="M582 318H612" stroke="#000" stroke-opacity=".35" stroke-width=".8"/>
   <rect x="582" y="312.5" width="5" height="1.6" rx=".8" fill="#3ddc4a"/>
+  <!-- lichtbalk: het paneel zet de lampjes erover volgens het accupercentage -->
   <rect x="579" y="289" width="36" height="20" rx="3" fill="url(#ankerromp)"/>
   <path d="M579 293V292Q579 289 582 289H612Q615 289 615 292V293Z" fill="url(#ankerkap)"/>
   <rect x="579" y="292.6" width="36" height="1" fill="#000" opacity=".25"/>
   <rect x="584" y="297.5" width="26" height="3.6" rx="1.8" fill="#0f1114" stroke="#4b525d" stroke-width=".6"/>
-  <rect x="585.5" y="298.4" width="5" height="1.8" rx=".9" fill="#3ddc4a"/><rect x="591.3" y="298.4" width="5" height="1.8" rx=".9" fill="#3ddc4a"/>
-  <rect x="597.1" y="298.4" width="5" height="1.8" rx=".9" fill="#3ddc4a"/><rect x="602.9" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/>
+  <rect x="585.5" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/><rect x="591.3" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/>
+  <rect x="597.1" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/><rect x="602.9" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/>
   <path d="M582 295.5V306" stroke="#fff" stroke-opacity=".12" stroke-width="2" stroke-linecap="round"/>
   <!-- buitenmuur, plat dak en vloer van de berging -->
   <path d="M638 266V332" stroke="#3d424d" stroke-width="8"/>

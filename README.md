@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.24.0: lampjes op de thuisaccu volgen het accupercentage (1 per 25 %), bij laden knippert het volgende lampje.
 - v0.23.1: lampen in de tekening volgen Hue (woonkamer, nieuw nachtkastje met lampje in de slaapkamer, nieuwe up/downlighter naast de voordeur): aan/uit, kleur en helderheid, 's avonds donkere kamer als alles uit is; kamer per lamp kiezen bij Uiterlijk (standaard op naam). Hue-pagina als blokjes per kamer met een lijst lampen.
 - v0.22.0: tv aan van 18:00 tot 23:00 (beeld en ambilight in de animatielaag, anders zwart scherm; test: ?tv=aan|uit); kat alleen bij een tik op de voordeur, kruipt naar buiten, wacht op de stoep en galoppeert steeds sneller weg.
 - v0.21.1: regen en sneeuw op de tekening (Buienradar-minutenverwachting, terugval Open-Meteo; sneeuw bij sneeuwcode of ≤ 0,5 °C), hoeveelheid naar de buienintensiteit, aan/uit bij Uiterlijk (test: ?neerslag=regen|sneeuw). Woonkamer: tv meer naar het midden, bank van schuin achteren, vloerkleed.
