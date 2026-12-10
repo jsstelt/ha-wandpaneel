@@ -240,3 +240,13 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren .uil .ogen{transform-box:fill-box;transform-origin:center;animation:knipper 3.4s infinite}
 @keyframes knipper{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
 .scene.nacht .eieren .uil .ogen circle:nth-child(3),.scene.nacht .eieren .uil .ogen circle:nth-child(4){filter:drop-shadow(0 0 1.5px #ffd84a)}
+
+/* ── Klimaat (tado°) ── */
+.klimaat .kl-nu{display:flex;align-items:baseline;gap:12px;margin:10px 0 6px}
+.kl-doel{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.06);border-radius:14px;padding:6px}
+.kl-doel>div{text-align:center;line-height:1.15}.kl-doel span{display:block;font-size:12px;opacity:.65}.kl-doel b{font-size:22px}
+.kl-doel button{width:48px;height:48px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font-size:26px;cursor:pointer}
+.kl-doel button:active{background:#ff6b35}
+.kl-knoppen{display:flex;gap:8px;margin-top:8px}
+.kl-knoppen button{flex:1;padding:9px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.kl-knoppen button:disabled{opacity:.35;cursor:default}

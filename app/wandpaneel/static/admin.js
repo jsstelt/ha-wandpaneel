@@ -105,6 +105,7 @@ async function laden() {
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
   $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
   hueTekenen(d.bronnen.hue);
+  tadoTekenen(d.bronnen.tado);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
   metersTekenen();
@@ -150,6 +151,7 @@ $('#opslaan').onclick = async () => {
       sonos: {aan: spelers.some(m => m.host), spelers: spelers.filter(m => m.host.trim())},
       weer: {aan: $('#weer-aan').checked},
       hue: {aan: $('#hue-aan').checked, host: $('#hue-host').value.trim()},
+      tado: {aan: $('#tado-aan').checked, interval: +$('#tado-int').value || 900},
       anker: {aan: $('#an-aan').checked, email: $('#an-email').value.trim(),
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
@@ -272,6 +274,31 @@ $('#hue-koppel').onclick = async e => {
     setTimeout(laden, 3000);
   } catch (err) { $('#hue-melding').textContent = err.message; }
   e.target.disabled = false;
+};
+
+// ── tado° ──
+function tadoTekenen(st) {
+  const t = cfg.bronnen.tado || {};
+  $('#tado-aan').checked = !!t.aan; $('#tado-int').value = String(t.interval || 900);
+  $('#tado-gekoppeld').innerHTML = t.sleutel ? '<span class="stip ok"></span>Gekoppeld' : 'Nog niet gekoppeld';
+  $('#st-tado').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {zones: (st.waarden.zones || []).map(z => z.naam)} : {}}) : '';
+}
+$('#tado-koppel').onclick = async e => {
+  const knop = e.target; knop.disabled = true;
+  try {
+    const d = await api('/api/admin/tado/start', {method: 'POST', body: '{}'});
+    $('#tado-melding').innerHTML = `Log in bij tado: <a href="${esc(d.link)}" target="_blank" rel="noopener"><b>open de inlogpagina</b></a>` +
+      (d.code ? ` (code <b>${esc(d.code)}</b>)` : '') + '. Dit venster wacht tot je klaar bent…';
+    window.open(d.link, '_blank', 'noopener');
+    const tot = Date.now() + (d.geldig || 300) * 1000;
+    while (Date.now() < tot) {
+      await new Promise(r => setTimeout(r, 5000));
+      const c = await api('/api/admin/tado/controle');
+      if (c.klaar) { $('#tado-melding').textContent = 'Gekoppeld! De kamers staan op de pagina Klimaat.'; setTimeout(laden, 3000); knop.disabled = false; return; }
+    }
+    $('#tado-melding').textContent = 'De tijd is verstreken. Klik opnieuw op Koppelen.';
+  } catch (err) { $('#tado-melding').textContent = err.message; }
+  knop.disabled = false;
 };
 
 // ── plaats zoeken voor het weer ──

@@ -179,6 +179,10 @@ def _maak(naam, bcfg, cfg):
     if naam == "solaredge":
         from .solaredge import SolarEdge
         return SolarEdge(bcfg)
+    if naam == "tado":
+        from . import config
+        from .tado import Tado
+        return Tado(bcfg, lambda: config.opslaan(cfg))
     if naam == "hue":
         from .hue import Hue
         return Hue(bcfg)

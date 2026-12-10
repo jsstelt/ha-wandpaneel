@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.14.1">
-<link rel="stylesheet" href="/static/style.css?v=0.14.1">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.15.0">
+<link rel="stylesheet" href="/static/style.css?v=0.15.0">
 </head>
 <body>
 <div class="admin">
@@ -101,6 +101,17 @@
     </div>
     <p class="voet">Lokaal, zonder Hue-account. Koppelen: druk op de ronde knop bovenop de bridge en klik daarna binnen 30 seconden op <b>Koppelen</b>. De sleutel staat alleen op de server.</p>
 
+    <h2>tado°</h2>
+    <div class="card">
+      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="tado-aan"></div>
+      <div class="rij"><label for="tado-int">Verversen</label>
+        <select id="tado-int"><option value="900">Elke 15 minuten</option><option value="300">Elke 5 minuten (Auto-Assist)</option><option value="60">Elke minuut (Auto-Assist)</option></select></div>
+      <div class="rij"><span id="tado-gekoppeld" class="sub">–</span><button type="button" class="knop klein" id="tado-koppel">Koppelen</button></div>
+      <div id="tado-melding" class="voet"></div>
+      <div id="st-tado"></div>
+    </div>
+    <p class="voet">tado° werkt alleen via de cloud. <b>Koppelen</b> opent de inlogpagina van tado; log daar zelf in en keur het goed. Het paneel krijgt alleen een vernieuwbare sleutel, die op de server staat. Zonder Auto-Assist-abonnement staat tado ongeveer 100 aanvragen per dag toe: houd dan "Elke 15 minuten" aan.</p>
+
     <h2>Sonos</h2>
     <div class="card" id="sonos-lijst"></div>
     <p class="voet">Werkt lokaal, zonder Sonos-account. <b>Zoek spelers</b> doorzoekt je netwerk; daarna Bewaar.</p>
@@ -138,6 +149,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.14.1"></script>
+<script src="/static/admin.js?v=0.15.0"></script>
 </body>
 </html>

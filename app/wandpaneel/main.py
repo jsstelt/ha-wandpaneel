@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.14.1"
+VERSIE = "0.15.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -79,6 +79,14 @@ def _hue():
     return {"status": "ok", **b.waarden} if b.ok else {"status": "fout", "fout": b.fout}
 
 
+def _tado():
+    b = verzamelaar.bronnen.get("tado")
+    if not b:
+        return {"status": "uit"}
+    # bij een fout (bv. daglimiet) de laatste stand blijven tonen
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, "leeftijd": b.status()["leeftijd"], **b.waarden}
+
+
 def _net(request):
     h = request.url.hostname or ""
     return ".".join(h.split(".")[:3]) if h.count(".") == 3 and h[0].isdigit() else "192.168.2"
@@ -101,6 +109,7 @@ def state():
         "anker": _bronwaarden("anker"),
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
+        "tado": _tado(),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
         "versie": VERSIE,
@@ -275,6 +284,65 @@ async def hue_bedienen(soort: str, hid: str, request: Request):
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"Hue: {e}")
     return {"ok": True}
+
+
+@app.post("/api/tado/{zid}")
+async def tado_bedienen(zid: str, request: Request):
+    """Temperatuur tot het volgende schemablok, uit, of terug naar het schema (telt mee voor de daglimiet van tado)."""
+    b = verzamelaar.bronnen.get("tado")
+    if not b:
+        raise HTTPException(404, "tado staat uit")
+    body = await request.json()
+    try:
+        await b.bedienen(verzamelaar.sessie, zid, temp=body.get("temp"), schema=bool(body.get("schema")),
+                         uit=bool(body.get("uit")))
+        if body.get("schema"):                  # nieuwe doeltemperatuur uit het schema meteen ophalen
+            b.gelukt(await b.ophalen(verzamelaar.sessie))
+    except KeyError:
+        raise HTTPException(404, "Onbekende zone")
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"tado: {e}")
+    return {"ok": True}
+
+
+TADO_KOPPEL = {}
+
+
+@app.post("/api/admin/tado/start")
+async def tado_start(request: Request):
+    """Begint het inloggen bij tado: geeft de link waar de gebruiker zelf inlogt."""
+    eis_admin(request)
+    from . import tado
+    try:
+        d = await tado.koppel_start(verzamelaar.sessie)
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"tado niet bereikbaar: {e}")
+    TADO_KOPPEL.clear()
+    TADO_KOPPEL.update(code=d["device_code"])
+    return {"link": d.get("verification_uri_complete") or d.get("verification_uri"), "code": d.get("user_code"),
+            "geldig": d.get("expires_in", 300)}
+
+
+@app.get("/api/admin/tado/controle")
+async def tado_controle(request: Request):
+    eis_admin(request)
+    from . import tado
+    if not TADO_KOPPEL.get("code"):
+        raise HTTPException(400, "Begin eerst met koppelen.")
+    try:
+        sleutel = await tado.koppel_controle(verzamelaar.sessie, TADO_KOPPEL["code"])
+    except Exception as e:                      # noqa: BLE001
+        TADO_KOPPEL.clear()
+        raise HTTPException(400, f"tado: {e}")
+    if not sleutel:
+        return {"klaar": False}
+    TADO_KOPPEL.clear()
+    t = cfg["bronnen"].setdefault("tado", {})
+    t.update(aan=True, sleutel=sleutel)
+    t.setdefault("interval", 900)
+    config.opslaan(cfg)
+    await verzamelaar.starten(cfg)
+    return {"klaar": True}
 
 
 @app.get("/api/admin/hw/zoeken")

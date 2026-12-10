@@ -18,6 +18,7 @@ const ICO = {
   airco: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 5l2.5-1.5M9.5 20.5L12 19l2.5 1.5M3.7 10.2l2.6-.7-.7-2.6M20.3 13.8l-2.6.7.7 2.6M3.7 13.8l2.6.7-.7 2.6M20.3 10.2l-2.6-.7.7-2.6"/>',
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  thermo: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
 };
@@ -283,6 +284,7 @@ const PAGINAS = [
   {id: 'energie', naam: 'Zon en accu', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
   {id: 'sonos', naam: 'Sonos', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2'},
+  {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35'},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
 if (!PAGINAS.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
@@ -407,7 +409,43 @@ function huePagina(s) {
         <div class="status">${!l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit'}</div></div></button>`; }).join('')}</div>`).join('');
 }
 
-const PAGINAHTML = {homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina};
+
+// tado°: kamers met temperatuur, vochtigheid en doeltemperatuur (+/− wordt na 1,5 s rust in één keer verstuurd)
+const TADO_WACHT = {};
+function klimaatPagina(s) {
+  const t = s.tado || {status: 'uit'};
+  if (t.status === 'uit') return leeg('tado° is nog niet gekoppeld. Open de <a href="/admin">instellingen</a> → <b>tado°</b> → Koppelen.');
+  if (!t.zones) return leeg('tado°: ' + esc(t.fout || 'nog geen gegevens'));
+  const oud = t.status === 'fout' ? `<div class="leeg" style="padding:6px 0 0">Laatste stand${t.leeftijd != null ? ` van ${Math.round(t.leeftijd / 60)} min geleden` : ''} · ${esc(t.fout)}</div>` : '';
+  return oud + `<div class="kaarten">${t.zones.map(z => {
+    const w = TADO_WACHT[z.id], doel = w ? w.doel : z.doel, warm = (z.verwarmt || 0) > 0;
+    const sub = [!z.online ? 'Offline' : z.open_raam ? 'Raam open' : z.handmatig ? 'Handmatig tot het volgende blok' : 'Volgt het schema',
+                 warm ? 'verwarmt ' + Math.round(z.verwarmt) + '%' : ''].filter(Boolean).join(' · ');
+    return `<div class="kaart klimaat">
+      <div class="kaartrij">${icoon('thermo', warm ? '#ff6b35' : '#8e8e93')}<div><b>${esc(z.naam)}</b><div class="sub">${sub}</div></div></div>
+      <div class="kl-nu"><div class="grootgetal">${z.temp == null ? '–' : getal(z.temp, 1) + '°'}</div>
+        <div class="sub">${z.vocht == null ? '' : 'Vochtigheid ' + Math.round(z.vocht) + '%'}</div></div>
+      <div class="kl-doel"><button type="button" data-tz="${esc(z.id)}" data-d="-0.5" aria-label="Kouder">−</button>
+        <div><span>Ingesteld</span><b>${doel == null ? 'Uit' : getal(doel, 1) + '°'}</b></div>
+        <button type="button" data-tz="${esc(z.id)}" data-d="0.5" aria-label="Warmer">+</button></div>
+      <div class="kl-knoppen"><button type="button" data-tz="${esc(z.id)}" data-schema="1" ${z.handmatig ? '' : 'disabled'}>Volg schema</button>
+        <button type="button" data-tz="${esc(z.id)}" data-uit="1" ${z.aan ? '' : 'disabled'}>Uit</button></div>
+      ${warm ? `<div class="balk"><i style="width:${z.verwarmt}%;background:#ff6b35"></i></div>` : ''}</div>`; }).join('')}</div>`;
+}
+function tadoKlik(b) {
+  const zid = b.dataset.tz, z = ((LAATST && LAATST.tado && LAATST.tado.zones) || []).find(x => x.id === zid); if (!z) return;
+  if (b.dataset.schema || b.dataset.uit) {
+    delete TADO_WACHT[zid];
+    post(`/api/tado/${encodeURIComponent(zid)}`, b.dataset.schema ? {schema: true} : {uit: true});
+    return;
+  }
+  const w = TADO_WACHT[zid] || (TADO_WACHT[zid] = {doel: z.doel != null ? z.doel : Math.round((z.temp || 19) * 2) / 2});
+  w.doel = Math.max(5, Math.min(25, w.doel + parseFloat(b.dataset.d)));
+  bezig = Date.now(); pgHtml = ''; $('#pg').innerHTML = pgHtml = klimaatPagina(LAATST);
+  clearTimeout(w.t);
+  w.t = setTimeout(async () => { await post(`/api/tado/${encodeURIComponent(zid)}`, {temp: w.doel}); delete TADO_WACHT[zid]; }, 1500);
+}
+const PAGINAHTML = {homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina};
 function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
@@ -431,7 +469,8 @@ addEventListener('pointerup', () => { druk = false; });
 $('#inhoud').addEventListener('click', e => {
   if (DEMO) return;
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }
+  if (b.dataset.tz) tadoKlik(b);
+  else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hueL) { b.classList.toggle('aan'); post(`/api/hue/lamp/${encodeURIComponent(b.dataset.hueL)}`, {aan: b.dataset.w === '1'}); }
   else if (b.dataset.hueG) { b.classList.toggle('aan'); post(`/api/hue/groep/${encodeURIComponent(b.dataset.hueG)}`, {aan: b.dataset.w === '1'}); }
   else if (b.dataset.sid && b.dataset.sa) {
@@ -603,6 +642,7 @@ function demo() {
     anker: {accu_soc: 72, zon: 180, accu_uit: 240, accu: -150, apparaat: "Solarbank 2 E1600 Pro"},
     solaredge: {zon: 3120, zon_dc: 3290, zon_kwh: 35930, omvormers: [{host: "192.168.2.58", w: 1580, kwh: 18120, temp: 38, status: "levert"}, {host: "192.168.2.64", w: 1540, kwh: 17810, temp: 36, status: "levert"}]},
     hue: {status: "ok", aantal: 6, aan: 3, kamers: [{id: "1", naam: "Woonkamer", aan: true, bri: 180, lampen: [{id: "1", naam: "Plafond", aan: true, bri: 180, bereikbaar: true, modus: "ct", ct: 366, dimbaar: true}, {id: "2", naam: "Leeslamp", aan: true, bri: 120, bereikbaar: true, modus: "xy", xy: [0.52, 0.41], dimbaar: true}, {id: "3", naam: "Lightstrip", aan: true, bri: 254, bereikbaar: true, modus: "xy", xy: [0.17, 0.08], dimbaar: true}]}, {id: "2", naam: "Slaapkamer", aan: false, bri: 100, lampen: [{id: "4", naam: "Bedlamp", aan: false, bri: 100, bereikbaar: true, dimbaar: true}, {id: "5", naam: "Plafond", aan: false, bereikbaar: false, dimbaar: true}]}]},
+    tado: {status: "ok", zones: [{id: "1", naam: "Woonkamer", type: "HEATING", temp: 20.4, vocht: 52, aan: true, doel: 20.5, verwarmt: 34, handmatig: false, open_raam: false, online: true}, {id: "2", naam: "Slaapkamer", type: "HEATING", temp: 17.1, vocht: 58, aan: true, doel: 16, verwarmt: 0, handmatig: true, open_raam: false, online: true}, {id: "3", naam: "Badkamer", type: "HEATING", temp: 21.8, vocht: 71, aan: false, doel: null, verwarmt: 0, handmatig: true, open_raam: false, online: true}]},
     bronnen: {homewizard: {ok: true}, anker: {ok: true}}, waarden: DEMO === "nacht"
       ? {net: 180, zon: 0, accu: 390, accu_uit: 390, accu_soc: 64, huis: 570, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}
       : {net: -120, zon, accu: -150, accu_uit: zon - 150, accu_soc: 72, huis: zon - 270, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}};
