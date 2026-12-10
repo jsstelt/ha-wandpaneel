@@ -117,6 +117,23 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <radialGradient id="gl-oranje"><stop offset="0" stop-color="#fff2c0"/><stop offset=".3" stop-color="#ffa21a" stop-opacity=".9"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></radialGradient>
     <radialGradient id="gl-rood"><stop offset="0" stop-color="#ffd0c8"/><stop offset=".3" stop-color="#ff2a1a" stop-opacity=".85"/><stop offset="1" stop-color="#ff1a00" stop-opacity="0"/></radialGradient>
   </defs>
+  <!-- lampen in huis volgen Hue: gloed en kap in de kleur van de lamp, 's avonds donker als alles uit is -->
+  <defs>
+    <radialGradient id="ei-gw"><stop offset="0" style="stop-color:var(--lk-woon,#ffd27a)" stop-opacity=".8"/><stop offset=".45" style="stop-color:var(--lk-woon,#ffd27a)" stop-opacity=".3"/><stop offset="1" style="stop-color:var(--lk-woon,#ffd27a)" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ei-gs"><stop offset="0" style="stop-color:var(--lk-slaap,#ffd27a)" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--lk-slaap,#ffd27a)" stop-opacity=".3"/><stop offset="1" style="stop-color:var(--lk-slaap,#ffd27a)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ei-bo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ei-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g class="ei-licht">
+    <path class="donker woon" d="M456 267H566V329H456Z" fill="#070b16"/>
+    <path class="donker slaap" d="M456 261V241L512 175L566 241V261Z" fill="#070b16"/>
+    <circle class="gloed woon" cx="470" cy="302" r="22" fill="url(#ei-gw)"/>
+    <path class="kap woon" d="M462 291h16l-3 11h-10z" style="fill:var(--lk-woon,#ffd27a)"/>
+    <circle class="gloed slaap" cx="465.2" cy="244" r="13" fill="url(#ei-gs)"/>
+    <path class="kap slaap" d="M461.9 240.3h6.6l1.3 4.6h-9.2z" style="fill:var(--lk-slaap,#ffd27a)"/>
+    <g class="bundel"><path d="M322.4 285.2H326.6L333.5 258H315.5Z" fill="url(#ei-bo)"/><path d="M322.4 297.8H326.6L332.5 326H316.5Z" fill="url(#ei-bn)"/>
+      <rect x="322.3" y="284.6" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/><rect x="322.3" y="297.5" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/></g>
+  </g>
   <!-- tv in de woonkamer: beeld en ambilight van 18 tot 23 uur -->
   <defs>
     <radialGradient id="ei-ambi" cx=".5" cy=".5" r=".5">
@@ -576,23 +593,29 @@ function huePagina(s) {
   if (h.status === 'uit') return leeg('Hue is nog niet gekoppeld. Open de <a href="/admin">instellingen</a> → <b>Philips Hue</b> → Koppelen.');
   if (h.status === 'fout') return leeg('Hue-bridge: ' + esc(h.fout || 'niet bereikbaar'));
   const kamers = hueIndelen(h, hueInd(s)), E = HUE_EDIT;
-  const pijl = (soort, id, d, tekst, uit) => `<button type="button" class="hpijl" data-he="${soort}" data-id="${esc(id)}" data-d="${d}" ${uit ? 'disabled' : ''} aria-label="${tekst}">${d < 0 ? (soort === 'kamer' ? '↑' : '←') : (soort === 'kamer' ? '↓' : '→')}</button>`;
+  const pijl = (soort, id, d, tekst, uit) => `<button type="button" class="hpijl" data-he="${soort}" data-id="${esc(id)}" data-d="${d}" ${uit ? 'disabled' : ''} aria-label="${tekst}">${d < 0 ? '↑' : '↓'}</button>`;
   const balk = E
     ? `<div class="huebalk bewerk"><span>Tik op lampen om ze te kiezen · pijlen = volgorde</span>
         <button type="button" data-he="samen" ${HUE_KEUS.size < 2 ? 'disabled' : ''}>Samenvoegen${HUE_KEUS.size ? ' (' + HUE_KEUS.size + ')' : ''}</button>
         <button type="button" data-he="herstel">Standaard</button><button type="button" class="klaar" data-he="klaar">Klaar</button></div>`
     : `<div class="huebalk"><button type="button" data-he="aan">Indelen</button></div>`;
-  return balk + kamers.map((k, ki) => `<div class="huekop"><h2>${esc(k.naam)}</h2>
-    ${E ? `<div class="huebed">${pijl('kamer', k.id, -1, 'Kamer omhoog', ki === 0)}${pijl('kamer', k.id, 1, 'Kamer omlaag', ki === kamers.length - 1)}</div>`
-    : k.id !== '0' ? `<div class="huebed">${k.bri != null ? `<input type="range" min="1" max="254" value="${k.bri}" data-hue-bri="${esc(k.id)}" style="--v:${briPct(k.bri)}%" aria-label="Helderheid ${esc(k.naam)}">` : ''}
-      <button type="button" class="schakelaar${k.aan ? ' aan' : ''}" data-hue-g="${esc(k.id)}" data-w="${k.aan ? 0 : 1}" aria-label="${esc(k.naam)} aan of uit"><i></i></button></div>` : ''}</div>
-    <div class="tegels">${k.lampen.map((l, li) => {
-      const aan = l.aan && l.bereikbaar, samen = l.samen ? ` · ${l.samen.length} lampen` : '';
-      const st = !l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit';
-      const binnen = `${icoon(l.samen ? 'lampen' : 'lamp', aan ? lampKleur(l) : '#ffcc00')}<div><div class="naam">${esc(l.naam)}</div><div class="status">${st}${samen}</div></div>`;
-      if (!E) return `<button type="button" class="tegel knoptegel${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>${binnen}</button>`;
-      return `<div class="tegel huebew${HUE_KEUS.has(l.id) ? ' gekozen' : ''}"><button type="button" class="kies" data-he="kies" data-id="${esc(l.id)}">${binnen}</button>
-        <div class="huebew-k">${pijl('lamp', l.id, -1, 'Eerder', li === 0)}${l.samen ? `<button type="button" data-he="naam" data-id="${esc(l.id)}">Naam</button><button type="button" data-he="los" data-id="${esc(l.id)}">Losmaken</button>` : ''}${pijl('lamp', l.id, 1, 'Later', li === k.lampen.length - 1)}</div></div>`; }).join('')}</div>`).join('');
+  return balk + `<div class="kaarten huekaarten">${kamers.map((k, ki) => {
+    const aanL = k.lampen.filter(l => l.aan && l.bereikbaar);
+    const kop = `<div class="kaartrij">${icoon('lamp', aanL.length ? lampKleur(aanL[0]) : '#8e8e93')}
+      <div><b>${esc(k.naam)}</b><div class="sub">${aanL.length ? aanL.length + ' van ' + k.lampen.length + ' aan' : 'Alles uit'}</div></div>
+      ${E ? `<div class="huebed hpijlen">${pijl('kamer', k.id, -1, 'Kamer eerder', ki === 0)}${pijl('kamer', k.id, 1, 'Kamer later', ki === kamers.length - 1)}</div>`
+        : k.id !== '0' ? `<button type="button" class="schakelaar${k.aan ? ' aan' : ''}" data-hue-g="${esc(k.id)}" data-w="${k.aan ? 0 : 1}" aria-label="${esc(k.naam)} aan of uit"><i></i></button>` : ''}</div>`;
+    const schuif = !E && k.id !== '0' && k.bri != null
+      ? `<div class="huebed hueschuif"><input type="range" min="1" max="254" value="${k.bri}" data-hue-bri="${esc(k.id)}" style="--v:${briPct(k.bri)}%" aria-label="Helderheid ${esc(k.naam)}"></div>` : '';
+    const lampen = k.lampen.map((l, li) => {
+      const aan = l.aan && l.bereikbaar, stip = `<i class="lampstip${l.samen ? ' dubbel' : ''}" style="--lk:${aan ? lampKleur(l) : 'transparent'}"></i>`;
+      const naam = `<span>${esc(l.naam)}${l.samen ? ` <small>· ${l.samen.length} lampen</small>` : ''}</span>`;
+      if (!E) return `<button type="button" class="lamprij${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>${stip}${naam}
+        <em>${!l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit'}</em></button>`;
+      return `<div class="lamprij bewerk${HUE_KEUS.has(l.id) ? ' gekozen' : ''}"><button type="button" class="kies" data-he="kies" data-id="${esc(l.id)}">${stip}${naam}</button>
+        ${l.samen ? `<button type="button" class="hknop" data-he="naam" data-id="${esc(l.id)}">Naam</button><button type="button" class="hknop" data-he="los" data-id="${esc(l.id)}">Los</button>` : ''}
+        ${pijl('lamp', l.id, -1, 'Eerder', li === 0)}${pijl('lamp', l.id, 1, 'Later', li === k.lampen.length - 1)}</div>`; }).join('');
+    return `<div class="kaart huekaart">${kop}${schuif}<div class="lamplijst">${lampen}</div></div>`; }).join('')}</div>`;
 }
 
 
@@ -764,6 +787,26 @@ function neerslagTekenen(s) {
     ? `<i style="left:${(r() * 110 - 5).toFixed(1)}%;animation-duration:${(.55 + r() * .35).toFixed(2)}s;animation-delay:-${(r() * 2).toFixed(2)}s;opacity:${(.4 + r() * .5).toFixed(2)}"></i>`
     : `<i style="left:${(r() * 104 - 2).toFixed(1)}%;width:${(3.5 + r() * 3.5).toFixed(1)}px;height:auto;aspect-ratio:1;animation-duration:${(6 + r() * 7).toFixed(1)}s;animation-delay:-${(r() * 13).toFixed(1)}s;opacity:${(.55 + r() * .45).toFixed(2)}"></i>`).join('');
 }
+
+// ── lampen in de tekening volgen Hue (welke kamer: Instellingen → Uiterlijk; standaard op naam) ──
+const LICHTPLEK = {woon: /woon|living|zitkamer|huiskamer/i, slaap: /slaap|bed/i, buiten: /buiten|tuin|voordeur|gevel|garden|outdoor/i};
+function lichtTekenen(s) {
+  const e = document.querySelector('.eieren'); if (!e) return;
+  const h = s.hue && s.hue.status === 'ok' ? s.hue : null, keuze = (s.uiterlijk || {}).hue_kamers || {};
+  const nacht = !!e.closest('.scene.nacht');
+  for (const plek of ['woon', 'slaap', 'buiten']) {
+    let aan = plek === 'buiten' ? nacht : true, kleur = '#ffd27a', helder = 1;                   // zonder Hue: warm licht aan, zoals vroeger
+    const k = keuze[plek] || '';
+    const kamer = h && k !== 'geen' ? (k ? h.kamers.find(x => x.id === k) : h.kamers.find(x => LICHTPLEK[plek].test(x.naam))) : null;
+    if (kamer) {
+      const l = kamer.lampen.find(l => l.aan && l.bereikbaar);
+      aan = !!l;
+      if (l) { if (l.modus === 'ct' || l.xy) kleur = lampKleur(l); helder = .35 + .65 * ((l.bri || 254) / 254); }
+    }
+    e.classList.toggle(plek + '-aan', aan);
+    e.style.setProperty('--lk-' + plek, kleur); e.style.setProperty('--lb-' + plek, helder.toFixed(2));
+  }
+}
 function bijwerken(s) {
   const w = s.waarden;
   V = s.versie || V;
@@ -836,6 +879,7 @@ function bijwerken(s) {
   }
   paginaTekenen(s);
   neerslagTekenen(s);
+  lichtTekenen(s);
 }
 
 // ?demo=1 (of ?demo=nacht): voorbeeldwaarden, handig om de opmaak te bekijken zonder bronnen

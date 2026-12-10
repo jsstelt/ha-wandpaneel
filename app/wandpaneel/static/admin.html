@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.22.0">
-<link rel="stylesheet" href="/static/style.css?v=0.22.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.23.1">
+<link rel="stylesheet" href="/static/style.css?v=0.23.1">
 </head>
 <body>
 <div class="admin">
@@ -45,6 +45,9 @@
       <div class="stalen" id="stalen"></div>
       <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
       <div class="rij"><span>Regen en sneeuw op de tekening<br><small class="sub">Als het nu regent of sneeuwt (Buienradar)</small></span><input type="checkbox" class="schakel" id="neerslag"></div>
+      <div class="rij"><span>Lamp woonkamer volgt Hue<br><small class="sub">Aan/uit, kleur en helderheid van deze Hue-kamer</small></span><select id="hk-woon"></select></div>
+      <div class="rij"><span>Lamp slaapkamer volgt Hue</span><select id="hk-slaap"></select></div>
+      <div class="rij"><span>Buitenlamp bij de deur volgt Hue</span><select id="hk-buiten"></select></div>
       <div class="rij"><span>Tabletmodus<br><small class="sub">Zonder titel, datum en de tegels onderin; het overzicht vult het scherm</small></span><input type="checkbox" class="schakel" id="tablet"></div>
     </div>
       <div class="rij"><span>Auto bij de laadpaal</span>
@@ -150,6 +153,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.22.0"></script>
+<script src="/static/admin.js?v=0.23.1"></script>
 </body>
 </html>

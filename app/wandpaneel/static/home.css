@@ -328,3 +328,34 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 @keyframes regenval{from{top:-12%;transform:translateX(0) rotate(14deg)}to{top:104%;transform:translateX(-40px) rotate(14deg)}}
 .neerslag.sneeuw i{border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(255,255,255,.8);animation:sneeuwval linear infinite}
 @keyframes sneeuwval{0%{top:-5%;transform:translateX(0)}25%{transform:translateX(10px)}50%{transform:translateX(-4px)}75%{transform:translateX(8px)}100%{top:102%;transform:translateX(0)}}
+
+/* ── lampen in huis volgen Hue ── */
+.eieren .gloed,.eieren .kap,.eieren .donker{opacity:0;transition:opacity .8s}
+.eieren.woon-aan .gloed.woon{opacity:var(--lb-woon,1)}
+.eieren.slaap-aan .gloed.slaap{opacity:var(--lb-slaap,1)}
+.eieren.woon-aan .kap.woon,.eieren.slaap-aan .kap.slaap{opacity:.45}
+.scene.nacht .eieren .gloed.woon{r:36px}
+.scene.nacht .eieren .gloed.slaap{r:20px}
+.scene.nacht .eieren:not(.woon-aan) .donker.woon,.scene.nacht .eieren:not(.slaap-aan) .donker.slaap{opacity:.72}
+.eieren .bundel{opacity:0;transition:opacity .8s}
+.eieren.buiten-aan .bundel{opacity:calc(var(--lb-buiten,1) * .55)}
+.scene.nacht .eieren.buiten-aan .bundel{opacity:var(--lb-buiten,1)}
+
+/* ── Hue: blokjes per kamer ── */
+.huekaarten{margin-top:12px}
+.huekaart .kaartrij .schakelaar,.huekaart .kaartrij .hpijlen{margin-left:auto;margin-top:0}
+.huekaart .hueschuif input{width:100%}
+.lamplijst{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.lamprij{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-radius:11px;background:rgba(255,255,255,.07);color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.lamprij.aan{background:rgba(255,255,255,.18)}
+.lamprij:disabled{opacity:.45;cursor:default}
+.lamprij span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lamprij small{opacity:.65}
+.lamprij em{font-style:normal;font-size:12px;opacity:.7}
+.lampstip{flex:none;width:12px;height:12px;border-radius:50%;background:var(--lk);border:2px solid rgba(255,255,255,.45);box-shadow:0 0 8px var(--lk)}
+.lampstip.dubbel{box-shadow:4px 0 0 -1px rgba(255,255,255,.35),0 0 8px var(--lk)}
+.lamprij.bewerk{padding:5px 6px 5px 0;cursor:default}
+.lamprij.bewerk .kies{flex:1;display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:4px 0 4px 11px;cursor:pointer}
+.lamprij.gekozen{outline:2px solid #bf5af2;outline-offset:-2px}
+.lamprij .hpijl{width:30px;height:28px;font-size:15px}
+.lamprij .hknop{border:0;border-radius:8px;padding:5px 8px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:12px;cursor:pointer}

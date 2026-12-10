@@ -217,6 +217,10 @@
   <rect x="340" y="278" width="10" height="14" fill="url(#n-ruit)"/>
   <rect x="352" y="300" width="2" height="9" rx="1" fill="#8d939b"/>
   <rect x="330" y="331" width="30" height="2" fill="#3c414a"/>
+  <!-- up- en downlighter naast de deur (licht zet het paneel erover) -->
+  <rect x="321.6" y="285" width="5.8" height="13" rx="1.4" fill="#1b1e23"/>
+  <rect x="321.6" y="285" width="5.8" height="1.4" rx=".6" fill="#4a505a"/><rect x="321.6" y="296.6" width="5.8" height="1.4" rx=".6" fill="#4a505a"/>
+  <rect x="323.6" y="290" width="1.8" height="3" rx=".5" fill="#3b4049"/>
   <!-- brievenbus -->
   <path d="M374 318V334" stroke="#3c414a" stroke-width="2.5"/>
   <rect x="367" y="310" width="14" height="9" rx="2" fill="#1e2127"/>
@@ -253,8 +257,13 @@
   <rect x="487" y="246" width="31" height="8" rx="2" fill="#7fa7c9"/>
   <rect x="474" y="241" width="5" height="17" rx="1" fill="#8b6f52"/>
   <rect x="480" y="244" width="8" height="5" rx="2" fill="#ffffff" stroke="#d9d4cc" stroke-width=".8"/>
-  <!-- woonkamer -->
-  <circle cx="470" cy="302" r="36" fill="url(#n-lampgloed)"/>
+  <!-- nachtkastje met lampje (het licht zet het paneel erover, volgens Hue) -->
+  <rect x="459" y="250" width="12.5" height="11" rx="1" fill="#8b6f52"/>
+  <rect x="459" y="250" width="12.5" height="1.6" fill="#a3876a"/>
+  <path d="M460.5 255.5h9.5" stroke="#6f5640" stroke-width=".7"/><circle cx="465.2" cy="257.6" r=".6" fill="#d9c4a3"/>
+  <path d="M463.6 250V247.6h3.2V250Z" fill="#7d7468"/><path d="M465.2 247.6V244.8" stroke="#7d7468" stroke-width=".9"/>
+  <path d="M461.9 240.3h6.6l1.3 4.6h-9.2z" fill="#efe6d2" stroke="#cfc3ac" stroke-width=".6"/>
+  <!-- woonkamer (licht van de staande lamp zet het paneel erover, volgens Hue) -->
   <path d="M470 302V328M463 328h14" stroke="#6f665b" stroke-width="2.5"/>
   <path d="M462 291h16l-3 11h-10z" fill="#fbf6ea" stroke="#c9bfae" stroke-width="1"/>
   <!-- tv aan de muur (uit); beeld en ambilight zet het paneel er tussen 18 en 23 uur overheen -->

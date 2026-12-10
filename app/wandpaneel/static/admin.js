@@ -93,6 +93,7 @@ async function laden() {
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   $('#tablet').checked = !!cfg.uiterlijk.tablet;
   $('#neerslag').checked = cfg.uiterlijk.neerslag !== false;
+  hueKamersVullen();
   sceneTekenen();
   autoTekenen();
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
@@ -144,7 +145,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       solaredge: {aan: $('#se-aan').checked, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
@@ -277,6 +278,19 @@ $('#hue-koppel').onclick = async e => {
   e.target.disabled = false;
 };
 
+
+// ── welke Hue-kamer de lampen in de tekening volgen ──
+async function hueKamersVullen() {
+  let kamers = [];
+  try { const st = await fetch('/api/state').then(r => r.json()); kamers = (st.hue && st.hue.kamers) || []; } catch (e) {}
+  const keuze = cfg.uiterlijk.hue_kamers || {};
+  for (const plek of ['woon', 'slaap', 'buiten']) {
+    const sel = $('#hk-' + plek), w = keuze[plek] || '';
+    sel.innerHTML = `<option value="">Automatisch (op naam)</option><option value="geen">${plek === 'buiten' ? "Niet volgen ('s avonds aan)" : 'Niet volgen (altijd aan)'}</option>` +
+      kamers.filter(k => k.id !== '0').map(k => `<option value="${esc(k.id)}">${esc(k.naam)}</option>`).join('');
+    sel.value = [...sel.options].some(o => o.value === w) ? w : '';
+  }
+}
 // ── tado° ──
 function tadoTekenen(st) {
   const t = cfg.bronnen.tado || {};
