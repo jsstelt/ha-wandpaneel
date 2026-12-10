@@ -109,12 +109,30 @@ function autoLichten(soort) {
     <circle class="rem" cx="${ax}" cy="${ay}" r="7" fill="url(#gl-rood)"/></g>
   <rect class="autoklik" x="${x0}" y="${y0.toFixed(1)}" width="${b}" height="${h.toFixed(1)}" fill="transparent"/>`;
 }
-const EIEREN = () => `<svg class="eieren" viewBox="0 0 800 450" aria-hidden="true">
+const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan'; const u = new Date().getHours(); return u >= 18 && u < 23; };
+setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
+const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 800 450" aria-hidden="true">
   <defs>
     <radialGradient id="gl-wit"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#fff4c8" stop-opacity=".7"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
     <radialGradient id="gl-oranje"><stop offset="0" stop-color="#fff2c0"/><stop offset=".3" stop-color="#ffa21a" stop-opacity=".9"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></radialGradient>
     <radialGradient id="gl-rood"><stop offset="0" stop-color="#ffd0c8"/><stop offset=".3" stop-color="#ff2a1a" stop-opacity=".85"/><stop offset="1" stop-color="#ff1a00" stop-opacity="0"/></radialGradient>
   </defs>
+  <!-- tv in de woonkamer: beeld en ambilight van 18 tot 23 uur -->
+  <defs>
+    <radialGradient id="ei-ambi" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5aa9ff" stop-opacity=".9"><animate attributeName="stop-color" values="#5aa9ff;#b45cff;#ff6fa8;#ffb347;#5aa9ff" dur="14s" repeatCount="indefinite"/></stop>
+      <stop offset=".55" stop-color="#7d6bff" stop-opacity=".38"><animate attributeName="stop-color" values="#7d6bff;#ff6fa8;#ffb347;#5aa9ff;#7d6bff" dur="14s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#7d6bff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ei-tvbeeld" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f5d8f"><animate attributeName="stop-color" values="#2f5d8f;#6a3d8f;#8f3d5b;#8f6a2f;#2f5d8f" dur="14s" repeatCount="indefinite"/></stop>
+      <stop offset=".6" stop-color="#5b3d86"><animate attributeName="stop-color" values="#5b3d86;#8f3d5b;#8f6a2f;#2f5d8f;#5b3d86" dur="14s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#1d2a44"/></linearGradient>
+    <clipPath id="ei-tvclip"><path d="M456 268H566V303.6L540 304L493 305.3Q489 305.8 488.6 309L456 309Z"/></clipPath>
+  </defs>
+  <g class="ei-tv"><ellipse cx="520" cy="291" rx="27" ry="17" fill="url(#ei-ambi)" clip-path="url(#ei-tvclip)"/>
+    <rect x="504" y="281.5" width="32" height="19" rx="1.2" fill="#121418"/>
+    <rect class="scherm" x="505.3" y="282.8" width="29.4" height="16.4" fill="url(#ei-tvbeeld)"/>
+    <path d="M505.3 282.8h29.4l-13 16.4h-16.4z" fill="#ffffff" opacity=".07"/></g>
   ${heeftLader() ? autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') : ''}
   <clipPath id="buitenmaan"><path clip-rule="evenodd" d="M0 0H800V450H0ZM148 90a27 27 0 1 0 54 0a27 27 0 1 0-54 0Z"/></clipPath>
   <g clip-path="url(#buitenmaan)">
@@ -129,12 +147,13 @@ const EIEREN = () => `<svg class="eieren" viewBox="0 0 800 450" aria-hidden="tru
   </g>
   <g class="ei-deur"><rect x="334" y="270" width="22" height="62" fill="#ffd98a"/><rect x="334" y="318" width="22" height="14" fill="#e9b867"/>
     <g class="paneel"><rect x="334" y="270" width="22" height="62" fill="#b98a55"/><path d="M338 276h14v18h-14zM338 300h14v26h-14z" fill="none" stroke="#9c6f3f" stroke-width="1.5"/></g></g>
-  <g class="ei-kat"><g transform="scale(1.1)">
-    <path d="M-5.5 -3.2Q-9 -4 -9.5 -8.5" fill="none" stroke="#141416" stroke-width="1.4" stroke-linecap="round"/>
-    <path class="poot p1" d="M-3.5 -2L-4.5 0M3 -2L4 0" stroke="#141416" stroke-width="1.2" stroke-linecap="round"/>
-    <path class="poot p2" d="M-2.5 -2L-1.5 0M2 -2L1 0" stroke="#141416" stroke-width="1.2" stroke-linecap="round"/>
-    <ellipse cx="0" cy="-3.4" rx="5.8" ry="2.6" fill="#141416"/><circle cx="5.6" cy="-5.4" r="2.5" fill="#141416"/>
-    <path d="M4.2 -7.2L4.6 -9.4L6 -7.6ZM6.2 -7.6L7.4 -9.4L7.8 -7Z" fill="#141416"/><circle cx="6.7" cy="-5.8" r=".5" fill="#f5d33b"/></g></g>
+  <g class="ei-kat"><g class="kat-lijf"><g transform="scale(1.15)">
+    <path class="staart" d="M-5.6 -4.2Q-9.5 -5.2 -10.8 -2.8" fill="none" stroke="#141416" stroke-width="1.3" stroke-linecap="round"/>
+    <g class="achter"><path d="M-3.6 -2.6L-4.8 0M-2.6 -2.6L-3.2 0" stroke="#141416" stroke-width="1.15" stroke-linecap="round"/></g>
+    <g class="voor"><path d="M2.8 -2.6L3.8 0M3.8 -2.6L5 0" stroke="#141416" stroke-width="1.05" stroke-linecap="round"/></g>
+    <path d="M-6 -4Q-6 -6.6 -2.5 -6.4Q1 -6.2 3.5 -5.6Q5.4 -5 5 -3Q4.6 -1.9 2 -2L-4 -2.1Q-6 -2.3 -6 -4Z" fill="#141416"/>
+    <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
+    <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
   <g class="konijn"><g class="kn-hop"><g transform="scale(1.3)">
     <ellipse cx="-4" cy="-1.6" rx="5.5" ry="2.2" fill="#8f7357"/>
     <ellipse cx="0" cy="-7.5" rx="9.5" ry="6.8" fill="#a98c6f"/>
@@ -158,7 +177,7 @@ const EIEREN = () => `<svg class="eieren" viewBox="0 0 800 450" aria-hidden="tru
       <circle cx="-3.3" cy="-5" r="1.1" fill="#111"/><circle cx="3.3" cy="-5" r="1.1" fill="#111"/></g>
     <path d="M-1.1 -2.3H1.1L0 .4Z" fill="#e0a23a"/>
     <path d="M-2.5 10v1.8M-1.2 10v2M1.2 10v2M2.5 10v1.8" stroke="#e0a23a" stroke-width=".9" stroke-linecap="round"/></g></g>
-  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="huisklik" x="258" y="150" width="312" height="182" fill="transparent"/>
+  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/>
 </svg>`;
 let eiTimer = 0;
 function eiSpelen(soort) {
@@ -182,7 +201,7 @@ function eiPlannen() {
   }, test ? 16000 : (15 + Math.random() * 30) * 60000);   // heel af en toe: elke 15–45 minuten
 }
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
-const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 11500], ['.huisklik', 'kat', 5600]];
+const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 11500], ['.deurklik', 'kat', 6200]];
 document.addEventListener('click', e => {
   for (const [sel, kl, duur] of EIKLIK) {
     const k = e.target.closest && e.target.closest(sel); if (!k) continue;

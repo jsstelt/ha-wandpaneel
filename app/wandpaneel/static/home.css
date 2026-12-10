@@ -276,7 +276,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .kaartrij .schakelaar{margin-left:auto;flex:none}
 
 /* ── maan: shuttle landt achter de maan, astronautje loopt over de rand ── */
-.eieren .maanklik,.eieren .huisklik{pointer-events:all;cursor:pointer}
+.eieren .maanklik,.eieren .deurklik{pointer-events:all;cursor:pointer}
 .scene:not(.nacht) .eieren .maanklik{pointer-events:none}
 .eieren .ei-shuttle,.eieren .ei-astro{visibility:hidden}
 .eieren.maan .ei-shuttle{visibility:visible;animation:shuttle 4.2s cubic-bezier(.3,.1,.5,1) forwards}
@@ -294,12 +294,31 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren .ei-deur .paneel{transform-origin:334px 270px}
 .eieren.kat .ei-deur .paneel{animation:deur 5.6s ease-in-out forwards}
 @keyframes deur{0%{transform:scaleX(1)}12%,72%{transform:scaleX(.15)}88%,100%{transform:scaleX(1)}}
-.eieren.kat .ei-kat{visibility:visible;animation:katren 5.6s forwards}
-@keyframes katren{0%,15%{transform:translate(347px,331px) scale(.75);opacity:0}20%{transform:translate(347px,331px) scale(.85);opacity:1}
-  28%{transform:translate(366px,346px) scale(1);animation-timing-function:ease-in}100%{transform:translate(870px,348px) scale(1);opacity:1}}
-.eieren.kat .ei-kat .p1{animation:poot .16s infinite alternate}
-.eieren.kat .ei-kat .p2{animation:poot .16s infinite alternate-reverse}
-@keyframes poot{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
+.eieren.kat .ei-kat{visibility:visible;animation:katren 6.2s linear forwards}
+/* deur open – kat kruipt naar buiten – even stil op de stoep – springt eraf – galoppeert steeds sneller weg */
+@keyframes katren{0%,14%{transform:translate(343px,331px);opacity:0}
+  19%{transform:translate(346px,331px);opacity:1;animation-timing-function:ease-out}
+  29%{transform:translate(352px,331px)}
+  38%{transform:translate(352.5px,331px);animation-timing-function:ease-in-out}
+  45%{transform:translate(367px,345px);animation-timing-function:cubic-bezier(.5,0,.95,.55)}
+  100%{transform:translate(890px,347px);opacity:1}}
+.eieren .kat-lijf,.eieren .ei-kat .voor,.eieren .ei-kat .achter,.eieren .ei-kat .staart{transform-box:fill-box}
+.eieren .kat-lijf{transform-origin:center}
+.eieren .ei-kat .voor,.eieren .ei-kat .achter{transform-origin:50% 0}
+.eieren .ei-kat .staart{transform-origin:100% 0}
+.eieren.kat .kat-lijf{animation:galop .32s linear 2.75s infinite}
+.eieren.kat .ei-kat .voor{animation:poot-v .32s linear 2.75s infinite}
+.eieren.kat .ei-kat .achter{animation:poot-a .32s linear 2.75s infinite}
+.eieren.kat .ei-kat .staart{animation:staart 1.1s ease-in-out infinite}
+@keyframes galop{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-2.4px) rotate(-7deg)}55%{transform:translateY(-.8px) rotate(4deg)}80%{transform:translateY(0) rotate(6deg)}}
+@keyframes poot-v{0%,100%{transform:rotate(-45deg)}50%{transform:rotate(40deg)}}
+@keyframes poot-a{0%,100%{transform:rotate(45deg)}50%{transform:rotate(-40deg)}}
+@keyframes staart{0%,100%{transform:rotate(0)}50%{transform:rotate(-22deg)}}
+/* tv: beeld en ambilight van 18 tot 23 uur */
+.eieren .ei-tv{display:none}
+.eieren.tv .ei-tv{display:inline}
+.eieren .ei-tv .scherm{animation:tvflits 7s steps(1) infinite}
+@keyframes tvflits{0%,100%{opacity:1}31%{opacity:.82}33%{opacity:1}64%{opacity:.9}66%{opacity:1}}
 
 /* ── regen en sneeuw over de tekening ── */
 .scene .neerslag{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}

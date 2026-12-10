@@ -257,21 +257,10 @@
   <circle cx="470" cy="302" r="36" fill="url(#n-lampgloed)"/>
   <path d="M470 302V328M463 328h14" stroke="#6f665b" stroke-width="2.5"/>
   <path d="M462 291h16l-3 11h-10z" fill="#fbf6ea" stroke="#c9bfae" stroke-width="1"/>
-  <!-- tv aan de muur met ambilight (kleuren lopen langzaam door) -->
-  <defs>
-    <radialGradient id="n-ambi" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#5aa9ff" stop-opacity=".85"><animate attributeName="stop-color" values="#5aa9ff;#b45cff;#ff6fa8;#5aa9ff" dur="12s" repeatCount="indefinite"/></stop>
-      <stop offset=".55" stop-color="#7d6bff" stop-opacity=".35"><animate attributeName="stop-color" values="#7d6bff;#ff6fa8;#5aa9ff;#7d6bff" dur="12s" repeatCount="indefinite"/></stop>
-      <stop offset="1" stop-color="#7d6bff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="n-tvbeeld" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2f5d8f"/><stop offset=".6" stop-color="#5b3d86"/><stop offset="1" stop-color="#1d2a44"/>
-    </linearGradient>
-  </defs>
-  <ellipse class="ambilight" cx="520" cy="291" rx="27" ry="17" fill="url(#n-ambi)"/>
+  <!-- tv aan de muur (uit); beeld en ambilight zet het paneel er tussen 18 en 23 uur overheen -->
   <rect x="504" y="281.5" width="32" height="19" rx="1.2" fill="#121418"/>
-  <rect x="505.3" y="282.8" width="29.4" height="16.4" fill="url(#n-tvbeeld)"/>
-  <path d="M505.3 282.8h29.4l-13 16.4h-16.4z" fill="#ffffff" opacity=".07"/>
+  <rect x="505.3" y="282.8" width="29.4" height="16.4" fill="#0b0d10"/>
+  <path d="M505.3 282.8h29.4l-13 16.4h-16.4z" fill="#ffffff" opacity=".06"/>
   <rect x="507" y="316" width="26" height="6" rx="1" fill="#8b6f52"/>
   <rect x="507" y="316" width="26" height="1.5" fill="#a3876a"/>
   <!-- vloerkleed -->
