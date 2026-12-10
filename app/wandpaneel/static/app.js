@@ -46,8 +46,8 @@ function zet(id, status, aan) {
 const STROMEN = {
   klassiek: {
     'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-    'accu-uit': ['M604 280V270H456', '#35a7ff'],
-    'accu-in':  ['M456 270H604V280', '#35a7ff'],
+    'accu-uit': ['M597 289V276H456', '#35a7ff'],
+    'accu-in':  ['M456 276H597V289', '#35a7ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
     'auto':     ['M440 296V343Q440 355 428 355H264Q252 355 252 343V337', '#2ee6c8'],
@@ -75,30 +75,36 @@ const wiel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#16181c"/>
   <g stroke="#6b737d" stroke-width="1.6" stroke-linecap="round">${[0, 72, 144, 216, 288].map(h =>
     `<path d="M${x} ${y}l${(Math.sin(h * Math.PI / 180) * r * .58).toFixed(2)} ${(-Math.cos(h * Math.PI / 180) * r * .58).toFixed(2)}"/>`).join('')}</g>
   <circle cx="${x}" cy="${y}" r="${r * .17}" fill="#4a515b"/>`;
+// turbinevelg (zoals het voorbeeld): grote lichte velg met 5 gebogen donkere bladen
+const turbine = (x, y, r) => {
+  const p = (rad, gr) => `${(x + Math.sin(gr * Math.PI / 180) * r * rad).toFixed(2)} ${(y - Math.cos(gr * Math.PI / 180) * r * rad).toFixed(2)}`;
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#16181c"/>
+  <circle cx="${x}" cy="${y}" r="${r * .74}" fill="url(#a-velg)"/>
+  <circle cx="${x}" cy="${y}" r="${r * .74}" fill="none" stroke="#5d646d" stroke-width=".6"/>
+  ${[0, 72, 144, 216, 288].map(h => `<path d="M${p(.2, h - 14)}Q${p(.5, h - 6)} ${p(.7, h + 22)}L${p(.7, h + 44)}Q${p(.44, h + 22)} ${p(.2, h + 22)}Z" fill="#3b414a"/>`).join('')}
+  <circle cx="${x}" cy="${y}" r="${r * .2}" fill="#8d949c"/><circle cx="${x}" cy="${y}" r="${r * .09}" fill="#3b414a"/>`;
+};
 // Verhoudingen naar echte maten (± 30 px per meter, gelijk aan de voordeur van 2,1 m).
 const AUTOS = {
-  // lange elektrische SUV (4,65 × 1,62 m, wielbasis 2,77 m): lage motorkap, lange schuine voorruit, dakrails
+  // elektrische SUV naar het voorbeeld van de gebruiker: hoge flank, zwarte ruitenband, zwarte wielkasten, grote turbinevelgen
   suv: () => `
-  <ellipse cx="176" cy="343" rx="74" ry="3" fill="#000" opacity=".32"/>
-  <path d="M108 337L106 330V314Q106 304 110 299L114 296Q150 292 186 294L214 308L238 312Q244 314 245 319V331Q245 336 241 337Z" fill="url(#a-lak)"/>
-  <path d="M121 306.5L126 298.5Q150 295.6 184 296.6L208.5 308.5Z" fill="url(#a-ruit)"/>
-  <path d="M121 306.5L126 298.5Q150 295.6 184 296.6L208.5 308.5Z" fill="none" stroke="#c9ced3" stroke-width=".8" stroke-linejoin="round"/>
-  <path d="M130.5 298L139 297.3L136.5 306.6L127.5 306.6Z" fill="url(#a-lak)"/>
-  <path d="M168 296V307.6" stroke="#15171a" stroke-width="2.2"/>
-  <path d="M175 307.6L184 296.6H188L179 307.6Z" fill="#fff" opacity=".13"/>
-  <path d="M127 294.8Q152 291.4 181 292.4" stroke="#b8bec5" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <path d="M110 311.5Q170 309.5 237 313.5" stroke="#fff" stroke-opacity=".24" stroke-width="1.1" fill="none"/>
-  <path d="M113 325H240" stroke="#000" stroke-opacity=".14" stroke-width="1.2"/>
-  <path d="M204.5 309Q203 321 205 331M168 308V331M134.5 308Q132.5 320 135 331" stroke="#000" stroke-opacity=".3" stroke-width=".9" fill="none"/>
-  <path d="M188 313.5h6M151 313h6" stroke="#15171a" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M205 305.5l6.5-1v4.5h-6.5z" fill="#15171a"/>
-  <path d="M232 312.8L243.4 315.3V317.6L235.5 316.4Z" fill="#eaf4ff"/>
-  <path d="M234 318.6H244.6" stroke="#d6e6f5" stroke-width=".8"/>
-  <path d="M240.5 321H245V328H241.5Z" fill="#15171a"/>
-  <path d="M106 305.5L114 304.8V308.6L106 309.3Z" fill="#c93434"/>
-  <path d="M107 332H244L241 337H108Z" fill="#1d2024"/>
-  <path d="M121.5 337A14.5 14.5 0 0 1 150.5 337ZM204.5 337A14.5 14.5 0 0 1 233.5 337Z" fill="#1d2024"/>
-  ${wiel(136, 331.5, 11.5)}${wiel(219, 331.5, 11.5)}`,
+  <ellipse cx="172" cy="343.5" rx="78" ry="3" fill="#000" opacity=".32"/>
+  <path d="M101 334.5L100.6 318Q100.5 309 102 305L106 292Q108 288.5 112 288L118 285.5Q150 283 180 284L190 289L210.5 300.6L238 306Q244.2 307.5 244.8 313V330.5Q244.8 334.5 241 334.8Z" fill="url(#a-lak)"/>
+  <path d="M112.8 300.6L116.6 290.3Q140 287.4 177.6 287.8L202.6 300.9Z" fill="#14181d"/>
+  <path d="M120 299.8L122.5 291Q128 290.2 135 289.8L134 299.8ZM139.5 299.8L140.5 289.5Q152 289 165.2 289.1V299.9ZM168.6 299.9V289.2Q174 289.2 176.6 289.6L198.2 300.2Z" fill="url(#a-ruit)" opacity=".85"/>
+  <path d="M170 299.6L176 290.4H180.5L174.5 299.6Z" fill="#fff" opacity=".1"/>
+  <path d="M107.8 288.8L116.2 285.4L117.4 287.2L109.2 290.4Z" fill="#14181d"/>
+  <path d="M102.6 305.4Q170 303.4 238.5 306.4" stroke="#fff" stroke-opacity=".28" stroke-width="1" fill="none"/>
+  <path d="M103 316.5Q170 315 244 317" stroke="#000" stroke-opacity=".16" stroke-width="1" fill="none"/>
+  <path d="M135.6 301V328M166.8 301V329M201.8 301.5Q200.5 315 202.5 324" stroke="#000" stroke-opacity=".32" stroke-width=".8" fill="none"/>
+  <path d="M143 304.6h6M172.5 304.6h6" stroke="#14181d" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M190 297L196.6 295.6Q199.2 295.8 198.8 299L192.2 300.6Z" fill="url(#a-lak)"/><path d="M192.2 300.6L198.8 299L199.4 301.2L193 302Z" fill="#14181d"/>
+  <path d="M101.6 305.5L115.4 305V307.8L101.3 308.4Z" fill="#d23a35"/><path d="M103 306.3H114" stroke="#ff9a8a" stroke-width=".5"/>
+  <path d="M229 309.2L244.6 310.4V312.2L231 311.4Z" fill="#f4fbff"/><path d="M231 311.6L244 312.6" stroke="#bfe3ff" stroke-width=".5"/>
+  <path d="M236.5 321.5H244.8V329H239Z" fill="#14181d"/>
+  <path d="M100.8 329.5H244.8V331Q244.8 334.6 241 334.9H101Z" fill="#14181d"/>
+  <path d="M112.3 334.9V328A17 17 0 0 1 146.3 328V334.9ZM202.9 334.9V328A17 17 0 0 1 236.9 328V334.9Z" fill="#14181d"/>
+  ${turbine(129.3, 328.6, 14.2)}${turbine(219.9, 328.6, 14.2)}`,
   // bestelbus (4,9 × 1,97 m, wielbasis 3,0 m): plat dak, rechte achterkant, korte motorkap, schuifdeur
   bus: () => `
   <ellipse cx="172" cy="343" rx="78" ry="3" fill="#000" opacity=".32"/>

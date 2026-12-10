@@ -77,6 +77,8 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.10.3: berging kleiner; thuisaccu als platte thuisbatterij met lichtbalk op een extra accu.
+- v0.10.2: SUV opnieuw getekend naar het voorbeeld (zwarte ruitenband en wielkasten, turbinevelgen, ledstrip).
 - v0.10.1: meerdere SolarEdge-omvormers (IP-adressen met komma), waarden opgeteld; per omvormer vermogen/opbrengst/temperatuur/status in de status.
 - v0.10.0: SolarEdge-omvormer lokaal via Modbus TCP (SunSpec, poort 1502): live zonnestroom, totale opbrengst, status; verbruik = net + omvormer + Solarbank. Instellen bij Instellingen → SolarEdge-omvormer.
 - v0.9.2: auto's opnieuw getekend op echte verhoudingen (SUV 4,65×1,62 m, bus 4,9×1,97 m, hatchback 4,28×1,46 m).
