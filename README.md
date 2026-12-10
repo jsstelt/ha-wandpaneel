@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.18.2: Zon en accu – 24-uursgrafiek en "Vandaag" voor de zonnepanelen (totaal) en per omvormer.
 - v0.18.1: Hue indelen – de hele tegel is tikbaar om een lamp te kiezen (was alleen de bovenkant).
 - v0.18.0: easter eggs – tik op de maan (avond): spaceshuttle landt achter de maan en een astronautje loopt over de rand; tik op het huis: voordeur gaat open en een zwarte kat rent weg.
 - v0.17.1: HomeWizard-pagina – stekkers als kaarten met schakelaar, nu/vandaag/totaal en een grafiek van de laatste 24 uur; ook grafieken bij de kWh-meters en de P1 (teruglevering groen). Historie per 10 min in /data/historie.json (/api/historie). Hue: lege kamers verborgen.

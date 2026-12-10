@@ -59,6 +59,11 @@ async def meten(hist, verzamelaar, cfg):
             for m in verzamelaar.meters(cfg):
                 if m["ok"]:
                     hist.meet("m:" + m["id"], m["w"], m["kwh"])
+            se = verzamelaar.bronnen.get("solaredge")
+            if se and se.ok:
+                hist.meet("se", se.waarden.get("zon"), se.waarden.get("zon_kwh"))
+                for o in se.waarden.get("omvormers") or []:
+                    hist.meet("se:" + o["host"], o.get("w"), o.get("kwh"))
             hw = verzamelaar.bronnen.get("homewizard")
             p1 = (hw.waarden.get("p1") or {}) if hw and hw.ok else {}
             if p1.get("active_power_w") is not None:

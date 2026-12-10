@@ -337,12 +337,14 @@ const leeg = t => `<div class="leeg">${t}</div>`;
 let HIST = null, HIST_T = 0;
 function demoHist() {
   const nu = Date.now() / 1000, reeks = {};
-  for (const sl of ['p1', ...METERS.map(m => 'm:' + m.id)]) {
+  const se = (LAATST && LAATST.solaredge) || {};
+  for (const sl of ['p1', ...METERS.map(m => 'm:' + m.id), 'se', ...(se.omvormers || []).map(o => 'se:' + o.host)]) {
     let kwh = 100, r = [], basis = sl === 'p1' ? 400 : 20 + (sl.length * 37) % 120;
     for (let t = Math.floor((nu - 86400) / 600) * 600; t <= nu; t += 600) {
       const u = new Date(t * 1000).getHours() + new Date(t * 1000).getMinutes() / 60;
       let w = basis * (0.4 + 0.6 * Math.max(0, Math.sin((u - 6) / 24 * 2 * Math.PI))) + (u > 17 && u < 22 ? basis * 1.5 : 0) + Math.random() * basis * .2;
       if (sl === 'p1' && u > 10 && u < 15) w -= 900 * Math.sin((u - 10) / 5 * Math.PI);
+      if (sl.startsWith('se')) w = u > 8.5 && u < 16.5 ? (sl === 'se' ? 2400 : 1200) * Math.sin((u - 8.5) / 8 * Math.PI) * (.8 + Math.random() * .2) : 0;
       kwh += Math.max(0, w) / 6000; r.push([t, Math.round(w), +kwh.toFixed(3)]);
     }
     reeks[sl] = r;
@@ -420,6 +422,7 @@ function hwPagina(s) {
 }
 
 function energiePagina(s) {
+  histHalen();
   const a = s.anker, se = s.solaredge, w = s.waarden || {};
   let h = '';
   if (a) {
@@ -430,10 +433,12 @@ function energiePagina(s) {
   }
   if (se) {
     h += `<h2>Zonnepanelen</h2><div class="kaart"><div class="stats">${stat('Nu', watt(w.zon != null ? w.zon : se.zon))}${stat('Omvormers', watt(se.zon))}
-      ${stat('Van de panelen (DC)', watt(se.zon_dc))}${stat('Totale opbrengst', getal(se.zon_kwh, 0) + ' kWh')}</div></div>
+      ${stat('Van de panelen (DC)', watt(se.zon_dc))}${stat('Totale opbrengst', getal(se.zon_kwh, 0) + ' kWh')}
+      ${vandaagKwh('se') != null ? stat('Vandaag', kwh(vandaagKwh('se'))) : ''}</div>${grafiek('se', '#ffcc00')}</div>
       <h2>Omvormers</h2><div class="kaarten">${(se.omvormers || []).map((o, i) => `<div class="kaart"><div class="kaartrij">${icoon('zon', '#ffcc00')}
         <div><b>Omvormer ${i + 1}</b><div class="sub">${esc(o.host)} · ${esc(o.status)}</div></div></div>
-        <div class="stats">${stat('Nu', watt(o.w))}${stat('Opbrengst', getal(o.kwh, 0) + ' kWh')}${stat('Temperatuur', getal(o.temp, 0) + ' °C')}</div></div>`).join('')}
+        <div class="stats">${stat('Nu', watt(o.w))}${stat('Opbrengst', getal(o.kwh, 0) + ' kWh')}${stat('Temperatuur', getal(o.temp, 0) + ' °C')}
+        ${vandaagKwh('se:' + o.host) != null ? stat('Vandaag', kwh(vandaagKwh('se:' + o.host))) : ''}</div>${grafiek('se:' + o.host, '#ffcc00')}</div>`).join('')}
       ${(se.fouten || []).map(f => `<div class="kaart"><div class="sub">${esc(f)}</div></div>`).join('')}</div>`;
   }
   return h || leeg('Geen accu of omvormers ingesteld.');
