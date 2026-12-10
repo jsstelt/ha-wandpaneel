@@ -88,7 +88,7 @@ async function laden() {
   cfg = d.config;
   $('#instellingen').style.display = '';
   $('#naam').value = cfg.naam;
-  $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon;
+  $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon; $('#plaats').value = cfg.locatie.plaats || '';
   themaTekenen(); stalenTekenen();
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   sceneTekenen();
@@ -135,7 +135,7 @@ function schuif(i, r) {
 $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
-    locatie: {lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
+    locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
     uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: cfg.uiterlijk.scene || 'woning'},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
@@ -217,3 +217,22 @@ function spelersTekenen() {
     spelersTekenen();
   };
 }
+
+// ── plaats zoeken voor het weer ──
+async function plaatsZoeken() {
+  const q = $('#plaats').value.trim(), l = $('#plaatsen');
+  if (q.length < 2) return;
+  l.innerHTML = '<div class="rij sub">Zoeken…</div>';
+  try {
+    const d = await (await fetch('/api/admin/plaats?q=' + encodeURIComponent(q))).json();
+    const p = d.plaatsen || [];
+    l.innerHTML = !p.length ? '<div class="rij sub">Niets gevonden</div>' : p.map((x, i) =>
+      `<button type="button" class="rij plaats-keuze" data-i="${i}"><span>${esc(x.naam)}</span><span class="sub">${esc([x.regio, x.land].filter(Boolean).join(', '))}</span></button>`).join('');
+    l.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+      const x = p[+b.dataset.i];
+      $('#plaats').value = x.naam; $('#lat').value = x.lat; $('#lon').value = x.lon; l.innerHTML = '';
+    });
+  } catch (e) { l.innerHTML = '<div class="rij sub">Zoeken lukt nu niet</div>'; }
+}
+$('#plaats-zoek').onclick = plaatsZoeken;
+$('#plaats').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); plaatsZoeken(); } };

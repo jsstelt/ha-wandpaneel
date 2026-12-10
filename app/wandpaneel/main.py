@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.6.2"
+VERSIE = "0.7.1"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -82,6 +82,7 @@ def state():
         "waarden": verzamelaar.waarden(cfg),
         "meters": verzamelaar.meters(cfg),
         "weer": _bronwaarden("weer"),
+        "plaats": cfg["locatie"].get("plaats", ""),
         "sonos": _sonos(),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
@@ -230,3 +231,23 @@ async def sonos_hoes(sid: str):
         raise HTTPException(502, "Hoes niet bereikbaar")
     soort = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
     return Response(data, media_type=soort, headers={"Cache-Control": "max-age=3600"})
+
+
+@app.get("/api/admin/plaats")
+async def plaats_zoeken(request: Request, q: str = ""):
+    """Plaatsnaam → coördinaten (Open-Meteo geocoding; alleen de getypte naam gaat mee)."""
+    eis_admin(request)
+    q = q.strip()[:80]
+    if len(q) < 2:
+        return {"plaatsen": []}
+    import aiohttp
+    try:
+        async with verzamelaar.sessie.get("https://geocoding-api.open-meteo.com/v1/search",
+                                          params={"name": q, "count": 8, "language": "nl", "format": "json"},
+                                          timeout=aiohttp.ClientTimeout(total=8)) as r:
+            d = await r.json()
+    except Exception:                           # noqa: BLE001
+        raise HTTPException(502, "Zoeken lukt nu niet")
+    return {"plaatsen": [{"naam": p.get("name"), "regio": p.get("admin1") or "", "land": p.get("country") or "",
+                          "lat": round(p["latitude"], 3), "lon": round(p["longitude"], 3)}
+                         for p in d.get("results", []) or []]}

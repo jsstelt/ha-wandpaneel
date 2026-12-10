@@ -52,13 +52,13 @@ const STROMEN = {
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
   },
   woning: {
-    'zon':      ['M190 84L340 176M398 193V254', '#ffd54f'],
-    'accu-uit': ['M564 276V262H411', '#35a7ff'],
-    'accu-in':  ['M411 262H564V276', '#35a7ff'],
-    'net-in':   ['M800 344H408Q398 344 398 334V280', '#3ddc4a'],
-    'net-uit':  ['M398 280V334Q398 344 408 344H800', '#c158ff'],
-    'auto':     ['M398 280V306H302', '#2ee6c8'],
-    'airco':    ['M385 267H350', '#5ac8fa'],
+    'zon':      ['M175 80L330 150M390 168V237', '#ffd54f'],
+    'accu-uit': ['M580 282V250H403', '#35a7ff'],
+    'accu-in':  ['M403 250H580V282', '#35a7ff'],
+    'net-in':   ['M800 340H400Q390 340 390 330V263', '#3ddc4a'],
+    'net-uit':  ['M390 263V330Q390 340 400 340H800', '#c158ff'],
+    'auto':     ['M390 263V330Q390 340 380 340H322', '#2ee6c8'],
+    'airco':    ['M377 250H310', '#5ac8fa'],
   },
 };
 
@@ -123,7 +123,7 @@ const KORTEDAG = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
 
 const RECHTS = {
   klok: () => `<div class="kaart klok"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div></div>`,
-  weer: () => `<div class="kaart weer"><div class="kaartkop">Weer</div><div id="weer"><div class="sub">Laden…</div></div></div>`,
+  weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div id="weer"><div class="sub">Laden…</div></div></div>`,
   sonos: () => `<div class="kaart sonos"><div class="kaartkop">Muziek</div><div class="kamers" id="kamers"></div>
       <div class="media"><div class="hoes" id="hoes">${knop('noot')}</div>
         <div class="titels"><b id="s-titel">–</b><span id="s-artiest"></span></div></div>
@@ -173,6 +173,7 @@ function opbouwen(tegels) {
 }
 
 // ── Sonos ──
+let PLAATS = '';
 let SPELERS = [], SPELER = localStorage.getItem('sonos-kamer') || '', bezig = 0;
 function gekozen() {
   return SPELERS.find(p => p.id === SPELER) || SPELERS.find(p => p.speelt) || SPELERS[0];
@@ -221,6 +222,7 @@ function sonosTekenen() {
 
 // ── weer en klok ──
 function weerTekenen(wd) {
+  const kop = $('#weerkop'); if (kop) kop.textContent = PLAATS ? 'Weer · ' + PLAATS : 'Weer';
   const el = $('#weer'); if (!el) return;
   if (!wd) { el.innerHTML = '<div class="sub">Geen weergegevens</div>'; return; }
   const [, tekst] = weerSoort(wd.code, wd.dag);
@@ -241,6 +243,7 @@ function bijwerken(s) {
   METERS = s.meters || [];
   SCENEKEUZE = (s.uiterlijk && s.uiterlijk.scene) || 'woning';
   SPELERS = s.sonos || [];
+  PLAATS = s.plaats || '';
   const sleutel = s.tegels.join(',') + V + SCENEKEUZE + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length;
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();

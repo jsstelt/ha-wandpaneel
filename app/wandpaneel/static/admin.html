@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.6.2">
-<link rel="stylesheet" href="/static/style.css?v=0.6.2">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.7.1">
+<link rel="stylesheet" href="/static/style.css?v=0.7.1">
 </head>
 <body>
 <div class="admin">
@@ -29,10 +29,12 @@
     <h2>Algemeen</h2>
     <div class="card">
       <div class="rij"><label for="naam">Naam</label><input type="text" id="naam"></div>
+      <div class="rij"><label for="plaats">Plaats</label><input type="text" id="plaats" placeholder="bv. Utrecht" autocomplete="off"><button type="button" class="knop grijs klein" id="plaats-zoek">Zoek</button></div>
+      <div id="plaatsen"></div>
       <div class="rij"><label for="lat">Breedtegraad</label><input type="number" step="0.01" id="lat"></div>
       <div class="rij"><label for="lon">Lengtegraad</label><input type="number" step="0.01" id="lon"></div>
     </div>
-    <p class="voet">De naam staat bovenaan het dashboard. Met de ligging berekent het paneel zonsopkomst en -ondergang.</p>
+    <p class="voet">De naam staat bovenaan het dashboard. Typ je plaats en tik op <b>Zoek</b>; de ligging wordt dan ingevuld. Die gebruikt het paneel voor het weer en voor zonsopkomst en -ondergang.</p>
 
     <h2>Uiterlijk</h2>
     <div class="card">
@@ -110,6 +112,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.6.2"></script>
+<script src="/static/admin.js?v=0.7.1"></script>
 </body>
 </html>

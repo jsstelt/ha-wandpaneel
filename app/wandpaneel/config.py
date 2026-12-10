@@ -14,7 +14,7 @@ GEHEIM = {"password", "token", "api_token", "app_key"}
 
 STANDAARD = {
     "naam": "Thuis",
-    "locatie": {"lat": 52.37, "lon": 4.89},     # voor zonsopkomst/-ondergang (dag/nacht)
+    "locatie": {"plaats": "Amsterdam", "lat": 52.37, "lon": 4.89},     # voor zonsopkomst/-ondergang (dag/nacht)
     "bronnen": {
         "homewizard": {"aan": False, "host": "", "api": "v1"},
         "anker": {"aan": False, "email": "", "password": "", "land": "NL", "interval": 60},
