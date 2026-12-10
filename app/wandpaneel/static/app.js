@@ -438,7 +438,7 @@ function energiePagina(s) {
       <h2>Omvormers</h2><div class="kaarten">${(se.omvormers || []).map((o, i) => `<div class="kaart"><div class="kaartrij">${icoon('zon', '#ffcc00')}
         <div><b>Omvormer ${i + 1}</b><div class="sub">${esc(o.host)} · ${esc(o.status)}</div></div></div>
         <div class="stats">${stat('Nu', watt(o.w))}${stat('Opbrengst', getal(o.kwh, 0) + ' kWh')}${stat('Temperatuur', getal(o.temp, 0) + ' °C')}
-        ${vandaagKwh('se:' + o.host) != null ? stat('Vandaag', kwh(vandaagKwh('se:' + o.host))) : ''}</div>${grafiek('se:' + o.host, '#ffcc00')}</div>`).join('')}
+        ${vandaagKwh('se:' + o.host) != null ? stat('Vandaag', kwh(vandaagKwh('se:' + o.host))) : ''}</div></div>`).join('')}
       ${(se.fouten || []).map(f => `<div class="kaart"><div class="sub">${esc(f)}</div></div>`).join('')}</div>`;
   }
   return h || leeg('Geen accu of omvormers ingesteld.');
