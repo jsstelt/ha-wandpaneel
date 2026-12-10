@@ -75,55 +75,68 @@ const wiel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#16181c"/>
   <g stroke="#6b737d" stroke-width="1.6" stroke-linecap="round">${[0, 72, 144, 216, 288].map(h =>
     `<path d="M${x} ${y}l${(Math.sin(h * Math.PI / 180) * r * .58).toFixed(2)} ${(-Math.cos(h * Math.PI / 180) * r * .58).toFixed(2)}"/>`).join('')}</g>
   <circle cx="${x}" cy="${y}" r="${r * .17}" fill="#4a515b"/>`;
+// Verhoudingen naar echte maten (± 30 px per meter, gelijk aan de voordeur van 2,1 m).
 const AUTOS = {
+  // lange elektrische SUV (4,65 × 1,62 m, wielbasis 2,77 m): lage motorkap, lange schuine voorruit, dakrails
   suv: () => `
-  <ellipse cx="176" cy="344" rx="76" ry="3.5" fill="#000" opacity=".32"/>
-  <path d="M104 325V306Q104 299 111 297L126 293Q138 280 152 277L196 276Q208 276 216 283L228 294L238 297Q245 299 245 308V325Q245 331 238 331H110Q104 331 104 325Z" fill="url(#a-lak)"/>
-  <path d="M104 318H245V325Q245 331 238 331H110Q104 331 104 325Z" fill="#25282d"/>
-  <path d="M131 293Q140 284 150 282L152 293Z" fill="url(#a-ruit)"/>
-  <path d="M156 293V281L178 280V293Z" fill="url(#a-ruit)"/>
-  <path d="M182 280H195Q204 280 210 286L218 293H182Z" fill="url(#a-ruit)"/>
-  <path d="M160 293L170 281H175L165 293Z" fill="#fff" opacity=".14"/>
-  <path d="M150 276.5H200" stroke="#2a2d33" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M112 303H240" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>
-  <path d="M180 294V318M154 294Q153 306 155 318" stroke="#1d2024" stroke-opacity=".5" stroke-width="1"/>
-  <path d="M161 300h8M190 300h8" stroke="#1d2024" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M213 290l7-1.5v5h-7z" fill="url(#a-lak)" stroke="#1d2024" stroke-opacity=".4" stroke-width=".8"/>
-  <path d="M233 299L245 301V305L235 304Z" fill="#eaf4ff"/><path d="M236 306.5H245" stroke="#9fb4c8" stroke-width="1"/>
-  <path d="M104 301H112L111 306H104Z" fill="#c93434"/><path d="M104 302.5H111" stroke="#ff8a8a" stroke-width=".8"/>
-  <path d="M114 331A18 18 0 0 1 150 331M200 331A18 18 0 0 1 236 331" fill="none" stroke="#25282d" stroke-width="5"/>
-  ${wiel(132, 331, 14)}${wiel(218, 331, 14)}`,
+  <ellipse cx="176" cy="343" rx="74" ry="3" fill="#000" opacity=".32"/>
+  <path d="M108 337L106 330V314Q106 304 110 299L114 296Q150 292 186 294L214 308L238 312Q244 314 245 319V331Q245 336 241 337Z" fill="url(#a-lak)"/>
+  <path d="M121 306.5L126 298.5Q150 295.6 184 296.6L208.5 308.5Z" fill="url(#a-ruit)"/>
+  <path d="M121 306.5L126 298.5Q150 295.6 184 296.6L208.5 308.5Z" fill="none" stroke="#c9ced3" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M130.5 298L139 297.3L136.5 306.6L127.5 306.6Z" fill="url(#a-lak)"/>
+  <path d="M168 296V307.6" stroke="#15171a" stroke-width="2.2"/>
+  <path d="M175 307.6L184 296.6H188L179 307.6Z" fill="#fff" opacity=".13"/>
+  <path d="M127 294.8Q152 291.4 181 292.4" stroke="#b8bec5" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M110 311.5Q170 309.5 237 313.5" stroke="#fff" stroke-opacity=".24" stroke-width="1.1" fill="none"/>
+  <path d="M113 325H240" stroke="#000" stroke-opacity=".14" stroke-width="1.2"/>
+  <path d="M204.5 309Q203 321 205 331M168 308V331M134.5 308Q132.5 320 135 331" stroke="#000" stroke-opacity=".3" stroke-width=".9" fill="none"/>
+  <path d="M188 313.5h6M151 313h6" stroke="#15171a" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M205 305.5l6.5-1v4.5h-6.5z" fill="#15171a"/>
+  <path d="M232 312.8L243.4 315.3V317.6L235.5 316.4Z" fill="#eaf4ff"/>
+  <path d="M234 318.6H244.6" stroke="#d6e6f5" stroke-width=".8"/>
+  <path d="M240.5 321H245V328H241.5Z" fill="#15171a"/>
+  <path d="M106 305.5L114 304.8V308.6L106 309.3Z" fill="#c93434"/>
+  <path d="M107 332H244L241 337H108Z" fill="#1d2024"/>
+  <path d="M121.5 337A14.5 14.5 0 0 1 150.5 337ZM204.5 337A14.5 14.5 0 0 1 233.5 337Z" fill="#1d2024"/>
+  ${wiel(136, 331.5, 11.5)}${wiel(219, 331.5, 11.5)}`,
+  // bestelbus (4,9 × 1,97 m, wielbasis 3,0 m): plat dak, rechte achterkant, korte motorkap, schuifdeur
   bus: () => `
-  <ellipse cx="172" cy="344" rx="78" ry="3.5" fill="#000" opacity=".32"/>
-  <path d="M100 325V266Q100 259 107 259H206Q214 259 218 266L232 293Q244 296 244 306V325Q244 331 238 331H106Q100 331 100 325Z" fill="url(#a-lak)"/>
-  <path d="M100 318H244V325Q244 331 238 331H106Q100 331 100 325Z" fill="#25282d"/>
-  <path d="M106 266H149V289H106Z" fill="url(#a-ruit)"/>
-  <path d="M155 266H186V289H155Z" fill="url(#a-ruit)"/>
-  <path d="M191 266H209Q214 266 216 270L226 289H191Z" fill="url(#a-ruit)"/>
-  <path d="M196 289L208 266H213L201 289Z" fill="#fff" opacity=".14"/>
-  <path d="M152 263V318M188 263V318M153 292H187" stroke="#1d2024" stroke-opacity=".45" stroke-width="1"/>
-  <path d="M104 296H240" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
-  <path d="M157 300h7M196 300h7" stroke="#1d2024" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M218 282l7-1.5v6h-7z" fill="url(#a-lak)" stroke="#1d2024" stroke-opacity=".4" stroke-width=".8"/>
-  <path d="M232 294L244 297V302L234 301Z" fill="#eaf4ff"/>
-  <path d="M236 304H244V313H236Z" fill="#1d2024"/><path d="M237 307H244M237 310H244" stroke="#4b525d" stroke-width="1"/>
-  <rect x="100" y="268" width="4" height="22" rx="1.5" fill="#c93434"/>
-  <path d="M112 331A17 17 0 0 1 146 331M196 331A17 17 0 0 1 230 331" fill="none" stroke="#25282d" stroke-width="5"/>
-  ${wiel(129, 331, 13.5)}${wiel(213, 331, 13.5)}`,
+  <ellipse cx="172" cy="343" rx="78" ry="3" fill="#000" opacity=".32"/>
+  <path d="M100 338L99 331V290Q99 284 105 284H199Q204 284 206 288L227 309L242 313Q246 314 246 319V332Q246 337 242 338Z" fill="url(#a-lak)"/>
+  <path d="M104 289.5Q104 288 105.5 288H149V305H104Z" fill="url(#a-ruit)"/>
+  <path d="M154 288H191V305H154Z" fill="url(#a-ruit)"/>
+  <path d="M196 288H203.5L221.5 306.5H196Z" fill="url(#a-ruit)"/>
+  <path d="M201 306.5L196 300V293L209 306.5Z" fill="#fff" opacity=".12"/>
+  <path d="M151.5 286V333M193.5 286V333" stroke="#000" stroke-opacity=".32" stroke-width=".9"/>
+  <path d="M104 308.5H150" stroke="#15171a" stroke-opacity=".55" stroke-width="1.2"/>
+  <path d="M100 315H244" stroke="#fff" stroke-opacity=".26" stroke-width="1.1"/>
+  <path d="M100 317H244" stroke="#000" stroke-opacity=".16" stroke-width="1.1"/>
+  <path d="M158 311h7M199 311h7" stroke="#15171a" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M211.5 297.5l5-.8v5h-5z" fill="#15171a"/>
+  <path d="M234 313.8L245.2 316.2V319.4L237 318.6Z" fill="#eaf4ff"/>
+  <path d="M240.5 322H246V328.5H241.5Z" fill="#15171a"/><path d="M241.5 324.2H246M241.5 326.4H246" stroke="#8d949b" stroke-width=".6"/>
+  <rect x="99" y="291" width="2.4" height="15" rx="1" fill="#c93434"/>
+  <path d="M108 334H238" stroke="#1d2024" stroke-width="3"/>
+  <path d="M112.5 338A13.5 13.5 0 0 1 139.5 338ZM202.5 338A13.5 13.5 0 0 1 229.5 338Z" fill="#1d2024"/>
+  ${wiel(126, 332.5, 10.5)}${wiel(216, 332.5, 10.5)}`,
+  // compacte hatchback (4,28 × 1,46 m, wielbasis 2,63 m): dikke C-stijl, steile achterklep
   hatchback: () => `
-  <ellipse cx="175" cy="343" rx="68" ry="3.5" fill="#000" opacity=".3"/>
-  <path d="M112 324V311Q112 303 120 301L140 297L158 284Q164 280 172 280H204Q213 280 219 286L230 297Q238 299 238 307V324Q238 330 232 330H118Q112 330 112 324Z" fill="url(#a-lak)"/>
-  <path d="M112 319H238V324Q238 330 232 330H118Q112 330 112 324Z" fill="#25282d"/>
-  <path d="M150 297L162 286Q165 284 169 284H184V297Z" fill="url(#a-ruit)"/>
-  <path d="M188 284H203Q209 284 213 288L221 297H188Z" fill="url(#a-ruit)"/>
-  <path d="M120 302H236" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>
-  <path d="M186 299V319M150 299Q149 310 151 319" stroke="#1d2024" stroke-opacity=".5" stroke-width="1"/>
-  <path d="M160 304h7M194 304h7" stroke="#1d2024" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M214 293l6-1.3v4.5h-6z" fill="url(#a-lak)"/>
-  <path d="M229 301L238 303V307L231 306Z" fill="#eaf4ff"/>
-  <path d="M112 303H118V309H112Z" fill="#c93434"/>
-  <path d="M124 330A17 17 0 0 1 158 330M196 330A17 17 0 0 1 230 330" fill="none" stroke="#25282d" stroke-width="5"/>
-  ${wiel(141, 330, 13)}${wiel(213, 330, 13)}`,
+  <ellipse cx="180" cy="343" rx="66" ry="3" fill="#000" opacity=".3"/>
+  <path d="M117 337L115 330V313Q115 306 118 302L124 299Q150 297 178 298.5L206 310L236 314Q243 315.5 244 320V331Q244 336 240 337Z" fill="url(#a-lak)"/>
+  <path d="M125 308.5L129 301.5Q150 299.6 176 300.6L200 310.5Z" fill="url(#a-ruit)"/>
+  <path d="M134.5 301L146 300.2L142 309.6L130.5 309.2Z" fill="url(#a-lak)"/>
+  <path d="M168 300V310" stroke="#15171a" stroke-width="2"/>
+  <path d="M176 310L184 301H188L180 310Z" fill="#fff" opacity=".13"/>
+  <path d="M118 314Q175 311.5 237 315.5" stroke="#fff" stroke-opacity=".24" stroke-width="1.1" fill="none"/>
+  <path d="M197 311Q196 322 198 331M168 311V331" stroke="#000" stroke-opacity=".3" stroke-width=".9" fill="none"/>
+  <path d="M182 315.5h6M150 315h6" stroke="#15171a" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M197 307l6-1v4h-6z" fill="#15171a"/>
+  <path d="M231 314L243 316.6V319L234 317.8Z" fill="#eaf4ff"/>
+  <path d="M240 322H244V328H241Z" fill="#15171a"/>
+  <path d="M115 306L121 305.4V310L115 310.5Z" fill="#c93434"/>
+  <path d="M116 332.5H243L240 337H117Z" fill="#1d2024"/>
+  <path d="M124.5 337A13.5 13.5 0 0 1 151.5 337ZM203.5 337A13.5 13.5 0 0 1 230.5 337Z" fill="#1d2024"/>
+  ${wiel(138, 332.5, 10.5)}${wiel(217, 332.5, 10.5)}`,
 };
 function autolaag(auto) {
   const soort = AUTOS[auto && auto.type] ? auto.type : 'suv', k = (auto && auto.kleur) || '#6e7378';
@@ -151,8 +164,8 @@ function autolaag(auto) {
   <circle cx="254" cy="313" r="1.6" fill="#3ddc4a"/>
   ${AUTOS[soort]()}
   <!-- laadkabel naar de laadklep -->
-  <rect x="240" y="308" width="4" height="5" rx="1" fill="#1d2024"/>
-  <path d="M251 318Q246 330 242 312" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="238" y="319" width="4" height="4.5" rx="1" fill="#1d2024"/>
+  <path d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
 }
 const heeftLader = () => METERS.some(m => m.soort === 'auto');

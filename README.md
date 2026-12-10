@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.9.2: auto's opnieuw getekend op echte verhoudingen (SUV 4,65×1,62 m, bus 4,9×1,97 m, hatchback 4,28×1,46 m).
 - v0.9.0: berging naast het huis met de thuisaccu als echte batterij (staande cel, pluspool, groene band, laadvenster); auto kiesbaar (SUV, bus, hatchback) met eigen kleur in de instellingen.
 - v0.8.0: Klassiek bijgewerkt: accu liggend, dakraam weg, lichtstraat in de nok boven de slaapkamer, geen licht bij de deur, draaiende windmolens met meer detail (3 stuks), auto op een oprit met laadpaal (alleen als er een laadpaal-meter is) met laadlijn.
 - v0.7.2: tekening Klassiek weer standaard; keuze Woning tijdelijk verborgen (woning.svg blijft in de repo).
