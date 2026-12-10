@@ -133,7 +133,7 @@ class Tado(Bron):
         h = {"Authorization": "Bearer " + await self._token(sessie)}
         basis = f"{HOPS}/homes/{self.home}/rooms/{zid}"
         if schema:
-            async with sessie.post(basis + "/resumeSchedule", headers=h, timeout=T) as r:
+            async with sessie.post(basis + "/resumeSchedule", headers=h, json={}, timeout=T) as r:   # tado X eist JSON
                 r.raise_for_status()
             return
         setting = {"power": "OFF"} if uit else {"power": "ON", "temperature": {"value": round(max(5, min(25, float(temp))) * 2) / 2}}

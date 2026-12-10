@@ -19,6 +19,7 @@ const ICO = {
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   thermo: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
+  lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
 };
@@ -395,18 +396,102 @@ function mengKleur(hex, doel, t) {
   return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 const briPct = b => Math.max(1, Math.round((b || 0) / 254 * 100));
+// ── Hue: eigen volgorde en samengevoegde lampen (bewaard op de server, toegepast hier) ──
+let HUE_IND = null, HUE_EDIT = false;
+const HUE_KEUS = new Set();
+const hueInd = s => HUE_IND || (s.hue && s.hue.indeling) || {kamers: [], lampen: {}, samen: []};
+function opVolgorde(items, lijst) {
+  const plek = new Map((lijst || []).map((id, n) => [id, n]));
+  return items.map((x, n) => [x, n]).sort((a, b) => ((plek.has(a[0].id) ? plek.get(a[0].id) : 1e6) - (plek.has(b[0].id) ? plek.get(b[0].id) : 1e6)) || a[1] - b[1]).map(a => a[0]);
+}
+function hueIndelen(h, ind) {
+  const kamers = (h.kamers || []).map(k => ({...k, lampen: [...k.lampen]}));
+  const alle = new Map(kamers.flatMap(k => k.lampen.map(l => [l.id, l])));
+  const lidVan = new Map();
+  for (const s of ind.samen || []) {
+    const leden = s.lampen.map(i => alle.get(i)).filter(Boolean); if (!leden.length) continue;
+    const aan = leden.filter(l => l.aan && l.bereikbaar), vb = (aan[0] || leden[0]);
+    const v = {id: 's:' + s.id, naam: s.naam, samen: leden.map(l => l.id), aan: aan.length > 0,
+      bereikbaar: leden.some(l => l.bereikbaar), dimbaar: leden.some(l => l.dimbaar),
+      bri: aan.length ? Math.round(aan.reduce((t, l) => t + (l.bri || 0), 0) / aan.length) : vb.bri, modus: vb.modus, xy: vb.xy, ct: vb.ct};
+    leden.forEach(l => lidVan.set(l.id, v));
+  }
+  const geplaatst = new Set();
+  for (const k of kamers) {
+    const nieuw = [];
+    for (const l of k.lampen) {
+      const v = lidVan.get(l.id);
+      if (!v) nieuw.push(l);
+      else if (!geplaatst.has(v.id)) { geplaatst.add(v.id); nieuw.push(v); }   // in de kamer van de eerste lamp
+    }
+    k.lampen = opVolgorde(nieuw, (ind.lampen || {})[k.id]);
+  }
+  return opVolgorde(kamers, ind.kamers);
+}
+async function hueIndOpslaan(ind) {
+  HUE_IND = ind; pgHtml = ''; paginaTekenen(LAATST);
+  if (DEMO) return;
+  try {
+    const r = await fetch('/api/hue/indeling', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(ind)});
+    if (!r.ok) throw 0;
+    if (LAATST && LAATST.hue) LAATST.hue.indeling = (await r.json()).indeling;
+  } catch (e) { toon('Indeling niet bewaard'); }
+}
+function hueBewerk(b) {
+  const ind = JSON.parse(JSON.stringify(hueInd(LAATST))), kamers = hueIndelen(LAATST.hue, ind);
+  ind.lampen = ind.lampen || {}; ind.samen = ind.samen || [];
+  const schuif = (lijst, id, d) => { const i = lijst.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= lijst.length) return false; [lijst[i], lijst[j]] = [lijst[j], lijst[i]]; return true; };
+  const a = b.dataset.he;
+  if (a === 'aan' || a === 'klaar') { HUE_EDIT = a === 'aan'; HUE_KEUS.clear(); pgHtml = ''; paginaTekenen(LAATST); return; }
+  if (a === 'kamer') {
+    const ids = kamers.map(k => k.id);
+    if (schuif(ids, b.dataset.id, +b.dataset.d)) { ind.kamers = ids; hueIndOpslaan(ind); }
+  } else if (a === 'lamp') {
+    const k = kamers.find(k => k.lampen.some(l => l.id === b.dataset.id)), ids = k.lampen.map(l => l.id);
+    if (schuif(ids, b.dataset.id, +b.dataset.d)) { ind.lampen[k.id] = ids; hueIndOpslaan(ind); }
+  } else if (a === 'kies') {
+    HUE_KEUS.has(b.dataset.id) ? HUE_KEUS.delete(b.dataset.id) : HUE_KEUS.add(b.dataset.id); pgHtml = ''; paginaTekenen(LAATST);
+  } else if (a === 'samen') {
+    const leden = [];
+    for (const id of HUE_KEUS) {
+      if (id.startsWith('s:')) { const s = ind.samen.find(s => 's:' + s.id === id); if (s) { leden.push(...s.lampen); ind.samen = ind.samen.filter(x => x !== s); } }
+      else leden.push(id);
+    }
+    if (leden.length < 2) return toon('Kies minstens 2 lampen');
+    const naam = (prompt('Naam voor deze lamp:', 'Lampen') || '').trim(); if (!naam) return;
+    ind.samen.push({id: Date.now().toString(36), naam, lampen: [...new Set(leden)]});
+    HUE_KEUS.clear(); hueIndOpslaan(ind);
+  } else if (a === 'los') {
+    ind.samen = ind.samen.filter(s => 's:' + s.id !== b.dataset.id); HUE_KEUS.delete(b.dataset.id); hueIndOpslaan(ind);
+  } else if (a === 'naam') {
+    const s = ind.samen.find(s => 's:' + s.id === b.dataset.id); if (!s) return;
+    const naam = (prompt('Nieuwe naam:', s.naam) || '').trim(); if (naam) { s.naam = naam; hueIndOpslaan(ind); }
+  } else if (a === 'herstel') {
+    if (confirm('Standaardvolgorde terugzetten en samengevoegde lampen losmaken?')) { HUE_KEUS.clear(); hueIndOpslaan({kamers: [], lampen: {}, samen: []}); }
+  }
+}
 function huePagina(s) {
   const h = s.hue || {status: 'uit'};
   if (h.status === 'uit') return leeg('Hue is nog niet gekoppeld. Open de <a href="/admin">instellingen</a> → <b>Philips Hue</b> → Koppelen.');
   if (h.status === 'fout') return leeg('Hue-bridge: ' + esc(h.fout || 'niet bereikbaar'));
-  return h.kamers.map(k => `<div class="huekop"><h2>${esc(k.naam)}</h2>
-    ${k.id !== '0' ? `<div class="huebed">${k.bri != null ? `<input type="range" min="1" max="254" value="${k.bri}" data-hue-bri="${esc(k.id)}" style="--v:${briPct(k.bri)}%" aria-label="Helderheid ${esc(k.naam)}">` : ''}
+  const kamers = hueIndelen(h, hueInd(s)), E = HUE_EDIT;
+  const pijl = (soort, id, d, tekst, uit) => `<button type="button" class="hpijl" data-he="${soort}" data-id="${esc(id)}" data-d="${d}" ${uit ? 'disabled' : ''} aria-label="${tekst}">${d < 0 ? (soort === 'kamer' ? '↑' : '←') : (soort === 'kamer' ? '↓' : '→')}</button>`;
+  const balk = E
+    ? `<div class="huebalk bewerk"><span>Tik op lampen om ze te kiezen · pijlen = volgorde</span>
+        <button type="button" data-he="samen" ${HUE_KEUS.size < 2 ? 'disabled' : ''}>Samenvoegen${HUE_KEUS.size ? ' (' + HUE_KEUS.size + ')' : ''}</button>
+        <button type="button" data-he="herstel">Standaard</button><button type="button" class="klaar" data-he="klaar">Klaar</button></div>`
+    : `<div class="huebalk"><button type="button" data-he="aan">Indelen</button></div>`;
+  return balk + kamers.map((k, ki) => `<div class="huekop"><h2>${esc(k.naam)}</h2>
+    ${E ? `<div class="huebed">${pijl('kamer', k.id, -1, 'Kamer omhoog', ki === 0)}${pijl('kamer', k.id, 1, 'Kamer omlaag', ki === kamers.length - 1)}</div>`
+    : k.id !== '0' ? `<div class="huebed">${k.bri != null ? `<input type="range" min="1" max="254" value="${k.bri}" data-hue-bri="${esc(k.id)}" style="--v:${briPct(k.bri)}%" aria-label="Helderheid ${esc(k.naam)}">` : ''}
       <button type="button" class="schakelaar${k.aan ? ' aan' : ''}" data-hue-g="${esc(k.id)}" data-w="${k.aan ? 0 : 1}" aria-label="${esc(k.naam)} aan of uit"><i></i></button></div>` : ''}</div>
-    <div class="tegels">${k.lampen.map(l => {
-      const aan = l.aan && l.bereikbaar;
-      return `<button type="button" class="tegel knoptegel${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>
-        ${icoon('lamp', aan ? lampKleur(l) : '#ffcc00')}<div><div class="naam">${esc(l.naam)}</div>
-        <div class="status">${!l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit'}</div></div></button>`; }).join('')}</div>`).join('');
+    <div class="tegels">${k.lampen.map((l, li) => {
+      const aan = l.aan && l.bereikbaar, samen = l.samen ? ` · ${l.samen.length} lampen` : '';
+      const st = !l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit';
+      const binnen = `${icoon(l.samen ? 'lampen' : 'lamp', aan ? lampKleur(l) : '#ffcc00')}<div><div class="naam">${esc(l.naam)}</div><div class="status">${st}${samen}</div></div>`;
+      if (!E) return `<button type="button" class="tegel knoptegel${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>${binnen}</button>`;
+      return `<div class="tegel huebew${HUE_KEUS.has(l.id) ? ' gekozen' : ''}"><button type="button" class="kies" data-he="kies" data-id="${esc(l.id)}">${binnen}</button>
+        <div class="huebew-k">${pijl('lamp', l.id, -1, 'Eerder', li === 0)}${l.samen ? `<button type="button" data-he="naam" data-id="${esc(l.id)}">Naam</button><button type="button" data-he="los" data-id="${esc(l.id)}">Losmaken</button>` : ''}${pijl('lamp', l.id, 1, 'Later', li === k.lampen.length - 1)}</div></div>`; }).join('')}</div>`).join('');
 }
 
 
@@ -456,7 +541,7 @@ async function post(url, body) {
   bezig = Date.now();
   try {
     const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-    if (!r.ok) { const d = await r.json().catch(() => ({})); toon(d.fout || 'Dat lukte niet'); }
+    if (!r.ok) { const d = await r.json().catch(() => ({})); toon(d.detail || d.fout || 'Dat lukte niet'); }
   } catch (e) { toon('Geen verbinding'); }
   bezig = 0; setTimeout(verversen, 300);
 }
@@ -467,8 +552,9 @@ function toon(t) {
 $('#inhoud').addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) druk = true; });
 addEventListener('pointerup', () => { druk = false; });
 $('#inhoud').addEventListener('click', e => {
-  if (DEMO) return;
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.he) return hueBewerk(b);
+  if (DEMO) return;
   if (b.dataset.tz) tadoKlik(b);
   else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hueL) { b.classList.toggle('aan'); post(`/api/hue/lamp/${encodeURIComponent(b.dataset.hueL)}`, {aan: b.dataset.w === '1'}); }

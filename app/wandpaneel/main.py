@@ -3,6 +3,7 @@
 Dashboard:  /            (alleen lezen, voor het LAN)
 Beheer:     /admin       (wachtwoord; bronnen, koppeling en tegels instellen)
 """
+import asyncio
 import logging
 import zlib
 from contextlib import asynccontextmanager
@@ -12,10 +13,10 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, config, zon
+from . import auth, config, hue_indeling, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.15.1"
+VERSIE = "0.16.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -76,7 +77,10 @@ def _hue():
     b = verzamelaar.bronnen.get("hue")
     if not b:
         return {"status": "uit"}
-    return {"status": "ok", **b.waarden} if b.ok else {"status": "fout", "fout": b.fout}
+    if not b.ok:
+        return {"status": "fout", "fout": b.fout}
+    # volgorde en samengevoegde lampen past de pagina zelf toe (hueIndelen in app.js)
+    return {"status": "ok", **b.waarden, "indeling": cfg.get("hue_indeling") or hue_indeling.leeg()}
 
 
 def _tado():
@@ -280,10 +284,22 @@ async def hue_bedienen(soort: str, hid: str, request: Request):
         raise HTTPException(404, "Onbekend")
     body = await request.json()
     try:
-        await b.bedienen(verzamelaar.sessie, soort, hid, body.get("aan"), body.get("bri"))
+        groep = hue_indeling.leden(cfg.get("hue_indeling") or {}, hid) if soort == "lamp" and hid.startswith("s:") else None
+        if groep is not None:                   # samengevoegde lamp: alle lampen tegelijk
+            await asyncio.gather(*(b.bedienen(verzamelaar.sessie, "lamp", i, body.get("aan"), body.get("bri")) for i in groep))
+        else:
+            await b.bedienen(verzamelaar.sessie, soort, hid, body.get("aan"), body.get("bri"))
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"Hue: {e}")
     return {"ok": True}
+
+
+@app.put("/api/hue/indeling")
+async def hue_indeling_opslaan(request: Request):
+    """Volgorde en samengevoegde lampen van de Hue-pagina (vanaf het paneel zelf, net als lampen schakelen)."""
+    cfg["hue_indeling"] = hue_indeling.schoon(await request.json())
+    config.opslaan(cfg)
+    return {"ok": True, "indeling": cfg["hue_indeling"]}
 
 
 @app.post("/api/tado/{zid}")
