@@ -274,3 +274,29 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .graf-uren span{position:absolute;transform:translateX(-50%);top:2px}
 .graf-leeg{font-size:12px;opacity:.6;padding:10px 0}
 .kaartrij .schakelaar{margin-left:auto;flex:none}
+
+/* ── maan: shuttle landt achter de maan, astronautje loopt over de rand ── */
+.eieren .maanklik,.eieren .huisklik{pointer-events:all;cursor:pointer}
+.scene:not(.nacht) .eieren .maanklik{pointer-events:none}
+.eieren .ei-shuttle,.eieren .ei-astro{visibility:hidden}
+.eieren.maan .ei-shuttle{visibility:visible;animation:shuttle 4.2s cubic-bezier(.3,.1,.5,1) forwards}
+@keyframes shuttle{0%{transform:translate(440px,12px) rotate(-6deg) scale(1.15)}55%{transform:translate(250px,48px) rotate(-14deg) scale(.95)}100%{transform:translate(180px,84px) rotate(-32deg) scale(.7)}}
+.eieren .ei-shuttle .vlam{animation:vlam .12s infinite alternate}
+@keyframes vlam{to{opacity:.4}}
+.eieren .ei-astro{transform-origin:175px 90px}
+.eieren.maan .ei-astro{visibility:visible;opacity:0;animation:astro 6.2s linear 4.8s forwards}
+@keyframes astro{0%{transform:rotate(64deg);opacity:0}8%,90%{opacity:1}100%{transform:rotate(-64deg);opacity:0}}
+.eieren.maan .ei-astro .loopje{animation:maanhop .55s ease-in-out infinite}
+@keyframes maanhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.3px)}}
+/* ── huis: voordeur gaat open, zwarte kat rent weg ── */
+.eieren .ei-deur,.eieren .ei-kat{visibility:hidden}
+.eieren.kat .ei-deur{visibility:visible}
+.eieren .ei-deur .paneel{transform-origin:334px 270px}
+.eieren.kat .ei-deur .paneel{animation:deur 5.6s ease-in-out forwards}
+@keyframes deur{0%{transform:scaleX(1)}12%,72%{transform:scaleX(.15)}88%,100%{transform:scaleX(1)}}
+.eieren.kat .ei-kat{visibility:visible;animation:katren 5.6s forwards}
+@keyframes katren{0%,15%{transform:translate(347px,331px) scale(.75);opacity:0}20%{transform:translate(347px,331px) scale(.85);opacity:1}
+  28%{transform:translate(366px,346px) scale(1);animation-timing-function:ease-in}100%{transform:translate(870px,348px) scale(1);opacity:1}}
+.eieren.kat .ei-kat .p1{animation:poot .16s infinite alternate}
+.eieren.kat .ei-kat .p2{animation:poot .16s infinite alternate-reverse}
+@keyframes poot{from{transform:translateX(-1px)}to{transform:translateX(1px)}}

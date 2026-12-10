@@ -116,6 +116,25 @@ const EIEREN = () => `<svg class="eieren" viewBox="0 0 800 450" aria-hidden="tru
     <radialGradient id="gl-rood"><stop offset="0" stop-color="#ffd0c8"/><stop offset=".3" stop-color="#ff2a1a" stop-opacity=".85"/><stop offset="1" stop-color="#ff1a00" stop-opacity="0"/></radialGradient>
   </defs>
   ${heeftLader() ? autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') : ''}
+  <clipPath id="buitenmaan"><path clip-rule="evenodd" d="M0 0H800V450H0ZM148 90a27 27 0 1 0 54 0a27 27 0 1 0-54 0Z"/></clipPath>
+  <g clip-path="url(#buitenmaan)">
+    <g class="ei-shuttle"><path d="M5 1.5L9 4.2H6Z" fill="#e8e8ea"/><path class="vlam" d="M7.2 -.5Q11.5 0 7.2 .5Z" fill="#ffb347"/>
+      <path d="M-7 0Q-6.5 -1.6 -4 -1.7H6.5V1.6H-4Q-6.5 1.6 -7 0Z" fill="#f4f4f6"/><path d="M-7 0Q-6.5 -1.6 -4.8 -1.7V1.6Q-6.5 1.6 -7 0Z" fill="#2a2d33"/>
+      <path d="M-1 1.6L5.5 1.6L6.5 3.6L2 3.4Z" fill="#c9ccd2"/><path d="M3.5 -1.7L6.5 -5L6.8 -1.7Z" fill="#e8e8ea"/><circle cx="-3.4" cy="-.6" r=".5" fill="#5aa9e6"/></g>
+    <g class="ei-astro"><g transform="translate(175 63) scale(1.25)"><g class="loopje">
+      <path d="M-.7 -1.7L-1 0M.7 -1.7L1 0" stroke="#eceef2" stroke-width=".9" stroke-linecap="round"/>
+      <rect x="1.1" y="-4.7" width="1.3" height="2.7" rx=".3" fill="#b9bdc6"/><rect x="-1.4" y="-4.9" width="2.8" height="3.4" rx=".8" fill="#eceef2"/>
+      <circle cx="0" cy="-6.3" r="1.75" fill="#eceef2"/><ellipse cx="-.7" cy="-6.3" rx=".9" ry=".75" fill="#2b3a55"/>
+      <path d="M-1.3 -4.2L-2.3 -2.9" stroke="#eceef2" stroke-width=".8" stroke-linecap="round"/></g></g></g>
+  </g>
+  <g class="ei-deur"><rect x="334" y="270" width="22" height="62" fill="#ffd98a"/><rect x="334" y="318" width="22" height="14" fill="#e9b867"/>
+    <g class="paneel"><rect x="334" y="270" width="22" height="62" fill="#b98a55"/><path d="M338 276h14v18h-14zM338 300h14v26h-14z" fill="none" stroke="#9c6f3f" stroke-width="1.5"/></g></g>
+  <g class="ei-kat"><g transform="scale(1.1)">
+    <path d="M-5.5 -3.2Q-9 -4 -9.5 -8.5" fill="none" stroke="#141416" stroke-width="1.4" stroke-linecap="round"/>
+    <path class="poot p1" d="M-3.5 -2L-4.5 0M3 -2L4 0" stroke="#141416" stroke-width="1.2" stroke-linecap="round"/>
+    <path class="poot p2" d="M-2.5 -2L-1.5 0M2 -2L1 0" stroke="#141416" stroke-width="1.2" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-3.4" rx="5.8" ry="2.6" fill="#141416"/><circle cx="5.6" cy="-5.4" r="2.5" fill="#141416"/>
+    <path d="M4.2 -7.2L4.6 -9.4L6 -7.6ZM6.2 -7.6L7.4 -9.4L7.8 -7Z" fill="#141416"/><circle cx="6.7" cy="-5.8" r=".5" fill="#f5d33b"/></g></g>
   <g class="konijn"><g class="kn-hop"><g transform="scale(1.3)">
     <ellipse cx="-4" cy="-1.6" rx="5.5" ry="2.2" fill="#8f7357"/>
     <ellipse cx="0" cy="-7.5" rx="9.5" ry="6.8" fill="#a98c6f"/>
@@ -139,6 +158,7 @@ const EIEREN = () => `<svg class="eieren" viewBox="0 0 800 450" aria-hidden="tru
       <circle cx="-3.3" cy="-5" r="1.1" fill="#111"/><circle cx="3.3" cy="-5" r="1.1" fill="#111"/></g>
     <path d="M-1.1 -2.3H1.1L0 .4Z" fill="#e0a23a"/>
     <path d="M-2.5 10v1.8M-1.2 10v2M1.2 10v2M2.5 10v1.8" stroke="#e0a23a" stroke-width=".9" stroke-linecap="round"/></g></g>
+  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="huisklik" x="258" y="150" width="312" height="182" fill="transparent"/>
 </svg>`;
 let eiTimer = 0;
 function eiSpelen(soort) {
@@ -161,10 +181,17 @@ function eiPlannen() {
     eiPlannen();
   }, test ? 16000 : (15 + Math.random() * 30) * 60000);   // heel af en toe: elke 15–45 minuten
 }
+// tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
+const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 11500], ['.huisklik', 'kat', 5600]];
 document.addEventListener('click', e => {
-  const k = e.target.closest && e.target.closest('.autoklik'); if (!k) return;
-  const svg = k.closest('svg'); svg.classList.remove('lichten'); void svg.getBBox();
-  svg.classList.add('lichten'); clearTimeout(svg._t); svg._t = setTimeout(() => svg.classList.remove('lichten'), 4200);
+  for (const [sel, kl, duur] of EIKLIK) {
+    const k = e.target.closest && e.target.closest(sel); if (!k) continue;
+    const svg = k.closest('svg');
+    if (kl !== 'lichten' && svg.classList.contains(kl)) return;          // laat een lopende animatie uitspelen
+    svg.classList.remove(kl); void svg.getBBox(); svg.classList.add(kl);
+    clearTimeout(svg['_' + kl]); svg['_' + kl] = setTimeout(() => svg.classList.remove(kl), duur);
+    return;
+  }
 });
 
 // ── opbouw per ingeschakelde tegelgroep ──
