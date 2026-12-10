@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, zon
 from .bronnen import Verzamelaar
 
-VERSIE = "0.12.2"
+VERSIE = "0.13.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 

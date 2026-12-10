@@ -91,6 +91,7 @@ async function laden() {
   $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon; $('#plaats').value = cfg.locatie.plaats || '';
   themaTekenen(); stalenTekenen();
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
+  $('#tablet').checked = !!cfg.uiterlijk.tablet;
   sceneTekenen();
   autoTekenen();
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
@@ -141,7 +142,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
       solaredge: {aan: $('#se-aan').checked, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},

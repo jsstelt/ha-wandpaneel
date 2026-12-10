@@ -202,3 +202,10 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .leeg b{font-weight:600}
 .kaarten .stats{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}
 .kaarten .stat b{font-size:20px}
+
+/* ── tabletmodus: geen titel/datum, geen kopje "Nu" en geen tegels onder het overzicht ── */
+body.tablet .pagina{position:relative}
+body.tablet .kop{position:absolute;top:max(16px,env(safe-area-inset-top));right:20px;margin:2px 0 0}
+body.tablet .kop > div{display:none}
+body.tablet .tabs{padding-right:52px;margin-bottom:12px}
+body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),body.tablet #inhoud > .tegels{display:none}

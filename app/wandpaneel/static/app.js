@@ -196,7 +196,7 @@ function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   const rechts = ['klok', 'weer', 'sonos'].filter(t => tegels.includes(t) && (t !== 'sonos' || SPELERS.length));
   const links = tegels.includes('scene');
-  const ov = links || rechts.length ? `<h2>Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
+  const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
       ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t]()).join('')}</div>` : ''}</div>` : '';
   if (PAGINA !== 'overzicht') { $('#inhoud').innerHTML = '<div id="pg"></div>'; pgHtml = ''; return; }
   $('#inhoud').innerHTML = ov || groepen.length ? ov + groepen.map(t => GROEPEN[t]()).join('')
@@ -464,7 +464,7 @@ function bijwerken(s) {
   // thema (licht overdag, donker na zonsondergang) en achtergrond uit de instellingen
   const u = s.uiterlijk || {};
   const licht = u.thema === 'licht' || (u.thema !== 'donker' && s.dag);
-  document.body.className = licht ? 'licht' : 'donker';
+  document.body.className = (licht ? 'licht' : 'donker') + (u.tablet ? ' tablet' : '');
   const bg = u.achtergrond || 'kleur', b = $('#behang');
   b.className = 'behang bg-' + bg + (bg === 'eigen' && u.vaag ? ' vaag' : '');
   const foto = bg === 'eigen' ? `url("/achtergrond?v=${u.versie || 0}")` : '';
@@ -523,7 +523,7 @@ function bijwerken(s) {
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek", auto: {type: new URLSearchParams(location.search).get("auto") || "enyaq", kleur: "#" + (new URLSearchParams(location.search).get("kleur") || "6e7378")}}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", tablet: new URLSearchParams(location.search).has("tablet"), achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek", auto: {type: new URLSearchParams(location.search).get("auto") || "enyaq", kleur: "#" + (new URLSearchParams(location.search).get("kleur") || "6e7378")}}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
     weer: {temp: 6.2, code: DEMO === "nacht" ? 0 : 2, dag: DEMO !== "nacht", bft: 4, dagen: [{datum: "2026-12-11", code: 61, max: 7, min: 3}, {datum: "2026-12-12", code: 3, max: 6, min: 2}, {datum: "2026-12-13", code: 2, max: 5, min: 0}, {datum: "2026-12-14", code: 0, max: 4, min: -1}]},
     sonos: [{id: "w", naam: "Woonkamer", ok: true, speelt: true, volume: 35, titel: "Bohemian Rhapsody", artiest: "Queen", zender: "NPO Radio 2"}, {id: "t", naam: "Tuin", ok: true, speelt: false, volume: 20}, {id: "b", naam: "Badkamer", ok: true, speelt: false, volume: 25}],
     meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229, type: "HWE-KWH1", product: "kWh Meter", data: {active_voltage_v: 231, active_current_a: 0.1, total_power_export_kwh: 0}}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520, type: "SDM230-wifi", product: "kWh Meter", data: {active_voltage_v: 229, active_current_a: 3.6}},
