@@ -100,12 +100,38 @@
 
   <!-- verre heuvels, bomenrij en windmolens -->
   <path d="M0 290Q120 256 260 274T560 266T800 250V345H0Z" fill="#9fd3ad" opacity=".75"/>
-  <g stroke="#f2f7fb" stroke-linecap="round" opacity=".85">
-    <path d="M738 262v-74" stroke-width="3"/>
-    <path d="M738 188l-3-36M738 188l32 16M738 188l-30 20" stroke-width="2.5"/>
-    <circle cx="738" cy="188" r="2.5" fill="#f2f7fb" stroke="none"/>
-    <path d="M776 258v-50" stroke-width="2"/>
-    <path d="M776 208l-2-24M776 208l21 11M776 208l-20 13" stroke-width="1.8"/>
+  <!-- windmolens: taps toelopende mast, gondel en drie draaiende wieken -->
+  <defs>
+    <path id="wiek" d="M0 0L-2.2-3.5Q-2.6-14 -1.2-36Q0-38.5 1-36Q1.6-20 2.2-3.5Z"/>
+  </defs>
+  <g fill="#f2f7fb" opacity=".9">
+    <path d="M735.8 266L737 190H739L740.2 266Z"/>
+    <rect x="734" y="185.5" width="11" height="5" rx="2.5"/>
+    <g transform="translate(738 188)">
+      <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="7s" repeatCount="indefinite"/>
+        <use href="#wiek"/><use href="#wiek" transform="rotate(120)"/><use href="#wiek" transform="rotate(240)"/>
+        <circle r="2.8"/>
+      </g>
+    </g>
+  </g>
+  <g fill="#f2f7fb" opacity=".75">
+    <path d="M774.6 262L775.4 210H776.6L777.4 262Z"/>
+    <rect x="773.5" y="206" width="8" height="3.6" rx="1.8"/>
+    <g transform="translate(776 208) scale(.68)">
+      <g><animateTransform attributeName="transform" type="rotate" from="40" to="400" dur="8.5s" repeatCount="indefinite"/>
+        <use href="#wiek"/><use href="#wiek" transform="rotate(120)"/><use href="#wiek" transform="rotate(240)"/>
+        <circle r="2.8"/>
+      </g>
+    </g>
+  </g>
+  <g fill="#f2f7fb" opacity=".55">
+    <path d="M705.6 268L706.2 228H706.8L707.4 268Z"/>
+    <g transform="translate(706.5 227) scale(.45)">
+      <g><animateTransform attributeName="transform" type="rotate" from="80" to="440" dur="9.5s" repeatCount="indefinite"/>
+        <use href="#wiek"/><use href="#wiek" transform="rotate(120)"/><use href="#wiek" transform="rotate(240)"/>
+        <circle r="3"/>
+      </g>
+    </g>
   </g>
   <g fill="#3f8f4a" opacity=".8">
     <circle cx="150" cy="283" r="7"/><circle cx="161" cy="280" r="9"/><circle cx="173" cy="284" r="6"/>
@@ -189,9 +215,6 @@
   <rect x="340" y="278" width="10" height="14" fill="url(#ruit)"/>
   <rect x="352" y="300" width="2" height="9" rx="1" fill="#e7e9ec"/>
   <rect x="330" y="331" width="30" height="2" fill="#5b616b"/>
-  <!-- buitenlamp boven de deur -->
-  <rect x="341" y="257" width="8" height="7" rx="1" fill="#3b414b"/>
-  <rect x="342.5" y="262" width="5" height="2.5" rx="1" fill="#e8e2c8"/>
   <!-- brievenbus -->
   <path d="M374 318V334" stroke="#5b616b" stroke-width="2.5"/>
   <rect x="367" y="310" width="14" height="9" rx="2" fill="#2c3038"/>
@@ -220,8 +243,8 @@
   <!-- ── huis: opengewerkte kopgevel ── -->
   <path d="M452 238L512 168L570 238V332H452Z" fill="url(#binnen)"/>
   <path d="M452 238L512 168L570 238V332H452Z" fill="url(#schaduwbinnen)"/>
-  <!-- daglicht door het dakraam -->
-  <path d="M530 190L546 208L522 261H494Z" fill="#fffbe6" opacity=".35"/>
+  <!-- daglicht door de lichtstraat in de nok, op het bed -->
+  <path d="M504 185H520L528 261H482Z" fill="#fffbe6" opacity=".35"/>
   <!-- verdieping: slaapkamer -->
   <path d="M456 264H566" stroke="#3d424d" stroke-width="6"/>
   <rect x="478" y="248" width="40" height="9" rx="2" fill="#f4f4f2"/>
@@ -237,20 +260,19 @@
   <rect x="480" y="309" width="6" height="16" rx="3" fill="#71808c"/>
   <rect x="514" y="309" width="6" height="16" rx="3" fill="#71808c"/>
   <path d="M476 329H522" stroke="#b9a68c" stroke-width="2"/>
-  <!-- accu: donkere thuisaccu met accusymbool en 3 groene streepjes -->
-  <rect x="526" y="274" width="34" height="55" rx="4" fill="#24282e" stroke="#4b525d" stroke-width="1.5"/>
-  <rect x="553" y="275.5" width="5.5" height="52" rx="2" fill="#1b1e23"/>
-  <rect x="531" y="290" width="17" height="31" rx="3" fill="none" stroke="#c3c8d0" stroke-width="1.8"/>
-  <rect x="536" y="286.5" width="7" height="3.5" rx="1" fill="#c3c8d0"/>
-  <rect x="534" y="311.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
-  <rect x="534" y="302.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
-  <rect x="534" y="293.5" width="11" height="6.5" rx="1" fill="#3ddc4a"/>
-  <circle cx="555.8" cy="279.5" r="1.4" fill="#3ddc4a"/>
+  <!-- accu: donkere thuisaccu, liggend, met accusymbool en 3 groene streepjes -->
+  <rect x="524" y="305" width="40" height="24" rx="4" fill="#24282e" stroke="#4b525d" stroke-width="1.5"/>
+  <rect x="525.5" y="306.5" width="37" height="4.5" rx="2" fill="#1b1e23"/>
+  <rect x="529" y="314" width="23" height="11" rx="2.5" fill="none" stroke="#c3c8d0" stroke-width="1.6"/>
+  <rect x="552" y="317" width="3" height="5" rx="1" fill="#c3c8d0"/>
+  <rect x="531.5" y="316" width="5.5" height="7" rx="1" fill="#3ddc4a"/>
+  <rect x="538.5" y="316" width="5.5" height="7" rx="1" fill="#3ddc4a"/>
+  <rect x="545.5" y="316" width="5.5" height="7" rx="1" fill="#3ddc4a"/>
+  <circle cx="559" cy="318" r="1.4" fill="#3ddc4a"/>
   <!-- gevelrand en dakoverstek -->
   <path d="M446 242L512 164L576 242" fill="none" stroke="#2c3038" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
-  <!-- dakraam in het schuine dak (doorsnede) -->
-  <path d="M530.3 188.2L545.6 206.7" stroke="#23272d" stroke-width="14"/>
-  <path d="M530.8 188.8L545.1 206.1" stroke="#9fcdf0" stroke-width="7"/>
+  <!-- lichtstraat in de nok (doorsnede): glas bovenin -->
+  <path d="M502 184L512 173L522 184Z" fill="#9fcdf0" stroke="#23272d" stroke-width="2" stroke-linejoin="round"/>
   <path d="M452 238V332M570 238V332" stroke="#3d424d" stroke-width="9"/>
   <path d="M448 332H574" stroke="#2b2f36" stroke-width="6"/>
 
@@ -266,7 +288,7 @@
 
   <!-- vaste lijnen panelen → knooppunt en accu (gedimd) -->
   <path d="M440 246V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
-  <path d="M543 274V270H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M544 305V270H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- knooppunt -->
   <circle cx="440" cy="280" r="16" fill="#141618" stroke="#3ddc4a" stroke-width="2.5"/>

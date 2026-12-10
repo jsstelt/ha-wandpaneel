@@ -46,10 +46,11 @@ function zet(id, status, aan) {
 const STROMEN = {
   klassiek: {
     'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-    'accu-uit': ['M543 274V270H456', '#35a7ff'],
-    'accu-in':  ['M456 270H543V274', '#35a7ff'],
+    'accu-uit': ['M544 305V270H456', '#35a7ff'],
+    'accu-in':  ['M456 270H544V305', '#35a7ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
+    'auto':     ['M440 296V343Q440 355 428 355H264Q252 355 252 343V337', '#2ee6c8'],
   },
   woning: {
     'zon':      ['M175 80L330 150M390 168V237', '#ffd54f'],
@@ -62,13 +63,52 @@ const STROMEN = {
   },
 };
 
+// auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is
+const AUTOLAAG = `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true">
+  <defs>
+    <linearGradient id="a-lak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b9197"/><stop offset=".2" stop-color="#6e7378"/><stop offset=".6" stop-color="#55595e"/><stop offset="1" stop-color="#3d4044"/>
+    </linearGradient>
+    <radialGradient id="a-velg" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#e2e6ea"/><stop offset="1" stop-color="#8d949b"/></radialGradient>
+    <linearGradient id="a-ruit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a5f7a"/><stop offset=".5" stop-color="#1d2a3a"/><stop offset="1" stop-color="#121a24"/>
+    </linearGradient>
+  </defs>
+  <!-- oprit van klinkers -->
+  <path d="M92 350L114 333H270L280 350Z" fill="#8e9196"/>
+  <path d="M100 344H278M107 339H275M151 333L141 350M190 333L187 350M229 333L232 350" stroke="#a8abb0" stroke-width="1"/>
+  <path d="M92 350L114 333M270 333L280 350" stroke="#6b6e73" stroke-width="2"/>
+  <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
+  <path d="M440 296V343Q440 355 428 355H264Q252 355 252 343V337" fill="none" stroke="#1f5a56" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- laadpaal -->
+  <rect x="246" y="298" width="12" height="39" rx="3" fill="#eef1f4"/>
+  <rect x="246" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
+  <rect x="248.5" y="303" width="7" height="8" rx="1.5" fill="#1d2a3a"/>
+  <circle cx="252" cy="315" r="1.6" fill="#3ddc4a"/>
+  <path d="M249 320Q242 330 235 312" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- auto (grijs metallic), neus naar de laadpaal -->
+  <ellipse cx="175" cy="343" rx="68" ry="3.5" fill="#000" opacity=".3"/>
+  <path d="M112 324V311Q112 303 120 301L140 297L158 284Q164 280 172 280H204Q213 280 219 286L230 297Q238 299 238 307V324Q238 330 232 330H118Q112 330 112 324Z" fill="url(#a-lak)"/>
+  <path d="M152 297L163 287H183V297Z" fill="url(#a-ruit)"/>
+  <path d="M187 287H203Q209 287 213 291L219 297H187Z" fill="url(#a-ruit)"/>
+  <path d="M120 302H236" stroke="#ffffff" stroke-opacity=".18" stroke-width="1.2"/>
+  <path d="M185 299V324M152 299V318" stroke="#2b2e33" stroke-opacity=".45" stroke-width="1"/>
+  <path d="M190 305h7M158 305h7" stroke="#2b2e33" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M231 302.5h6" stroke="#eef6ff" stroke-width="3.2" stroke-linecap="round"/>
+  <rect x="112" y="303" width="4" height="6" rx="1.5" fill="#c83b3b"/>
+  <path d="M124 330a17 17 0 0 1 34 0ZM196 330a17 17 0 0 1 34 0Z" fill="#2b2e33"/>
+  <circle cx="141" cy="330" r="13" fill="#1b1d21"/><circle cx="141" cy="330" r="7.5" fill="url(#a-velg)"/><circle cx="141" cy="330" r="2" fill="#5d646e"/>
+  <circle cx="213" cy="330" r="13" fill="#1b1d21"/><circle cx="213" cy="330" r="7.5" fill="url(#a-velg)"/><circle cx="213" cy="330" r="2" fill="#5d646e"/>
+</svg>`;
+const heeftLader = () => METERS.some(m => m.soort === 'auto');
+
 // ── opbouw per ingeschakelde tegelgroep ──
 let SCENEKEUZE = 'klassiek';
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
     ? `<img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
-  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">`
+  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">${heeftLader() ? AUTOLAAG : ''}`
     : `<div class="tek"></div>`;
   return `<div class="scene sc-${SCENEKEUZE}">${tek}
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).map(([k, [d, c]]) =>

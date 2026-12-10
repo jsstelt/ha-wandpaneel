@@ -44,7 +44,7 @@ KLEUREN = {
     # bakstenen plint/schoorsteen, dakpannen
     "#6b5248": "#2e2420", "#8a736a": "#3a302b", "#353a43": "#20232a",
     # voordeur, buitenlamp aan
-    "#b98a55": "#5a4126", "#9c6f3f": "#47321d", "#e8e2c8": "#ffe08a",
+    "#b98a55": "#5a4126", "#9c6f3f": "#47321d",
     # dakraam (doorsnede): donkere ruit, daglicht valt weg tegen het licht binnen
     "#9fcdf0": "#3a5288", "#fffbe6": "#ffe0a3",
     # bloemen
@@ -107,23 +107,14 @@ svg = svg.replace('<circle cx="470" cy="302" r="20" fill="url(#lampgloed)"/>',
                   '<circle cx="470" cy="302" r="36" fill="url(#lampgloed)"/>')
 
 # lichtschijnsel naar buiten
-EXTRA = """  <!-- NACHT-EXTRA: licht van binnen -->
-  <defs>
-    <radialGradient id="schijnsel" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#ffc861" stop-opacity=".45"/>
-      <stop offset="1" stop-color="#ffc861" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <ellipse cx="511" cy="338" rx="120" ry="16" fill="url(#schijnsel)"/>
-  <!-- buitenlamp boven de deur -->
-  <circle cx="345" cy="263" r="10" fill="url(#schijnsel)"/>"""
+EXTRA = """  <!-- NACHT-EXTRA: (geen licht naar buiten of bij de deur, wens gebruiker) -->"""
 assert "<!-- NACHT-EXTRA -->" in svg
 svg = svg.replace("  <!-- NACHT-EXTRA -->", EXTRA)
 
 svg = svg.replace('<!-- Scène voor de kaart "Nu"', '<!-- NACHTVERSIE (gemaakt door tools/maak_nacht.py, niet met de hand bewerken).\n       Scène voor de kaart "Nu"', 1)
 
 # eigen id's, zodat dag en nacht samen in één pagina kunnen staan
-svg = svg.replace('id="', 'id="n-').replace("url(#", "url(#n-")
+svg = svg.replace('id="', 'id="n-').replace("url(#", "url(#n-").replace('href="#', 'href="#n-')
 
 (map_dir / "nu-nacht.svg").write_text(svg, encoding="utf-8")
 print("nu-nacht.svg gemaakt,", len(sterren), "sterren")
