@@ -2,16 +2,23 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b1530">
 <title>Wandpaneel</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/home.css">
 </head>
 <body>
-<header>
-  <div><h1 id="naam">Thuis</h1><div class="sub" id="datum"></div></div>
-  <div class="sub" id="bronnen"></div>
-</header>
-<main class="grid" id="grid"></main>
+<div class="behang dag" id="behang"></div>
+<div class="pagina">
+  <div class="kop">
+    <div><h1 id="naam">Thuis</h1><div class="datum" id="datum"></div></div>
+    <div class="bron" id="bronnen"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="inhoud"></div>
+</div>
 <script src="/static/app.js"></script>
 </body>
 </html>

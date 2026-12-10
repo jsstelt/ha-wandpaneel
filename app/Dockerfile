@@ -1,6 +1,7 @@
 # Wandpaneel – bouwen vanuit de hoofdmap van de repo:
 #   docker compose -f app/docker-compose.yml up -d --build
-FROM python:3.13-slim
+# anker-solix-api gebruikt syntax van Python 3.14
+FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*

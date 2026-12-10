@@ -1,6 +1,6 @@
 // Wandpaneel – beheerpagina.
 const $ = s => document.querySelector(s);
-const NAMEN = {scene: 'Scène (huis, zon, accu, net)', energie: 'Energie (P1-meter)', accu: 'Accu', klok: 'Tijd en datum'};
+const NAMEN = {scene: 'Scène (huis, zon, accu, net)', energie: 'Energie (P1-meter)', accu: 'Accu', klok: 'Tijd in de kop'};
 const WAARDEN = {net: 'Net (W)', gas: 'Gasmeter (m³)', zon: 'Zon (W)', accu: 'Accu laden/ontladen (W)', accu_soc: 'Accu laadtoestand (%)'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix'};
 let cfg = null;
