@@ -305,6 +305,7 @@ const RECHTS = {
       <div class="volume"><button type="button" id="s-stil" aria-label="Geluid uit">${knop('luid')}</button>
         <input type="range" min="0" max="100" id="s-vol" aria-label="Volume"><b id="s-volw">–</b></div></div>`,
 };
+RECHTS.camera = () => `<button type="button" class="kaart hoofdcam" data-camgroot="${esc(HOOFDCAM.id)}"><img data-cam="${esc(HOOFDCAM.id)}" alt=""><span>${esc(HOOFDCAM.naam)}</span></button>`;
 const SCENEBLOK = () => `<div class="ov-links">${SCENE()}
       <div class="ov-rij">
         <div class="tegel groot" data-t="g-accu">${icoon('accu', '#34c759')}
@@ -330,10 +331,11 @@ const GROEPEN = {
 };
 
 let V = '0';   // versie: nieuwe tekeningen na een update niet uit de cache
-let opbouw = '';
+let opbouw = '', HOOFDCAM = null;   // HOOFDCAM: camera op het hoofdscherm (Instellingen → Uiterlijk)
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   const rechts = ['klok', 'weer', 'sonos'].filter(t => tegels.includes(t) && (t !== 'sonos' || SPELERS.length));
+  if (HOOFDCAM) rechts.push('camera');
   const links = tegels.includes('scene');
   const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
       ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t]()).join('')}</div>` : ''}</div>` : '';
@@ -694,7 +696,7 @@ setInterval(() => {
   if (PAGINA === 'cameras') camIndelen();
   if (document.hidden || DEMO) return;
   if (CAMGROOT) { const g = document.querySelector('#camgroot img'); if (g) camVernieuw(g, CAMGROOT); return; }
-  if (PAGINA !== 'cameras') return;
+  if (PAGINA !== 'cameras' && !(PAGINA === 'overzicht' && HOOFDCAM)) return;
 
   const nu = Date.now();
   document.querySelectorAll('img[data-cam]').forEach(i => { if (!i._t || nu - i._t > 2900) { i._t = nu; camVernieuw(i, i.dataset.cam); } });
@@ -882,9 +884,11 @@ function bijwerken(s) {
   SPELERS = s.sonos || [];
   PLAATS = s.plaats || '';
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
+  const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
+  HOOFDCAM = hcl.find(c => c.id === hc) || null;
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length;
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
