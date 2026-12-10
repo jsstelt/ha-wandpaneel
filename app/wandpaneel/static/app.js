@@ -35,14 +35,14 @@ function zet(id, status, aan) {
 }
 
 // ── opbouw per ingeschakelde tegelgroep ──
-const SCENE = `<div class="scene">
-  <img class="dag" src="/static/scene/nu-basis.svg" alt="">
-  <img class="nacht" src="/static/scene/nu-nacht.svg" alt="" style="display:none">
-  <img class="flow" data-f="zon" src="/static/scene/flow-zon.svg" alt="">
-  <img class="flow" data-f="accu-uit" src="/static/scene/flow-accu-uit.svg" alt="">
-  <img class="flow" data-f="accu-in" src="/static/scene/flow-accu-in.svg" alt="">
-  <img class="flow" data-f="net-in" src="/static/scene/flow-net-in.svg" alt="">
-  <img class="flow" data-f="net-uit" src="/static/scene/flow-net-uit.svg" alt="">
+const SCENE = () => `<div class="scene">
+  <img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
+  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">
+  <img class="flow" data-f="zon" src="/static/scene/flow-zon.svg?v=${V}" alt="">
+  <img class="flow" data-f="accu-uit" src="/static/scene/flow-accu-uit.svg?v=${V}" alt="">
+  <img class="flow" data-f="accu-in" src="/static/scene/flow-accu-in.svg?v=${V}" alt="">
+  <img class="flow" data-f="net-in" src="/static/scene/flow-net-in.svg?v=${V}" alt="">
+  <img class="flow" data-f="net-uit" src="/static/scene/flow-net-uit.svg?v=${V}" alt="">
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
   <div class="w" data-v="huis" style="left:37.5%;top:94.7%">–</div>
@@ -50,7 +50,7 @@ const SCENE = `<div class="scene">
   <div class="w" data-v="net" style="left:87.5%;top:94.7%">–</div></div>`;
 
 const GROEPEN = {
-  scene: () => `<h2>Nu</h2><div class="boven">${SCENE}
+  scene: () => `<h2>Nu</h2><div class="boven">${SCENE()}
       <div class="zij">
         <div class="tegel groot" data-t="g-accu">${icoon('accu', '#34c759')}
           <div style="width:100%"><div class="naam">Accu</div><div class="waarde">–</div><div class="balk"><i></i></div><div class="status">–</div></div></div>
@@ -70,6 +70,7 @@ const GROEPEN = {
       ${tegel('uit', 'huis', '#0a84ff', 'Accu naar huis')}</div>`,
 };
 
+let V = '0';   // versie: nieuwe tekeningen na een update niet uit de cache
 let opbouw = '';
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
@@ -79,7 +80,8 @@ function opbouwen(tegels) {
 
 function bijwerken(s) {
   const w = s.waarden;
-  const sleutel = s.tegels.join(',');
+  V = s.versie || V;
+  const sleutel = s.tegels.join(',') + V;
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
 
   // achtergrond en kop
@@ -144,7 +146,7 @@ function bijwerken(s) {
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur"}, tegels: ["scene", "energie", "accu", "klok"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", achtergrond: new URLSearchParams(location.search).get("bg") || "kleur"}, tegels: ["scene", "energie", "accu", "klok"],
     bronnen: {homewizard: {ok: true}, anker: {ok: true}}, waarden: DEMO === "nacht"
       ? {net: 180, zon: 0, accu: 390, accu_uit: 390, accu_soc: 64, huis: 570, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}
       : {net: -120, zon, accu: -150, accu_uit: zon - 150, accu_soc: 72, huis: zon - 270, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}};

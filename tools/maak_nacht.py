@@ -40,6 +40,14 @@ KLEUREN = {
     "#3d5068": "#ffe7a6", "#1d2a3a": "#ffc95a", "#121a24": "#f0a63a",   # ruiten
     # warmtepomp in het donker
     "#e7e9ec": "#8d939b", "#f6f7f8": "#a1a6ad", "#cfd3d8": "#7b8189",
+    # wolkschaduw, bomenrij in de verte
+    "#c9dcef": "#222c48", "#3f8f4a": "#173a24",
+    # tuinpad, bakstenen plint/schoorsteen, dakpannen
+    "#d8cfbd": "#4a463e", "#bfb5a1": "#3b372f", "#6b5248": "#2e2420", "#8a736a": "#3a302b", "#353a43": "#20232a",
+    # voordeur, buitenlamp aan
+    "#b98a55": "#5a4126", "#9c6f3f": "#47321d", "#e8e2c8": "#ffe08a",
+    # bloemen
+    "#ff6b6b": "#6e3434", "#ffd166": "#7a6630", "#f78fb3": "#6a3d52",
 }
 for dag, nacht in KLEUREN.items():
     if dag not in svg:
@@ -108,7 +116,9 @@ EXTRA = """  <!-- NACHT-EXTRA: licht van binnen -->
   <ellipse cx="511" cy="338" rx="120" ry="16" fill="url(#schijnsel)"/>
   <ellipse cx="405" cy="300" rx="34" ry="34" fill="url(#schijnsel)" opacity=".5"/>
   <ellipse cx="405" cy="338" rx="40" ry="7" fill="url(#schijnsel)"/>
-  <ellipse cx="511" cy="214" rx="26" ry="26" fill="url(#schijnsel)" opacity=".7"/>"""
+  <ellipse cx="511" cy="214" rx="26" ry="26" fill="url(#schijnsel)" opacity=".7"/>
+  <circle cx="365" cy="281" r="16" fill="url(#schijnsel)"/>
+  <ellipse cx="350" cy="345" rx="30" ry="10" fill="url(#schijnsel)" opacity=".7"/>"""
 assert "<!-- NACHT-EXTRA -->" in svg
 svg = svg.replace("  <!-- NACHT-EXTRA -->", EXTRA)
 

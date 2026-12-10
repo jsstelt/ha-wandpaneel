@@ -77,6 +77,9 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.3.1: Apple Woning-stijl (vierkante tegels, licht/donker, achtergronden + eigen foto), instellingen in
+  Apple-stijl via het tandwiel, gedetailleerdere huisscène. Voorbeeld zonder bronnen: `/?demo=1`, `/?demo=nacht`.
+  Bij een nieuwe versie ook `?v=` in index.html en admin.html ophogen (cache).
 - v0.1.0: HomeWizard P1 (lokale API v1), Anker Solix (cloud, anker-solix-api), scène dag/nacht
   (zonnestand uit breedte-/lengtegraad), tegels Energie, Accu, Tijd.
   Volgt: Home Assistant, Homebridge, Hue, Sonos, camera's (go2rtc).
