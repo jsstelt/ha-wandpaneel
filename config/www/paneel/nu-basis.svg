@@ -266,19 +266,23 @@
       <stop offset="0" stop-color="#2f5d8f"/><stop offset=".6" stop-color="#5b3d86"/><stop offset="1" stop-color="#1d2a44"/>
     </linearGradient>
   </defs>
-  <ellipse class="ambilight" cx="546" cy="297" rx="25" ry="17" fill="url(#ambi)"/>
-  <rect x="531" y="288" width="30" height="18" rx="1.2" fill="#121418"/>
-  <rect x="532.3" y="289.3" width="27.4" height="15.4" fill="url(#tvbeeld)"/>
-  <path d="M532.3 289.3h27.4l-12 15.4h-15.4z" fill="#ffffff" opacity=".07"/>
-  <rect x="534" y="321" width="24" height="7" rx="1" fill="#8b6f52"/>
-  <rect x="534" y="321" width="24" height="1.6" fill="#a3876a"/>
-  <!-- bank van opzij, gedraaid naar de tv -->
-  <rect x="489" y="318" width="32" height="8" rx="2" fill="#71808c"/>
-  <rect x="490" y="312.5" width="30" height="6.5" rx="3" fill="#93a2ae"/>
-  <rect x="484" y="301" width="8.5" height="25" rx="3.5" fill="#7f8e9a"/>
-  <rect x="515" y="309" width="6.5" height="17" rx="3" fill="#8495a1"/>
-  <rect x="491" y="325" width="2" height="3" fill="#4c4036"/><rect x="516" y="325" width="2" height="3" fill="#4c4036"/>
-  <path d="M476 329H522" stroke="#b9a68c" stroke-width="2"/>
+  <ellipse class="ambilight" cx="520" cy="291" rx="27" ry="17" fill="url(#ambi)"/>
+  <rect x="504" y="281.5" width="32" height="19" rx="1.2" fill="#121418"/>
+  <rect x="505.3" y="282.8" width="29.4" height="16.4" fill="url(#tvbeeld)"/>
+  <path d="M505.3 282.8h29.4l-13 16.4h-16.4z" fill="#ffffff" opacity=".07"/>
+  <rect x="507" y="316" width="26" height="6" rx="1" fill="#8b6f52"/>
+  <rect x="507" y="316" width="26" height="1.5" fill="#a3876a"/>
+  <!-- vloerkleed -->
+  <path d="M486 329L494 323H550L558 329Z" fill="#c9b89c" opacity=".55"/>
+  <!-- bank van schuin achteren: je kijkt over de rugleuning naar de tv -->
+  <path d="M551 309.5L558 313.5V328H551Z" fill="#6c7a86"/>
+  <path d="M489 309.5Q489 306 493 305.5L540 304Q552 303.8 552 307.5V328H489Z" fill="#8797a3"/>
+  <path d="M489 309.5Q489 306 493 305.5L540 304Q552 303.8 552 307.5V310.5Q552 309 540 309L493 310.3Q489 310.5 489 312Z" fill="#a3b2bd"/>
+  <path d="M520.5 305V327" stroke="#75848f" stroke-width="1"/>
+  <path d="M489 318.5Q520 317.5 552 318" stroke="#7a8995" stroke-width=".8" fill="none" opacity=".6"/>
+  <path d="M485 311.5Q485 309 488 309H492V328H485Z" fill="#7a8995"/>
+  <path d="M551 307.5Q556 307 558 310V313.5L551 309.5Z" fill="#93a2ae"/>
+  <rect x="490" y="327" width="2" height="2" fill="#4c4036"/><rect x="549" y="327" width="2" height="2" fill="#4c4036"/>
   <!-- gevelrand en dakoverstek -->
   <path d="M446 242L512 164L576 242" fill="none" stroke="#2c3038" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
   <!-- lichtstraat in de nok (doorsnede): glas bovenin -->

@@ -724,6 +724,27 @@ function klokTekenen() {
   $('#klokdatum').textContent = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`;
 }
 
+
+// ── regen of sneeuw over de tekening (Buienradar/Open-Meteo, aan/uit bij Uiterlijk) ──
+let NS_SLEUTEL = '';
+function neerslagTekenen(s) {
+  const sc = document.querySelector('.scene'); if (!sc) return;
+  const test = new URLSearchParams(location.search).get('neerslag');
+  const n = test ? {soort: test, mmh: 2} : ((s.weer || {}).neerslag || {});
+  const soort = (s.uiterlijk || {}).neerslag === false && !test ? null : n.soort;
+  const zwaar = Math.min(3, Math.max(0, Math.log10((n.mmh || .1) * 10)));       // 0 = motregen … 3 = stortbui
+  const sleutel = soort ? soort + ':' + zwaar.toFixed(1) : '';
+  let laag = sc.querySelector('.neerslag');
+  if (sleutel === NS_SLEUTEL && (laag || !soort)) return;
+  NS_SLEUTEL = sleutel;
+  if (!soort) { if (laag) laag.remove(); return; }
+  if (!laag) { laag = document.createElement('div'); sc.insertBefore(laag, sc.querySelector('.stromen')); }   // onder de stroomlijnen en getallen
+  laag.className = 'neerslag ' + soort;
+  const aantal = Math.round(soort === 'regen' ? 35 + zwaar * 40 : 45 + zwaar * 30), r = Math.random;
+  laag.innerHTML = Array.from({length: aantal}, () => soort === 'regen'
+    ? `<i style="left:${(r() * 110 - 5).toFixed(1)}%;animation-duration:${(.55 + r() * .35).toFixed(2)}s;animation-delay:-${(r() * 2).toFixed(2)}s;opacity:${(.4 + r() * .5).toFixed(2)}"></i>`
+    : `<i style="left:${(r() * 104 - 2).toFixed(1)}%;width:${(3.5 + r() * 3.5).toFixed(1)}px;height:auto;aspect-ratio:1;animation-duration:${(6 + r() * 7).toFixed(1)}s;animation-delay:-${(r() * 13).toFixed(1)}s;opacity:${(.55 + r() * .45).toFixed(2)}"></i>`).join('');
+}
 function bijwerken(s) {
   const w = s.waarden;
   V = s.versie || V;
@@ -795,6 +816,7 @@ function bijwerken(s) {
     zet('m-' + m.id, !m.ok ? 'Niet bereikbaar' : aanw ? `${woord} · ${watt(m.w)}` : `Uit · ${getal(m.kwh, 0)} kWh`, aanw);
   }
   paginaTekenen(s);
+  neerslagTekenen(s);
 }
 
 // ?demo=1 (of ?demo=nacht): voorbeeldwaarden, handig om de opmaak te bekijken zonder bronnen
