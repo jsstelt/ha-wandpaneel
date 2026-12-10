@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.25.2: camerabeelden verdeeld over de hele pagina: zo groot mogelijk, aantal kolommen hangt af van het aantal camera's.
 - v0.25.1: camera's via ONVIF (Safire, Hikvision e.a.): zoeken op het netwerk, één inlog op de server, pagina Camera's met tegels en groot beeld. Maan-paasei: shuttle met oranje tank van rechts, astronaut plant een NL-vlaggetje. Up/downlighter volgt geen tuinverlichting meer.
 - v0.24.0: lampjes op de thuisaccu volgen het accupercentage (1 per 25 %), bij laden knippert het volgende lampje.
 - v0.23.1: lampen in de tekening volgen Hue (woonkamer, nieuw nachtkastje met lampje in de slaapkamer, nieuwe up/downlighter naast de voordeur): aan/uit, kleur en helderheid, 's avonds donkere kamer als alles uit is; kamer per lamp kiezen bij Uiterlijk (standaard op naam). Hue-pagina als blokjes per kamer met een lijst lampen.

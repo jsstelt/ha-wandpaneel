@@ -669,6 +669,19 @@ function camerasPagina(s) {
       <span>${esc(x.naam)}${st.ok === false ? ' · ' + esc(st.fout || 'geen beeld') : ''}</span></button>`; }).join('')}</div>`;
 }
 let CAMGROOT = null;
+// verdeel de camera's over de vrije ruimte: kies het aantal kolommen dat de grootste 16:9-tegels geeft
+function camIndelen() {
+  const g = document.querySelector('.camraster'); if (!g) return;
+  const n = g.children.length, gap = 10, w = g.clientWidth, h = Math.max(200, innerHeight - g.getBoundingClientRect().top - 14);
+  let best = {b: 0, k: 1};
+  for (let k = 1; k <= n; k++) {
+    const rij = Math.ceil(n / k), b = Math.min((w - gap * (k - 1)) / k, ((h - gap * (rij - 1)) / rij) * 16 / 9);
+    if (b > best.b) best = {b, k};
+  }
+  const sleutel = best.k + ':' + Math.floor(best.b);
+  if (g.dataset.ind !== sleutel) { g.dataset.ind = sleutel; g.style.gridTemplateColumns = `repeat(${best.k}, ${Math.floor(best.b)}px)`; }
+}
+addEventListener('resize', camIndelen);
 function camVernieuw(img, id) {
   if (img._bezig) return;
   img._bezig = true;
@@ -678,9 +691,11 @@ function camVernieuw(img, id) {
   n.src = `/api/camera/${encodeURIComponent(id)}/beeld?t=${Date.now()}`;
 }
 setInterval(() => {
+  if (PAGINA === 'cameras') camIndelen();
   if (document.hidden || DEMO) return;
   if (CAMGROOT) { const g = document.querySelector('#camgroot img'); if (g) camVernieuw(g, CAMGROOT); return; }
   if (PAGINA !== 'cameras') return;
+
   const nu = Date.now();
   document.querySelectorAll('img[data-cam]').forEach(i => { if (!i._t || nu - i._t > 2900) { i._t = nu; camVernieuw(i, i.dataset.cam); } });
 }, 1000);

@@ -371,7 +371,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 @keyframes ledlaad{0%,100%{opacity:.1}50%{opacity:1}}
 
 /* ── camera's ── */
-.camraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:12px}
+.camraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:12px;justify-content:center}
 .camtegel{position:relative;padding:0;border:0;border-radius:16px;overflow:hidden;background:#0d1117;aspect-ratio:16/9;cursor:pointer;color:#fff}
 .camtegel img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
 .camtegel img.geladen{opacity:1}
