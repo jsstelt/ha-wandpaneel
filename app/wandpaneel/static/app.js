@@ -331,10 +331,10 @@ const GROEPEN = {
 };
 
 let V = '0';   // versie: nieuwe tekeningen na een update niet uit de cache
-let opbouw = '', HOOFDCAM = null;   // HOOFDCAM: camera op het hoofdscherm (Instellingen → Uiterlijk)
+let opbouw = '', HOOFDCAM = null, WEER_AAN = true;   // HOOFDCAM: camera op het hoofdscherm (Instellingen → Uiterlijk)
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
-  const rechts = ['klok', 'weer', 'sonos'].filter(t => tegels.includes(t) && (t !== 'sonos' || SPELERS.length));
+  const rechts = ['klok', 'weer', 'sonos'].filter(t => tegels.includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'weer' || WEER_AAN));
   if (HOOFDCAM) rechts.push('camera');
   const links = tegels.includes('scene');
   const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
@@ -352,8 +352,8 @@ const PAGINAS = [
   {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
   {id: 'energie', naam: 'Zon en accu', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
   {id: 'sonos', naam: 'Sonos', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
-  {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2'},
-  {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35'},
+  {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2', toon: s => s.hue && s.hue.status !== 'uit'},
+  {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
   {id: 'cameras', naam: "Camera's", ico: 'camera', kleur: '#64d2ff', toon: s => s.cameras && s.cameras.status !== 'uit'},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -467,7 +467,11 @@ function energiePagina(s) {
   histHalen();
   const a = s.anker, se = s.solaredge, w = s.waarden || {};
   let h = '';
-  if (a) {
+  if (a && a.geen_accu) {
+    h += `<h2>Anker Solix</h2><div class="kaart"><div class="kaartrij">${icoon('accu', '#8e8e93')}<div><b>${esc(a.meter || 'Anker-account')}</b>
+      <div class="sub">${a.geen_apparaten ? 'Gekoppeld · nog geen Anker-apparaten op dit account' : 'Gekoppeld · nog geen thuisaccu'}</div></div></div>
+      ${a.net != null ? `<div class="stats">${stat('Net nu', watt(Math.abs(a.net)), a.net < -5 ? 'teruglevering' : 'afname')}</div>` : ''}</div>`;
+  } else if (a) {
     const st = a.accu == null ? '–' : a.accu > 5 ? 'Ontladen · ' + watt(a.accu) : a.accu < -5 ? 'Laden · ' + watt(-a.accu) : 'In rust';
     h += `<h2>Thuisaccu</h2><div class="kaart"><div class="kaartrij">${icoon('accu', '#34c759')}<div><b>${esc(a.apparaat || 'Accu')}</b><div class="sub">${st}</div></div></div>
       <div class="grootgetal">${pct(a.accu_soc)}</div><div class="balk"><i style="width:${a.accu_soc || 0}%"></i></div>
@@ -628,11 +632,17 @@ function huePagina(s) {
 // tado°: kamers met temperatuur, vochtigheid en doeltemperatuur (+/− wordt na 1,5 s rust in één keer verstuurd)
 const TADO_WACHT = {};
 function klimaatPagina(s) {
-  const t = s.tado || {status: 'uit'};
-  if (t.status === 'uit') return leeg('tado° is nog niet gekoppeld. Open de <a href="/admin">instellingen</a> → <b>tado°</b> → Koppelen.');
-  if (!t.zones) return leeg('tado°: ' + esc(t.fout || 'nog geen gegevens'));
-  const oud = t.status === 'fout' ? `<div class="leeg" style="padding:6px 0 0">Laatste stand${t.leeftijd != null ? ` van ${Math.round(t.leeftijd / 60)} min geleden` : ''} · ${esc(t.fout)}</div>` : '';
-  return oud + `<div class="kaarten">${t.zones.map(z => {
+  const t = s.tado || {status: 'uit'}, ax = s.adax || {status: 'uit'};
+  const beide = t.status !== 'uit' && ax.status !== 'uit';
+  let h = '';
+  if (t.status !== 'uit') h += (beide ? '<h2>tado°</h2>' : '') + tadoBlok(t);
+  if (ax.status !== 'uit') h += (beide ? '<h2>Adax</h2>' : '') + adaxBlok(ax);
+  return h || leeg('Nog geen klimaat gekoppeld. Zet in de <a href="/admin">instellingen</a> bij <b>Plugins</b> tado° of Adax aan.');
+}
+const oudeStand = b => b.status === 'fout' ? `<div class="leeg" style="padding:6px 0 0">Laatste stand${b.leeftijd != null ? ` van ${Math.round(b.leeftijd / 60)} min geleden` : ''} · ${esc(b.fout)}</div>` : '';
+function tadoBlok(t) {
+  if (!t.zones) return leeg('tado°: ' + esc(t.fout || 'nog geen gegevens') + '. Koppelen kan in de <a href="/admin">instellingen</a> → <b>tado°</b>.');
+  return oudeStand(t) + `<div class="kaarten">${t.zones.map(z => {
     const w = TADO_WACHT[z.id], doel = w ? w.doel : z.doel, warm = (z.verwarmt || 0) > 0;
     const sub = [!z.online ? 'Offline' : z.open_raam ? 'Raam open' : z.handmatig ? 'Handmatig tot het volgende blok' : 'Volgt het schema',
                  warm ? 'verwarmt ' + Math.round(z.verwarmt) + '%' : ''].filter(Boolean).join(' · ');
@@ -646,6 +656,38 @@ function klimaatPagina(s) {
       <div class="kl-knoppen"><button type="button" data-tz="${esc(z.id)}" data-schema="1" ${z.handmatig ? '' : 'disabled'}>Volg schema</button>
         <button type="button" data-tz="${esc(z.id)}" data-uit="1" ${z.aan ? '' : 'disabled'}>Uit</button></div>
       ${warm ? `<div class="balk"><i style="width:${z.verwarmt}%;background:#ff6b35"></i></div>` : ''}</div>`; }).join('')}</div>`;
+}
+// Adax: radiatoren per kamer; +/− wordt na 1,5 s rust verstuurd (Adax zelf: max. 1 aanvraag per 30 s)
+const ADAX_WACHT = {};
+function adaxBlok(ax) {
+  if (!ax.kamers) return leeg('Adax: ' + esc(ax.fout || 'nog geen gegevens'));
+  if (!ax.kamers.length) return leeg('Adax: geen kamers gevonden op dit account.');
+  return oudeStand(ax) + `<div class="kaarten">${ax.kamers.map(k => {
+    const w = ADAX_WACHT[k.id], doel = w ? w.doel : k.doel, aan = w ? true : k.aan;
+    const warmer = aan && doel != null && k.temp != null && k.temp < doel - 0.2;
+    const sub = [!aan ? 'Uit' : warmer ? 'Warmt op' : 'Op temperatuur', k.apparaten > 1 ? k.apparaten + ' radiatoren' : ''].filter(Boolean).join(' · ');
+    return `<div class="kaart klimaat">
+      <div class="kaartrij">${icoon('thermo', warmer ? '#ff6b35' : '#8e8e93')}<div><b>${esc(k.naam)}</b><div class="sub">${sub}</div></div></div>
+      <div class="kl-nu"><div class="grootgetal">${k.temp == null ? '–' : getal(k.temp, 1) + '°'}</div>
+        <div class="sub">${k.kwh == null ? '' : 'Verbruik ' + kwh(k.kwh)}</div></div>
+      <div class="kl-doel"><button type="button" data-ax="${esc(k.id)}" data-d="-0.5" aria-label="Kouder">−</button>
+        <div><span>Ingesteld</span><b>${!aan || doel == null ? 'Uit' : getal(doel, 1) + '°'}</b></div>
+        <button type="button" data-ax="${esc(k.id)}" data-d="0.5" aria-label="Warmer">+</button></div>
+      <div class="kl-knoppen"><button type="button" data-ax="${esc(k.id)}" data-aan="1" ${aan ? 'disabled' : ''}>Aan</button>
+        <button type="button" data-ax="${esc(k.id)}" data-uit="1" ${aan ? '' : 'disabled'}>Uit</button></div></div>`; }).join('')}</div>`;
+}
+function adaxKlik(b) {
+  const kid = b.dataset.ax, k = ((LAATST && LAATST.adax && LAATST.adax.kamers) || []).find(x => x.id === kid); if (!k) return;
+  if (b.dataset.aan || b.dataset.uit) {
+    delete ADAX_WACHT[kid];
+    post(`/api/adax/${encodeURIComponent(kid)}`, b.dataset.aan ? {aan: true} : {uit: true});
+    return;
+  }
+  const w = ADAX_WACHT[kid] || (ADAX_WACHT[kid] = {doel: k.aan && k.doel != null ? k.doel : Math.round((k.temp || 19) * 2) / 2});
+  w.doel = Math.max(5, Math.min(30, w.doel + parseFloat(b.dataset.d)));
+  bezig = Date.now(); pgHtml = ''; $('#pg').innerHTML = pgHtml = klimaatPagina(LAATST);
+  clearTimeout(w.t);
+  w.t = setTimeout(async () => { await post(`/api/adax/${encodeURIComponent(kid)}`, {temp: w.doel}); delete ADAX_WACHT[kid]; }, 1500);
 }
 function tadoKlik(b) {
   const zid = b.dataset.tz, z = ((LAATST && LAATST.tado && LAATST.tado.zones) || []).find(x => x.id === zid); if (!z) return;
@@ -738,6 +780,7 @@ $('#inhoud').addEventListener('click', e => {
   if (b.dataset.he) return hueBewerk(b);
   if (DEMO) return;
   if (b.dataset.tz) tadoKlik(b);
+  else if (b.dataset.ax) adaxKlik(b);
   else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hueL) { b.classList.toggle('aan'); post(`/api/hue/lamp/${encodeURIComponent(b.dataset.hueL)}`, {aan: b.dataset.w === '1'}); }
   else if (b.dataset.hueG) { b.classList.toggle('aan'); post(`/api/hue/groep/${encodeURIComponent(b.dataset.hueG)}`, {aan: b.dataset.w === '1'}); }
@@ -886,9 +929,10 @@ function bijwerken(s) {
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
   HOOFDCAM = s.uiterlijk && s.uiterlijk.camera_hoofd_aan === false ? null : hcl.find(c => c.id === hc) || null;
+  WEER_AAN = !s.bronnen || 'weer' in s.bronnen;
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
@@ -968,7 +1012,8 @@ function demo() {
     solaredge: {zon: 3120, zon_dc: 3290, zon_kwh: 35930, omvormers: [{host: "192.168.2.58", w: 1580, kwh: 18120, temp: 38, status: "levert"}, {host: "192.168.2.64", w: 1540, kwh: 17810, temp: 36, status: "levert"}]},
     hue: {status: "ok", aantal: 6, aan: 3, kamers: [{id: "1", naam: "Woonkamer", aan: true, bri: 180, lampen: [{id: "1", naam: "Plafond", aan: true, bri: 180, bereikbaar: true, modus: "ct", ct: 366, dimbaar: true}, {id: "2", naam: "Leeslamp", aan: true, bri: 120, bereikbaar: true, modus: "xy", xy: [0.52, 0.41], dimbaar: true}, {id: "3", naam: "Lightstrip", aan: true, bri: 254, bereikbaar: true, modus: "xy", xy: [0.17, 0.08], dimbaar: true}]}, {id: "2", naam: "Slaapkamer", aan: false, bri: 100, lampen: [{id: "4", naam: "Bedlamp", aan: false, bri: 100, bereikbaar: true, dimbaar: true}, {id: "5", naam: "Plafond", aan: false, bereikbaar: false, dimbaar: true}]}]},
     tado: {status: "ok", zones: [{id: "1", naam: "Woonkamer", type: "HEATING", temp: 20.4, vocht: 52, aan: true, doel: 20.5, verwarmt: 34, handmatig: false, open_raam: false, online: true}, {id: "2", naam: "Slaapkamer", type: "HEATING", temp: 17.1, vocht: 58, aan: true, doel: 16, verwarmt: 0, handmatig: true, open_raam: false, online: true}, {id: "3", naam: "Badkamer", type: "HEATING", temp: 21.8, vocht: 71, aan: false, doel: null, verwarmt: 0, handmatig: true, open_raam: false, online: true}]},
-    bronnen: {homewizard: {ok: true}, anker: {ok: true}}, waarden: DEMO === "nacht"
+    adax: {status: "ok", kamers: [{id: "11", naam: "Zolder", temp: 16.4, doel: 18, aan: true, apparaten: 1, kwh: 312.4}]},
+    bronnen: {homewizard: {ok: true}, anker: {ok: true}, weer: {ok: true}}, waarden: DEMO === "nacht"
       ? {net: 180, zon: 0, accu: 390, accu_uit: 390, accu_soc: 64, huis: 570, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}
       : {net: -120, zon, accu: -150, accu_uit: zon - 150, accu_soc: 72, huis: zon - 270, gas: 2104.31, import_kwh: 8123.4, export_kwh: 2310.9}};
 }

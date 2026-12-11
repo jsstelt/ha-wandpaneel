@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.27.0: tabblad **Plugins** in de instellingen: elke koppeling aan/uit (uit = niet ophalen, weg van het dashboard en uit Instellingen; gegevens blijven bewaard). Adax WiFi-radiatoren (cloud, Remote API) op de pagina Klimaat: temperatuur, +/−, aan/uit; max. 1 aanvraag per 30 s, opdrachten gaan gebundeld op de achtergrond. Anker zonder accu geeft geen fout meer ("Gekoppeld · nog geen thuisaccu"); een Anker-meter in een systeem met accu levert ook "net". Pagina's Hue en Klimaat alleen als de plugin aan staat; weerkaart weg als Weer uit staat.
 - v0.26.2: schakelaar Camera op het hoofdscherm (aan/uit + welke camera); camerapagina meteen goed ingedeeld (sprong niet meer van klein naar groot).
 - v0.26.0: één camera op het hoofdscherm (Instellingen → Uiterlijk → Camera op het hoofdscherm), tik = groot beeld.
 - v0.25.2: camerabeelden verdeeld over de hele pagina: zo groot mogelijk, aantal kolommen hangt af van het aantal camera's.

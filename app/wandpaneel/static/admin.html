@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.26.2">
-<link rel="stylesheet" href="/static/style.css?v=0.26.2">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.27.0">
+<link rel="stylesheet" href="/static/style.css?v=0.27.0">
 </head>
 <body>
 <div class="admin">
   <a class="terug" href="/">Woning</a>
   <h1>Instellingen</h1>
+  <div class="segment admintabs" id="admintabs" hidden>
+    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button>
+  </div>
 
   <!-- inloggen / wachtwoord instellen -->
   <section id="login" style="display:none">
@@ -26,6 +29,12 @@
 
   <!-- instellingen -->
   <form id="instellingen" style="display:none" onsubmit="return false">
+  <div id="tab-plugins" hidden>
+    <h2>Plugins</h2>
+    <div class="card" id="plugins"></div>
+    <p class="voet">Zet aan wat je gebruikt en druk op <b>Bewaar</b>. Wat uit staat, haalt het paneel niet op en verdwijnt van het dashboard en uit Instellingen. Je gegevens blijven bewaard, dus later weer aanzetten kan zonder alles opnieuw in te vullen.</p>
+  </div>
+  <div id="tab-instellingen">
     <h2>Algemeen</h2>
     <div class="card">
       <div class="rij"><label for="naam">Naam</label><input type="text" id="naam"></div>
@@ -51,53 +60,58 @@
       <div class="rij"><span>Camera op het hoofdscherm</span><input type="checkbox" class="schakel" id="hoofdcam-aan"></div>
       <div class="rij" id="hoofdcam-rij"><span>Welke camera</span><select id="hoofdcam"></select></div>
       <div class="rij"><span>Tabletmodus<br><small class="sub">Zonder titel, datum en de tegels onderin; het overzicht vult het scherm</small></span><input type="checkbox" class="schakel" id="tablet"></div>
-    </div>
       <div class="rij"><span>Auto bij de laadpaal</span>
         <div class="segment" id="autotype" style="flex-wrap:wrap;justify-content:flex-end">
           <button type="button" data-v="enyaq">Enyaq</button><button type="button" data-v="tiguan">Tiguan</button><button type="button" data-v="transporter">Transporter</button><button type="button" data-v="idbuzz">ID. Buzz</button>
         </div></div>
       <div class="rij" id="autokleurrij"><span>Kleur van de auto</span><div class="autokleuren" id="autokleuren"></div></div>
       <div class="segment" id="scenekeuze" hidden><button type="button" data-v="klassiek">Klassiek</button></div>
+    </div>
     <p class="voet">Automatisch = licht overdag, donker na zonsondergang. Tik op <b>+</b> voor een eigen foto (JPEG, PNG of WebP, max. 10 MB).</p>
     <input type="file" id="foto" accept="image/jpeg,image/png,image/webp" style="display:none">
 
+    <section data-plugin="homewizard">
     <h2>HomeWizard P1-meter</h2>
     <div class="card">
-      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="hw-aan"></div>
       <div class="rij"><label for="hw-host">IP-adres</label><input type="text" id="hw-host" placeholder="192.168.2.x"></div>
       <div id="st-homewizard"></div>
     </div>
     <p class="voet">In de HomeWizard-app: Instellingen → Meters → P1-meter → Lokale API aan.</p>
+    </section>
 
+    <section data-plugin="solaredge">
     <h2>SolarEdge-omvormer</h2>
     <div class="card">
-      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="se-aan"></div>
       <div class="rij"><label for="se-host">IP-adres(sen)</label><input type="text" id="se-host" placeholder="192.168.2.x, 192.168.2.y"></div>
       <div class="rij"><label for="se-poort">Poort</label><input type="number" id="se-poort" min="1" max="65535"></div>
       <div class="rij"><label for="se-eenheid">Apparaat-id</label><input type="number" id="se-eenheid" min="1" max="247"></div>
       <div id="st-solaredge"></div>
     </div>
     <p class="voet">Live zonnestroom, lokaal via Modbus TCP. Laat de installateur (of de SetApp) op de omvormer <b>Modbus TCP</b> aanzetten: poort 1502, apparaat-id 1. Daarna hier het IP-adres van de omvormer invullen; meerdere omvormers scheiden met een komma (ze worden opgeteld).</p>
+    </section>
 
+    <section data-plugin="anker">
     <h2>Anker Solix</h2>
     <div class="card">
-      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="an-aan"></div>
       <div class="rij"><label for="an-email">E-mail</label><input type="text" id="an-email" autocomplete="off" placeholder="account@voorbeeld.nl"></div>
       <div class="rij"><label for="an-pw">Wachtwoord</label><input type="password" id="an-pw" autocomplete="new-password" placeholder="vereist"></div>
       <div class="rij"><label for="an-land">Land</label><input type="text" id="an-land" maxlength="2"></div>
       <div class="rij"><label for="an-int">Ophalen elke (s)</label><input type="number" id="an-int" min="30"></div>
       <div id="st-anker"></div>
     </div>
-    <p class="voet">Je gewone Anker-account; de Anker-app blijft ingelogd. Gegevens staan alleen op de server.</p>
+    <p class="voet">Je gewone Anker-account; de Anker-app blijft ingelogd. Gegevens staan alleen op de server. Zonder accu kan het account al gekoppeld zijn; zodra er een Solarbank bij komt, verschijnen accu en zon vanzelf.</p>
+    </section>
 
+    <section data-plugin="meters">
     <h2>Losse meters (HomeWizard)</h2>
     <div class="card" id="meters"></div>
     <div id="hw-zoek-melding" class="voet"></div>
     <p class="voet">kWh-meters of Energy Sockets, bv. laadpaal of airco. Zet in de HomeWizard-app per apparaat de Lokale API aan (apparaat → Instellingen → Lokale API). <b>Zoek apparaten</b> vindt ze op je netwerk; daarna Bewaar. Stekkers kun je op de pagina HomeWizard aan- en uitzetten.</p>
+    </section>
 
+    <section data-plugin="hue">
     <h2>Philips Hue</h2>
     <div class="card">
-      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="hue-aan"></div>
       <div class="rij"><label for="hue-host">IP-adres bridge</label><input type="text" id="hue-host" placeholder="192.168.2.x"></div>
       <div class="rij"><span id="hue-gekoppeld" class="sub">–</span>
         <span><button type="button" class="knop grijs klein" id="hue-zoek">Zoek bridge</button>
@@ -106,10 +120,11 @@
       <div id="st-hue"></div>
     </div>
     <p class="voet">Lokaal, zonder Hue-account. Koppelen: druk op de ronde knop bovenop de bridge en klik daarna binnen 30 seconden op <b>Koppelen</b>. De sleutel staat alleen op de server.</p>
+    </section>
 
+    <section data-plugin="cameras">
     <h2>Camera's</h2>
     <div class="card">
-      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="cam-aan"></div>
       <div class="rij"><label for="cam-gebruiker">Gebruikersnaam</label><input type="text" id="cam-gebruiker" autocomplete="off" placeholder="bv. admin"></div>
       <div class="rij"><label for="cam-pw">Wachtwoord</label><input type="password" id="cam-pw" autocomplete="new-password" placeholder="vereist"></div>
       <div class="rij"><span class="sub">Zelfde inlog voor alle camera's</span><button type="button" class="knop grijs klein" id="cam-zoek">Zoek camera's</button></div>
@@ -118,10 +133,11 @@
       <div id="st-cam"></div>
     </div>
     <p class="voet">Via ONVIF, lokaal (Safire, Hikvision, Dahua, Reolink en andere). Het paneel haalt de beelden zelf op; de inlog staat alleen op de server. Maak bij voorkeur op de camera's een aparte gebruiker met alleen kijkrechten.</p>
+    </section>
 
+    <section data-plugin="tado">
     <h2>tado°</h2>
     <div class="card">
-      <div class="rij"><span>Gebruiken</span><input type="checkbox" class="schakel" id="tado-aan"></div>
       <div class="rij"><label for="tado-int">Verversen</label>
         <select id="tado-int"><option value="900">Elke 15 minuten</option><option value="300">Elke 5 minuten (Auto-Assist)</option><option value="60">Elke minuut (Auto-Assist)</option></select></div>
       <div class="rij"><span id="tado-gekoppeld" class="sub">–</span><button type="button" class="knop klein" id="tado-koppel">Koppelen</button></div>
@@ -129,28 +145,32 @@
       <div id="st-tado"></div>
     </div>
     <p class="voet">tado° werkt alleen via de cloud. <b>Koppelen</b> opent de inlogpagina van tado; log daar zelf in en keur het goed. Het paneel krijgt alleen een vernieuwbare sleutel, die op de server staat. Zonder Auto-Assist-abonnement staat tado ongeveer 100 aanvragen per dag toe: houd dan "Elke 15 minuten" aan.</p>
+    </section>
 
+    <section data-plugin="adax">
+    <h2>Adax WiFi</h2>
+    <div class="card">
+      <div class="rij"><label for="ax-account">Account-ID</label><input type="text" id="ax-account" inputmode="numeric" autocomplete="off" placeholder="getal uit de Adax-app"></div>
+      <div class="rij"><label for="ax-pw">Wachtwoord</label><input type="password" id="ax-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij"><label for="ax-int">Verversen</label>
+        <select id="ax-int"><option value="60">Elke minuut</option><option value="120">Elke 2 minuten</option><option value="300">Elke 5 minuten</option></select></div>
+      <div id="st-adax"></div>
+    </div>
+    <p class="voet">Adax werkt via de cloud. In de <b>Adax WiFi</b>-app: Account → <b>Remote API</b> (soms "Integraties met derden") → maak een inlog aan. Daar staan je account-ID en een wachtwoord dat alleen voor deze koppeling geldt; dat is niet je gewone Adax-wachtwoord. Adax staat één aanvraag per 30 seconden toe, dus een nieuwe temperatuur is binnen een halve minuut op de radiator.</p>
+    </section>
+
+    <section data-plugin="sonos">
     <h2>Sonos</h2>
     <div class="card" id="sonos-lijst"></div>
     <p class="voet">Werkt lokaal, zonder Sonos-account. <b>Zoek spelers</b> doorzoekt je netwerk; daarna Bewaar.</p>
-
-    <h2>Weer</h2>
-    <div class="card"><div class="rij"><span>Weer tonen (Open-Meteo)</span><input type="checkbox" class="schakel" id="weer-aan"></div></div>
-    <p class="voet">Gratis, zonder account. Alleen de locatie uit Algemeen (afgerond) gaat naar Open-Meteo.</p>
-
-    <h2>Binnenkort</h2>
-    <div class="card later">
-      <div class="rij"><span>Homebridge</span></div>
-      <div class="rij"><span>Philips Hue</span></div>
-      <div class="rij"><span>Camera's</span></div>
-      <div class="rij"><span>Home Assistant</span></div>
-    </div>
+    </section>
 
     <h2>Welke bron levert wat</h2>
     <div class="card" id="koppeling"></div>
 
     <h2>Onderdelen op het dashboard</h2>
     <div class="card" id="tegels"></div>
+  </div>
 
     <div class="opslaanbalk">
       <div class="melding" id="opslaan-melding"></div>
@@ -167,6 +187,6 @@
     <div class="card" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.26.2"></script>
+<script src="/static/admin.js?v=0.27.0"></script>
 </body>
 </html>

@@ -79,24 +79,32 @@ class Anker(Bron):
             self.details_tijd = time.time()
         else:
             await self.api.update_sites()
-        bank = next((d for d in self.api.devices.values()
-                     if d.get("type") == "solarbank" or "battery_soc" in d), None)
-        if not bank:
-            raise RuntimeError("geen Solarbank gevonden op dit account")
+        apparaten = list(self.api.devices.values())
+        bank = next((d for d in apparaten if d.get("type") == "solarbank" or "battery_soc" in d), None)
+        meter = next((d for d in apparaten if d.get("type") == "smartmeter"), None)
 
-        def f(k):
+        def f(d, k):
             try:
-                return float(bank.get(k))
+                return float(d.get(k))
             except (TypeError, ValueError):
                 return None
-        laden = f("charging_power")                      # + = laden, − = ontladen
-        return {
-            "accu_soc": f("battery_soc"),
-            "zon": f("input_power"),
-            "accu_uit": f("output_power"),               # wat de Solarbank aan huis levert
-            "accu": -laden if laden is not None else None,
-            "apparaat": bank.get("name") or bank.get("device_pn") or "Solarbank",
-        }
+        uit = {"accu_soc": None, "zon": None, "accu_uit": None, "accu": None, "geen_accu": bank is None}
+        if bank:
+            laden = f(bank, "charging_power")            # + = laden, − = ontladen
+            uit.update(accu_soc=f(bank, "battery_soc"), zon=f(bank, "input_power"),
+                       accu_uit=f(bank, "output_power"),   # wat de Solarbank aan huis levert
+                       accu=-laden if laden is not None else None,
+                       apparaat=bank.get("name") or bank.get("device_pn") or "Solarbank")
+        if meter:
+            # Anker-meter (bv. SOLIX P1 Meter): live waarden alleen als hij in een systeem met accu zit
+            afname, terug = f(meter, "grid_to_home_power"), f(meter, "photovoltaic_to_grid_power")
+            pn = meter.get("device_pn") or ""
+            uit["meter"] = (meter.get("alias_name") or meter.get("name")
+                            or {"AE1R0": "SOLIX P1 Meter", "A17X7": "SOLIX Smart Meter"}.get(pn) or "Anker-meter")
+            if afname is not None or terug is not None:
+                uit["net"] = (afname or 0) - (terug or 0)
+        uit["geen_apparaten"] = not bank and not meter   # wel ingelogd, (nog) niets aan het account gekoppeld
+        return uit
 
 
 class Meters(Bron):
@@ -186,6 +194,9 @@ def _maak(naam, bcfg, cfg):
         from . import config
         from .tado import Tado
         return Tado(bcfg, lambda: config.opslaan(cfg))
+    if naam == "adax":
+        from .adax import Adax
+        return Adax(bcfg)
     if naam == "hue":
         from .hue import Hue
         return Hue(bcfg)
@@ -215,6 +226,9 @@ class Verzamelaar:
     async def stoppen(self):
         for t in self.taken:
             t.cancel()
+        for b in self.bronnen.values():                 # bv. Adax: opdracht die nog verstuurd moest worden
+            if getattr(b, "taak", None):
+                b.taak.cancel()
         self.taken, self.bronnen = [], {}
         if self.sessie:
             await self.sessie.close()

@@ -4,7 +4,21 @@ const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zo
 const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix', solaredge: 'SolarEdge'};
 const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
-let cfg = null;
+// plugins: aan/uit in het tabblad Plugins (= bronnen.<id>.aan in de config)
+const PLUGINS = [
+  ['homewizard', 'HomeWizard P1-meter', 'Stroom en gas van de slimme meter · lokaal'],
+  ['meters', 'Losse meters (HomeWizard)', 'kWh-meters en Energy Sockets · lokaal'],
+  ['solaredge', 'SolarEdge-omvormer', 'Zonnestroom via Modbus TCP · lokaal'],
+  ['anker', 'Anker Solix', 'Thuisaccu en Anker-meter · cloud'],
+  ['hue', 'Philips Hue', 'Lampen per kamer · lokaal'],
+  ['sonos', 'Sonos', 'Muziek en volume · lokaal'],
+  ['tado', 'tado°', 'Thermostaten per kamer · cloud'],
+  ['adax', 'Adax WiFi', 'Elektrische radiatoren · cloud'],
+  ['cameras', "Camera's", 'Beelden via ONVIF · lokaal'],
+  ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
+];
+const BINNENKORT = ['Homebridge', 'Home Assistant'];
+let cfg = null, PLUGIN_AAN = {};
 
 async function api(pad, opties = {}) {
   const r = await fetch(pad, {headers: {'Content-Type': 'application/json'}, ...opties});
@@ -16,6 +30,27 @@ function melding(id, tekst, ok) {
   const m = $(id); m.textContent = tekst; m.className = 'melding ' + (ok ? 'ok' : 'bad');
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// ── tabbladen Instellingen / Plugins ──
+$('#admintabs').onclick = e => {
+  const t = e.target.dataset.tab; if (!t) return;
+  $('#admintabs').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.tab === t));
+  $('#tab-instellingen').hidden = t !== 'instellingen';
+  $('#tab-plugins').hidden = t !== 'plugins';
+  if (t === 'instellingen') onderdelenTonen();
+};
+function pluginsTekenen(bronnen) {
+  $('#plugins').innerHTML = PLUGINS.map(([id, naam, uitleg]) => {
+    const st = bronnen[id], stip = !PLUGIN_AAN[id] ? '' : !st ? '' : st.ok ? '<span class="stip ok"></span>' : '<span class="stip bad"></span>';
+    return `<div class="rij"><span>${stip}${naam}<br><small class="sub">${uitleg}</small></span>
+      <input type="checkbox" class="schakel" data-plugin-aan="${id}" ${PLUGIN_AAN[id] ? 'checked' : ''} aria-label="${naam} gebruiken"></div>`;
+  }).join('') + BINNENKORT.map(n => `<div class="rij later"><span>${n}<br><small class="sub">Binnenkort</small></span></div>`).join('');
+  $('#plugins').querySelectorAll('[data-plugin-aan]').forEach(c => c.onchange = () => { PLUGIN_AAN[c.dataset.pluginAan] = c.checked; onderdelenTonen(); });
+}
+// alleen de instellingen tonen van plugins die aan staan
+function onderdelenTonen() {
+  document.querySelectorAll('section[data-plugin]').forEach(sec => { sec.hidden = !PLUGIN_AAN[sec.dataset.plugin]; });
+}
 
 async function start() {
   const st = await api('/api/admin/status');
@@ -87,6 +122,10 @@ async function laden() {
   const d = await api('/api/admin/config');
   cfg = d.config;
   $('#instellingen').style.display = '';
+  $('#admintabs').hidden = false;
+  PLUGIN_AAN = Object.fromEntries(PLUGINS.map(([id]) => [id, id === 'weer' ? !cfg.bronnen.weer || cfg.bronnen.weer.aan !== false : !!(cfg.bronnen[id] && cfg.bronnen[id].aan)]));
+  pluginsTekenen(d.bronnen);
+  onderdelenTonen();
   $('#naam').value = cfg.naam;
   $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon; $('#plaats').value = cfg.locatie.plaats || '';
   themaTekenen(); stalenTekenen();
@@ -97,14 +136,19 @@ async function laden() {
   sceneTekenen();
   autoTekenen();
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
-  $('#hw-aan').checked = hw.aan; $('#hw-host').value = hw.host;
+  $('#hw-host').value = hw.host;
   const se = cfg.bronnen.solaredge || {};
-  $('#se-aan').checked = !!se.aan; $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
-  $('#an-aan').checked = an.aan; $('#an-email').value = an.email; $('#an-land').value = an.land;
+  $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
+  $('#an-email').value = an.email; $('#an-land').value = an.land;
   $('#an-int').value = an.interval;
   $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
+  const ax = cfg.bronnen.adax || {};
+  $('#ax-account').value = ax.account || ''; $('#ax-int').value = String(ax.interval || 60);
+  $('#ax-pw').value = ''; $('#ax-pw').placeholder = ax.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
+  const axs = d.bronnen.adax;
+  $('#st-adax').innerHTML = axs ? statusHtml({...axs, waarden: axs.ok ? {kamers: (axs.waarden.kamers || []).map(k => k.naam)} : {}}) : '';
   $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
   hueTekenen(d.bronnen.hue);
   tadoTekenen(d.bronnen.tado);
@@ -114,7 +158,6 @@ async function laden() {
   metersTekenen();
   spelers = (cfg.bronnen.sonos && cfg.bronnen.sonos.spelers || []).map(m => ({...m}));
   spelerStatus = (d.bronnen.sonos && d.bronnen.sonos.waarden) || {};
-  $('#weer-aan').checked = !cfg.bronnen.weer || cfg.bronnen.weer.aan !== false;
   spelersTekenen();
 
   $('#koppeling').innerHTML = Object.entries(WAARDEN).map(([k, naam]) =>
@@ -148,15 +191,17 @@ $('#opslaan').onclick = async () => {
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
     uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
-      homewizard: {aan: $('#hw-aan').checked, host: $('#hw-host').value.trim()},
-      solaredge: {aan: $('#se-aan').checked, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
-      meters: {aan: meters.some(m => m.host), lijst: meters.filter(m => m.host.trim())},
-      sonos: {aan: spelers.some(m => m.host), spelers: spelers.filter(m => m.host.trim())},
-      weer: {aan: $('#weer-aan').checked},
-      hue: {aan: $('#hue-aan').checked, host: $('#hue-host').value.trim()},
-      tado: {aan: $('#tado-aan').checked, interval: +$('#tado-int').value || 900},
-      cameras: {aan: $('#cam-aan').checked, gebruiker: $('#cam-gebruiker').value.trim(), password: $('#cam-pw').value || '__ingevuld__', lijst: CAMLIJST},
-      anker: {aan: $('#an-aan').checked, email: $('#an-email').value.trim(),
+      homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim()},
+      solaredge: {aan: PLUGIN_AAN.solaredge, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
+      meters: {aan: PLUGIN_AAN.meters, lijst: meters.filter(m => m.host.trim())},
+      sonos: {aan: PLUGIN_AAN.sonos, spelers: spelers.filter(m => m.host.trim())},
+      weer: {aan: PLUGIN_AAN.weer},
+      hue: {aan: PLUGIN_AAN.hue, host: $('#hue-host').value.trim()},
+      tado: {aan: PLUGIN_AAN.tado, interval: +$('#tado-int').value || 900},
+      adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
+             password: $('#ax-pw').value || '__ingevuld__'},
+      cameras: {aan: PLUGIN_AAN.cameras, gebruiker: $('#cam-gebruiker').value.trim(), password: $('#cam-pw').value || '__ingevuld__', lijst: CAMLIJST},
+      anker: {aan: PLUGIN_AAN.anker, email: $('#an-email').value.trim(),
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
               password: $('#an-pw').value || '__ingevuld__'},
@@ -256,7 +301,7 @@ function spelersTekenen() {
 // ── Philips Hue ──
 function hueTekenen(st) {
   const h = cfg.bronnen.hue || {};
-  $('#hue-aan').checked = !!h.aan; $('#hue-host').value = h.host || '';
+  $('#hue-host').value = h.host || '';
   $('#hue-gekoppeld').innerHTML = h.sleutel ? '<span class="stip ok"></span>Gekoppeld' : 'Nog niet gekoppeld';
   $('#st-hue').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {lampen: st.waarden.aantal, aan: st.waarden.aan} : {}}) : '';
 }
@@ -306,7 +351,7 @@ async function hueKamersVullen() {
 let CAMLIJST = [];
 function camTekenen(st) {
   const c = cfg.bronnen.cameras || {};
-  $('#cam-aan').checked = !!c.aan; $('#cam-gebruiker').value = c.gebruiker || '';
+  $('#cam-gebruiker').value = c.gebruiker || '';
   $('#cam-pw').placeholder = c.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
   CAMLIJST = JSON.parse(JSON.stringify(c.lijst || []));
   camLijstTekenen();
@@ -335,7 +380,7 @@ $('#cam-zoek').onclick = async e => {
 // ── tado° ──
 function tadoTekenen(st) {
   const t = cfg.bronnen.tado || {};
-  $('#tado-aan').checked = !!t.aan; $('#tado-int').value = String(t.interval || 900);
+  $('#tado-int').value = String(t.interval || 900);
   $('#tado-gekoppeld').innerHTML = t.sleutel ? '<span class="stip ok"></span>Gekoppeld' : 'Nog niet gekoppeld';
   $('#st-tado').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {zones: (st.waarden.zones || []).map(z => z.naam)} : {}}) : '';
 }

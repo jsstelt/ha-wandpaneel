@@ -17,7 +17,7 @@ from . import auth, config, hue_indeling, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 
-VERSIE = "0.26.2"
+VERSIE = "0.27.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -104,6 +104,13 @@ def _tado():
     return {"status": "ok" if b.ok else "fout", "fout": b.fout, "leeftijd": b.status()["leeftijd"], **b.waarden}
 
 
+def _adax():
+    b = verzamelaar.bronnen.get("adax")
+    if not b:
+        return {"status": "uit"}
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, "leeftijd": b.status()["leeftijd"], **b.waarden}
+
+
 def _net(request):
     h = request.url.hostname or ""
     return ".".join(h.split(".")[:3]) if h.count(".") == 3 and h[0].isdigit() else "192.168.2"
@@ -133,6 +140,7 @@ def state():
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
         "tado": _tado(),
+        "adax": _adax(),
         "cameras": _cameras(),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
@@ -361,6 +369,22 @@ async def tado_bedienen(zid: str, request: Request):
         raise HTTPException(404, "Onbekende zone")
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"tado: {e}")
+    return {"ok": True}
+
+
+@app.post("/api/adax/{kid}")
+async def adax_bedienen(kid: str, request: Request):
+    """Temperatuur, aan of uit. Adax staat 1 aanvraag per 30 s toe: de opdracht gaat op de achtergrond weg."""
+    b = verzamelaar.bronnen.get("adax")
+    if not b:
+        raise HTTPException(404, "Adax staat uit")
+    body = await request.json()
+    try:
+        b.bedienen(verzamelaar.sessie, kid, temp=body.get("temp"), uit=bool(body.get("uit")), aan=bool(body.get("aan")))
+    except KeyError:
+        raise HTTPException(404, "Onbekende kamer")
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Ongeldige temperatuur")
     return {"ok": True}
 
 
