@@ -13,6 +13,16 @@ RC = ("/MediaRenderer/RenderingControl/Control", "urn:schemas-upnp-org:service:R
 TOP = ("/ZoneGroupTopology/Control", "urn:schemas-upnp-org:service:ZoneGroupTopology:1")
 
 
+# ingangen: Sonos geeft dan geen titel, alleen de interne code van de speler (RINCON_…) als naam
+INGANGEN = (("x-sonos-htastream:", "TV"), ("x-rincon-stream:", "Line-in"))
+RINCON = re.compile(r"^RINCON_[0-9A-Fa-f]{12,}")
+
+
+def _code(t):
+    """Interne Sonos-code of een adres in plaats van een leesbare naam?"""
+    return bool(RINCON.match(t or "")) or (t or "").startswith(("x-sonosapi", "x-rincon", "x-sonos-", "http"))
+
+
 def _tag(xml, naam):
     m = re.search(rf"<(?:\w+:)?{naam}(?:\s[^>]*)?>(.*?)</(?:\w+:)?{naam}>", xml or "", re.S)
     return html.unescape(m.group(1)) if m else ""
@@ -84,8 +94,11 @@ class Sonos(Bron):
                 artiest, titel = stream.split(" - ", 1)
             elif stream:
                 titel = stream
-            if titel.startswith(("x-sonosapi", "x-rincon", "http")):
-                titel = ""
+            titel, artiest, album, zender = ("" if _code(x) else x for x in (titel, artiest, album, zender))
+            adres = _tag(pos, "TrackURI") or _tag(media, "CurrentURI")   # bij een groep: die van de leider
+            ingang = next((n for voor, n in INGANGEN if adres.startswith(voor)), "")
+            if ingang and not titel:                # tv of line-in: geen nummer, wel waar het geluid vandaan komt
+                titel, artiest, zender = ingang, "", ""
             hoes = _tag(meta, "albumArtURI")
             if hoes.startswith("/"):
                 hoes = f"http://{bron}:1400{hoes}"
@@ -94,7 +107,7 @@ class Sonos(Bron):
                     "speelt": stand == "PLAYING", "volume": int(_tag(vol, "CurrentVolume") or 0),
                     "stil": _tag(mute, "CurrentMute") == "1", "titel": titel, "artiest": artiest,
                     "album": album, "zender": zender if zender != titel else "", "hoes": hoes,
-                    "groep": bron != host}
+                    "groep": bron != host, "ingang": ingang}
         except Exception as e:                 # noqa: BLE001
             return {"ok": False, "naam": s.get("naam") or host, "fout": str(e)[:120] or type(e).__name__}
 
