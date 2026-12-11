@@ -50,7 +50,7 @@ STANDAARD = {
         {"id": "sonos", "aan": True},
         {"id": "klok", "aan": True},
     ],
-    "admin": {"hash": "", "salt": "", "geheim": ""},
+    "admin": {"hash": "", "salt": "", "geheim": "", "wachtwoord_aan": False},   # uit = instellingen zonder inloggen (alleen LAN)
 }
 
 _lock = threading.Lock()

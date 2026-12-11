@@ -1,0 +1,15 @@
+# Alleen in het wandpaneel-image: installeert bij de eerste start alles uit de repo (pi/install.sh).
+[Unit]
+Description=Wandpaneel installeren bij de eerste start
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/opt/wandpaneel/.geinstalleerd
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wandpaneel-eerste-start
+TimeoutStartSec=2h
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

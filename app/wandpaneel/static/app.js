@@ -946,6 +946,8 @@ function bijwerken(s) {
   const foto = bg === 'eigen' ? `url("/achtergrond?v=${u.versie || 0}")` : '';
   if (b.style.backgroundImage !== foto) b.style.backgroundImage = foto;
   $('#naam').textContent = s.naam;
+  const tw = document.querySelector('.kop .rondknop');      // stipje: nieuwe versie beschikbaar
+  if (tw) { tw.classList.toggle('update', !!s.update); tw.title = s.update ? 'Instellingen · nieuwe versie ' + s.update : 'Instellingen'; }
   const d = new Date();
   const tijd = '';   // de tijd staat in de klok-kaart
   $('#datum').textContent = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}${tijd}`;

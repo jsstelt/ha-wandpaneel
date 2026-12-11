@@ -1,0 +1,9 @@
+[Unit]
+Description=Wandpaneel bijwerken naar een nieuwe versie
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wandpaneel-update
+TimeoutStartSec=1h

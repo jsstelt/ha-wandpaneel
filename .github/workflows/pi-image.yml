@@ -1,0 +1,35 @@
+# Wandpaneel-image voor de Raspberry Pi maken: Actions → "Pi-image maken" → Run workflow.
+# Resultaat: een .img.xz onder "Artifacts" van die run, te flashen met Raspberry Pi Imager.
+# Het image hoeft alleen opnieuw als je een nieuwere Raspberry Pi OS wilt: de app zelf komt bij de
+# eerste start altijd vers uit de repo (nieuwste versie-tag).
+name: Pi-image maken
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Raspberry Pi OS Lite (64-bit) downloaden
+        run: |
+          curl -fL --retry 3 -o raspios.img.xz https://downloads.raspberrypi.com/raspios_lite_arm64_latest
+          echo "BASIS=$(curl -fsIL -o /dev/null -w '%{url_effective}' https://downloads.raspberrypi.com/raspios_lite_arm64_latest | xargs basename)" >> "$GITHUB_ENV"
+          ls -lh raspios.img.xz
+
+      - name: Wandpaneel-image maken
+        run: |
+          sudo bash pi/maak-image.sh raspios.img.xz "wandpaneel-$(date +%Y%m%d).img.xz"
+          echo "Gebaseerd op: $BASIS"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wandpaneel-image
+          path: wandpaneel-*.img.xz
+          compression-level: 0
+          retention-days: 30

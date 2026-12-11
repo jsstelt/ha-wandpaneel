@@ -123,6 +123,9 @@ async function laden() {
   cfg = d.config;
   $('#instellingen').style.display = '';
   $('#admintabs').hidden = false;
+  const st = await api('/api/admin/status');
+  wachtwoordTekenen(st.wachtwoord_aan, st.wachtwoord_gezet);
+  if (!UPD) updateLaden(false);
   PLUGIN_AAN = Object.fromEntries(PLUGINS.map(([id]) => [id, id === 'weer' ? !cfg.bronnen.weer || cfg.bronnen.weer.aan !== false : !!(cfg.bronnen[id] && cfg.bronnen[id].aan)]));
   pluginsTekenen(d.bronnen);
   onderdelenTonen();
@@ -216,12 +219,69 @@ $('#opslaan').onclick = async () => {
   } catch (e) { melding('#opslaan-melding', e.message, false); }
 };
 $('#uitloggen').onclick = async () => { await api('/api/admin/logout', {method: 'POST'}); location.reload(); };
-$('#ww-knop').onclick = async () => {
+// ── beheerwachtwoord: aan/uit (standaard uit) ──
+async function wachtwoordBewaren(body, tekst) {
   try {
-    await api('/api/admin/wachtwoord', {method: 'POST', body: JSON.stringify({wachtwoord: $('#nieuw-ww').value})});
-    melding('#ww-melding', 'Wachtwoord gewijzigd.', true); $('#nieuw-ww').value = '';
-  } catch (e) { melding('#ww-melding', e.message, false); }
-};
+    const d = await api('/api/admin/wachtwoord', {method: 'POST', body: JSON.stringify(body)});
+    melding('#ww-melding', tekst(d), true); $('#nieuw-ww').value = '';
+    wachtwoordTekenen(d.aan, true);
+  } catch (e) { melding('#ww-melding', e.message, false); $('#ww-aan').checked = !$('#ww-aan').checked; }
+}
+function wachtwoordTekenen(aan, gezet) {
+  $('#ww-aan').checked = aan;
+  $('#uitlog-kaart').hidden = !aan;
+  $('#nieuw-ww').placeholder = gezet ? 'leeg = niet wijzigen' : 'min. 8 tekens';
+}
+$('#ww-aan').onchange = () => wachtwoordBewaren({aan: $('#ww-aan').checked, wachtwoord: $('#nieuw-ww').value},
+  d => d.aan ? 'Wachtwoord staat aan. Deze browser blijft ingelogd.' : 'Wachtwoord staat uit.');
+$('#ww-knop').onclick = () => wachtwoordBewaren({wachtwoord: $('#nieuw-ww').value}, () => 'Wachtwoord bewaard.');
+
+// ── software: nieuwe versie uit de repo ──
+let UPD = null, updTimer = null;
+async function updateLaden(opnieuw) {
+  try { UPD = await api('/api/admin/update' + (opnieuw ? '?opnieuw=1' : '')); } catch (e) { return; }
+  updateTekenen();
+}
+function updateTekenen() {
+  const u = UPD, v = u.voortgang, bezig = v && !v.klaar && Date.now() / 1000 - (v.tijd || 0) < 3600;
+  let h = `<div class="rij"><span>Versie</span><span class="sub">${esc(u.huidig)}${u.nieuwer ? '' : u.nieuwste ? ' · up-to-date' : ''}</span></div>`;
+  if (bezig) {
+    h += `<div class="rij"><span><span class="stip ok"></span>Bijwerken naar ${esc(v.versie || u.nieuwste || '')}</span><span class="sub">${esc(v.melding || v.stap)}</span></div>`;
+  } else if (u.nieuwer) {
+    h += `<div class="rij nieuw"><span><b>Nieuwe versie ${esc(u.nieuwste.replace(/^v/, ''))}</b></span>` +
+      (u.updater ? `<button type="button" class="knop klein" id="update-knop">Bijwerken</button>` : '<span class="sub">uitrollen met deploy.sh</span>') + '</div>';
+    if (u.notities.length) h += `<div class="notities">${u.notities.map(n => `<p><b>${esc(n.versie)}</b> ${esc(n.tekst)}</p>`).join('')}</div>`;
+  }
+  if (v && v.klaar && !bezig) h += `<div class="rij"><span class="sub">${v.ok ? '<span class="stip ok"></span>' : '<span class="stip bad"></span>'}${esc(v.melding)}</span></div>`;
+  if (v && !v.ok && v.klaar && u.log.length) h += `<pre>${esc(u.log.join('\n'))}</pre>`;
+  h += `<div class="rij"><span class="sub">${u.fout ? esc(u.fout) : u.gecontroleerd ? 'Gecontroleerd om ' + new Date(u.gecontroleerd * 1000).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'}) : ''}</span>
+    <button type="button" class="knop grijs klein" id="update-controle">Controleer</button></div>`;
+  $('#software').innerHTML = h;
+  $('#update-controle').onclick = e => { e.target.disabled = true; e.target.textContent = 'Bezig…'; updateLaden(true); };
+  const k = $('#update-knop');
+  if (k) k.onclick = async () => {
+    k.disabled = true;
+    try {
+      await api('/api/admin/update', {method: 'POST', body: JSON.stringify({versie: u.nieuwste})});
+      melding('#update-melding', 'Bijwerken gestart. Het paneel bouwt de nieuwe versie (enkele minuten) en start daarna opnieuw.', true);
+      volgUpdate();
+    } catch (e) { melding('#update-melding', e.message, false); k.disabled = false; }
+  };
+  if (bezig) volgUpdate();
+}
+// tijdens een update elke 5 s kijken; na de herstart is de versie anders → pagina verversen
+function volgUpdate() {
+  if (updTimer) return;
+  const van = UPD.huidig;
+  updTimer = setInterval(async () => {
+    try {
+      const d = await api('/api/admin/update');
+      if (d.huidig !== van) { clearInterval(updTimer); location.reload(); return; }
+      UPD = d; updateTekenen();
+      if (d.voortgang && d.voortgang.klaar) { clearInterval(updTimer); updTimer = null; }
+    } catch (e) { /* app herstart: even geduld */ }
+  }, 5000);
+}
 start();
 
 // ── losse meters ──

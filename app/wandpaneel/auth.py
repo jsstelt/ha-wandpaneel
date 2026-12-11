@@ -23,6 +23,11 @@ def heeft_wachtwoord(cfg):
     return bool(cfg["admin"]["hash"])
 
 
+def wachtwoord_aan(cfg):
+    """Vraagt /admin om een wachtwoord? Standaard niet: iedereen op het eigen netwerk mag instellen."""
+    return bool(cfg["admin"].get("wachtwoord_aan"))
+
+
 def controleren(cfg, wachtwoord, ip):
     n, tot = _pogingen.get(ip, (0, 0))
     if tot > time.time():

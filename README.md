@@ -74,9 +74,10 @@ Echte wachtwoorden en tokens komen nooit in de repo. Uitrollen via de SSH-add-on
 Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op de NAS
 192.168.2.2:8581). Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Dashboard `http://192.168.2.5:8080/` – schaalt mee (telefoon, tablet, pc, wandpaneel).
-- Beheer `http://192.168.2.5:8080/admin` – wachtwoord (eerste keer zelf kiezen), bronnen,
+- Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.28.0: **Pi-image en updates**: image voor een Raspberry Pi dat bij de eerste start alles uit deze repo installeert (Actions → "Pi-image maken", zie docs/pi.md); Instellingen → Software toont een nieuwe uitgebrachte versie (git-tag, via tools/release.sh) met wat er nieuw is en een knop Bijwerken; rood stipje op het tandwiel bij een update. Beheerwachtwoord is een schakelaar en staat standaard uit.
 - v0.27.0: tabblad **Plugins** in de instellingen: elke koppeling aan/uit (uit = niet ophalen, weg van het dashboard en uit Instellingen; gegevens blijven bewaard). Adax WiFi-radiatoren (cloud, Remote API) op de pagina Klimaat: temperatuur, +/−, aan/uit; max. 1 aanvraag per 30 s, opdrachten gaan gebundeld op de achtergrond. Anker zonder accu geeft geen fout meer ("Gekoppeld · nog geen thuisaccu"); een Anker-meter in een systeem met accu levert ook "net". Pagina's Hue en Klimaat alleen als de plugin aan staat; weerkaart weg als Weer uit staat.
 - v0.26.2: schakelaar Camera op het hoofdscherm (aan/uit + welke camera); camerapagina meteen goed ingedeeld (sprong niet meer van klein naar groot).
 - v0.26.0: één camera op het hoofdscherm (Instellingen → Uiterlijk → Camera op het hoofdscherm), tik = groot beeld.
@@ -122,3 +123,5 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
   (zonnestand uit breedte-/lengtegraad), tegels Energie, Accu, Tijd.
   Volgt: Home Assistant, Homebridge, Hue, Sonos, camera's (go2rtc).
 - Eenmalig: `sudo bash install-docker.sh` op de server. Uitrollen: `bash app/deploy.sh` (Git Bash).
+- Voor iemand anders op een Raspberry Pi, met updates via Instellingen → Software: zie **docs/pi.md**.
+  Versie uitbrengen: regel `- vX.Y.Z: …` hierboven schrijven, committen, dan `bash tools/release.sh X.Y.Z`.

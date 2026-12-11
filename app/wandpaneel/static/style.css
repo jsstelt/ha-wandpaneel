@@ -81,3 +81,9 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 [hidden]{display:none!important}
 .admintabs{margin:0 0 6px;width:100%}
 .admintabs button{flex:1;padding:7px 14px;font-size:15px}
+/* software bijwerken */
+.rij.nieuw{background:rgba(0,122,255,.08)}
+.notities{padding:4px 16px 12px;font-size:14px;color:var(--sub);line-height:1.4}
+.notities p+p{margin-top:6px}
+.notities b{color:var(--tekst);margin-right:4px}
+#software .rij>:last-child:not(:first-child){margin-left:auto}

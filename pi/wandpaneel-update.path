@@ -1,0 +1,10 @@
+# Wacht tot de app in de instellingen om een update vraagt (zie update.sh).
+[Unit]
+Description=Wandpaneel: wacht op een update-aanvraag uit de instellingen
+
+[Path]
+PathExists=/opt/wandpaneel/data/update-aanvraag.json
+Unit=wandpaneel-update.service
+
+[Install]
+WantedBy=multi-user.target

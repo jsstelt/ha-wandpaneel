@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, hue_indeling, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
+from .update import Updates, periodiek
 
 VERSIE = "0.27.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -24,14 +25,17 @@ STATIC = Path(__file__).parent / "static"
 cfg = config.laden()
 verzamelaar = Verzamelaar()
 historie = Historie()
+updates = Updates(VERSIE)
 
 
 @asynccontextmanager
 async def levensloop(app):
     await verzamelaar.starten(cfg)
     meet = asyncio.create_task(meten(historie, verzamelaar, cfg))
+    upd = asyncio.create_task(periodiek(updates, verzamelaar))
     yield
     meet.cancel()
+    upd.cancel()
     historie.bewaren()
     await verzamelaar.stoppen()
 
@@ -41,6 +45,8 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 def is_admin(request: Request):
+    if not auth.wachtwoord_aan(cfg):
+        return True
     return auth.cookie_geldig(cfg, request.cookies.get(auth.COOKIE))
 
 
@@ -145,13 +151,15 @@ def state():
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
         "versie": VERSIE,
+        "update": updates.nieuwste if updates.nieuwer() else None,   # stipje bij het tandwiel
     }
 
 
 # ── beheer ──
 @app.get("/api/admin/status")
 def admin_status(request: Request):
-    return {"wachtwoord_gezet": auth.heeft_wachtwoord(cfg), "ingelogd": is_admin(request)}
+    return {"wachtwoord_gezet": auth.heeft_wachtwoord(cfg), "wachtwoord_aan": auth.wachtwoord_aan(cfg),
+            "ingelogd": is_admin(request)}
 
 
 @app.post("/api/admin/login")
@@ -195,13 +203,44 @@ async def config_opslaan(request: Request):
 
 
 @app.post("/api/admin/wachtwoord")
-async def wachtwoord_wijzigen(request: Request):
+async def wachtwoord_wijzigen(request: Request, response: Response):
+    """Wachtwoord zetten/wijzigen en/of aan- of uitzetten. {"wachtwoord": "...", "aan": true|false}"""
     eis_admin(request)
-    ww = str((await request.json()).get("wachtwoord", ""))
-    if len(ww) < 8:
-        raise HTTPException(400, "Kies een wachtwoord van minstens 8 tekens.")
-    auth.wachtwoord_zetten(cfg, ww)
+    body = await request.json()
+    ww = str(body.get("wachtwoord") or "")
+    if ww:
+        if len(ww) < 8:
+            raise HTTPException(400, "Kies een wachtwoord van minstens 8 tekens.")
+        auth.wachtwoord_zetten(cfg, ww)
+    if "aan" in body:
+        if body["aan"] and not auth.heeft_wachtwoord(cfg):
+            raise HTTPException(400, "Kies eerst een wachtwoord (min. 8 tekens).")
+        cfg["admin"]["wachtwoord_aan"] = bool(body["aan"])
     config.opslaan(cfg)
+    if auth.wachtwoord_aan(cfg):                  # deze browser blijft ingelogd
+        response.set_cookie(auth.COOKIE, auth.cookie_maken(cfg), max_age=auth.GELDIG,
+                            httponly=True, samesite="strict")
+    return {"ok": True, "aan": auth.wachtwoord_aan(cfg)}
+
+
+# ── software bijwerken (nieuwe versie = git-tag vX.Y.Z in de repo) ──
+@app.get("/api/admin/update")
+async def update_lezen(request: Request, opnieuw: int = 0):
+    eis_admin(request)
+    await updates.controleren(verzamelaar.sessie, opnieuw=bool(opnieuw))
+    return updates.status()
+
+
+@app.post("/api/admin/update")
+async def update_starten(request: Request):
+    eis_admin(request)
+    versie = str((await request.json()).get("versie", ""))
+    try:
+        updates.aanvragen(versie)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise HTTPException(409, str(e))
     return {"ok": True}
 
 
