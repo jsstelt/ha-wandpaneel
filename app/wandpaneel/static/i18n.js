@@ -123,6 +123,13 @@
     'Account-ID': 'Account ID', 'getal uit de Adax-app': 'number from the Adax app', 'Zoek spelers': 'Find speakers',
     'Accu –': 'Battery –',
     'Druk op Bewaar om het dashboard ook in deze taal te zetten.': 'Press Save to switch the dashboard to this language too.',
+    // ── verbruiksmeter ──
+    'Verbruiksmeter': 'Usage meter', 'Balk': 'Bar', 'Cirkels': 'Circles', 'Maximaal vermogen (W)': 'Maximum power (W)',
+    'Verbruik / teruglevering': 'Usage / export', 'Paars bij verbruik, groen bij teruglevering': 'Purple for usage, green for export',
+    'Gas vandaag': 'Gas today', 'Water vandaag': 'Water today', 'Lichtblauw': 'Light blue',
+    'Gascirkel vol bij (m³ per dag)': 'Gas circle full at (m³ per day)', 'Watercirkel vol bij (liter per dag)': 'Water circle full at (litres per day)',
+    'De meter staat op het dashboard onder de tekening. Het maximum is het vermogen van je hoofdzekering: bij 35 A is dat ongeveer 8000 W (35 A × 230 V). In de balk is verbruik van het net paars, wat uit de accu komt blauw en teruglevering groen. Cirkels zonder gegevens (bijvoorbeeld geen accu of watermeter) blijven weg.':
+      'The meter is on the dashboard below the drawing. The maximum is the capacity of your main fuse: at 35 A that is about 8000 W (35 A × 230 V). In the bar, usage from the grid is purple, power from the battery blue and export green. Circles without data (for example no battery or water meter) are left out.',
     // ── meldingen van de server ──
     'Adax staat uit': 'Adax is off', 'niet (meer) ingelogd – probeert het opnieuw': 'not logged in (anymore) – trying again',
     'te veel aanvragen – probeert het zo opnieuw': 'too many requests – trying again shortly',
@@ -196,6 +203,7 @@
   // [regex op de hele tekst, vervanging (tekst of functie; v = vertaal een stuk)]
   const PATRONEN = [
     [/^Accu (.+)$/, 'Battery $1'],
+    [/^Net (\d.*)$/, 'Grid $1'],
     [/^(.+) gebruiken$/, (m, a) => `Use ${v(a)}`],
     [/^(\d+) van (\d+) aan$/, '$1 of $2 on'],
     [/^verwarmt (\d+)%$/, 'heating $1%'],

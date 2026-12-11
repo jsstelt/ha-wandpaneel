@@ -247,6 +247,15 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .kl-doel>div{text-align:center;line-height:1.15}.kl-doel span{display:block;font-size:12px;opacity:.65}.kl-doel b{font-size:22px}
 .kl-doel button{width:48px;height:48px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font-size:26px;cursor:pointer}
 .kl-doel button:active{background:#ff6b35}
+/* kleur op de knoppen: kouder blauw, warmer oranje, schema paars, aan groen, uit rood */
+.kl-doel button[data-d^="-"]{background:rgba(10,132,255,.22);color:#4da3ff}
+.kl-doel button[data-d^="-"]:active{background:#0a84ff;color:#fff}
+.kl-doel button:not([data-d^="-"]){background:rgba(255,107,53,.22);color:#ff8a5c}
+.kl-doel button:not([data-d^="-"]):active{background:#ff6b35;color:#fff}
+.kl-knoppen button[data-schema]{background:rgba(191,90,242,.22);color:#c77dff}
+.kl-knoppen button[data-aan]{background:rgba(48,209,88,.22);color:#3ddc6a}
+.kl-knoppen button[data-uit]{background:rgba(255,69,58,.18);color:#ff6961}
+.kl-knoppen button:disabled{background:rgba(255,255,255,.08);color:inherit}
 .kl-knoppen{display:flex;gap:8px;margin-top:8px}
 .kl-knoppen button{flex:1;padding:9px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .kl-knoppen button:disabled{opacity:.35;cursor:default}
@@ -388,3 +397,35 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 /* nieuwe versie beschikbaar: stipje op het tandwiel */
 .rondknop{position:relative}
 .rondknop.update::after{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+
+/* ── verbruiksmeter onder de tekening ── */
+.meterblok:empty{display:none}
+.meterblok{margin-top:10px}
+.vmeter{padding:14px 16px}
+.vm-kop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.vm-label{font-size:13px;opacity:.7;text-transform:uppercase;letter-spacing:.04em}
+.vm-w{font-size:24px;font-variant-numeric:tabular-nums}
+.vm-baan{position:relative;display:flex;height:18px;border-radius:9px;overflow:hidden;background:rgba(127,127,127,.18)}
+.vm-baan i{display:block;height:100%;width:0;transition:width .9s cubic-bezier(.3,.7,.3,1);
+  background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 8px,transparent 8px 16px);background-size:22.6px 100%;
+  animation:vm-loop 1.2s linear infinite}
+.vm-net{background-color:#bf5af2}
+.vm-accu{background-color:#0a84ff}
+.vmeter.terug .vm-net{background-color:#30d158;animation-direction:reverse}
+.vmeter.terug .vm-w{color:#30d158}
+.vm-schaal{display:flex;justify-content:space-between;font-size:11px;opacity:.55;margin-top:5px}
+.vm-uitleg{font-size:12px;margin-top:2px;min-height:0}
+@keyframes vm-loop{to{background-position:22.6px 0}}
+.vmeter.ringen{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;padding:12px}
+.ring{position:relative;display:flex;flex-direction:column;align-items:center}
+.ring svg{width:100%;max-width:120px;aspect-ratio:1;transform:rotate(-90deg);overflow:visible}
+.ring circle{fill:none;stroke-width:9}
+.ring .spoor{stroke:rgba(127,127,127,.18)}
+.ring .boog{stroke:var(--kl);stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.3,.7,.3,1),stroke .6s;
+  filter:drop-shadow(0 0 4px var(--kl));animation:ring-gloed 2.6s ease-in-out infinite}
+@keyframes ring-gloed{50%{filter:drop-shadow(0 0 9px var(--kl))}}
+.ring-tekst{position:absolute;top:0;left:0;right:0;aspect-ratio:1;max-width:120px;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ring-tekst b{font-size:22px;font-variant-numeric:tabular-nums;color:var(--kl)}
+.ring-tekst span{font-size:11px;opacity:.65;margin-top:3px}
+.ring-naam{font-size:12px;opacity:.75;margin-top:6px;text-align:center}
+@media (prefers-reduced-motion:reduce){.vm-baan i,.ring .boog{animation:none}}

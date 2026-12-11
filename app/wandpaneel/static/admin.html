@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.28.2">
-<link rel="stylesheet" href="/static/style.css?v=0.28.2">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.28.3">
+<link rel="stylesheet" href="/static/style.css?v=0.28.3">
 </head>
 <body>
 <div class="admin">
@@ -74,6 +74,20 @@
       <div class="segment" id="scenekeuze" hidden><button type="button" data-v="klassiek">Klassiek</button></div>
     </div>
     <p class="voet">Automatisch = licht overdag, donker na zonsondergang. Tik op <b>+</b> voor een eigen foto (JPEG, PNG of WebP, max. 10 MB).</p>
+    <h2>Verbruiksmeter</h2>
+    <div class="card">
+      <div class="rij"><span>Weergave</span>
+        <div class="segment" id="meterstijl"><button type="button" data-v="balk">Balk</button><button type="button" data-v="cirkels">Cirkels</button><button type="button" data-v="uit">Uit</button></div></div>
+      <div class="rij"><label for="meter-max">Maximaal vermogen (W)</label><input type="number" id="meter-max" min="500" step="100"></div>
+      <div class="rij mc"><span>Verbruik / teruglevering<br><small class="sub">Paars bij verbruik, groen bij teruglevering</small></span><input type="checkbox" class="schakel" id="mc-net"></div>
+      <div class="rij mc"><span>Accu %<br><small class="sub">Blauw</small></span><input type="checkbox" class="schakel" id="mc-accu"></div>
+      <div class="rij mc"><span>Gas vandaag<br><small class="sub">Rood</small></span><input type="checkbox" class="schakel" id="mc-gas"></div>
+      <div class="rij mc"><label for="meter-gas">Gascirkel vol bij (m³ per dag)</label><input type="number" id="meter-gas" min="0.5" step="0.5"></div>
+      <div class="rij mc"><span>Water vandaag<br><small class="sub">Lichtblauw</small></span><input type="checkbox" class="schakel" id="mc-water"></div>
+      <div class="rij mc"><label for="meter-water">Watercirkel vol bij (liter per dag)</label><input type="number" id="meter-water" min="10" step="10"></div>
+    </div>
+    <p class="voet">De meter staat op het dashboard onder de tekening. Het maximum is het vermogen van je hoofdzekering: bij 35 A is dat ongeveer 8000 W (35 A × 230 V). In de balk is verbruik van het net paars, wat uit de accu komt blauw en teruglevering groen. Cirkels zonder gegevens (bijvoorbeeld geen accu of watermeter) blijven weg.</p>
+
     <input type="file" id="foto" accept="image/jpeg,image/png,image/webp" style="display:none">
 
     <h2>Onderdelen op het dashboard</h2>
@@ -198,7 +212,7 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.28.2"></script>
-<script src="/static/admin.js?v=0.28.2"></script>
+<script src="/static/i18n.js?v=0.28.3"></script>
+<script src="/static/admin.js?v=0.28.3"></script>
 </body>
 </html>

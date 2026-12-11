@@ -94,6 +94,21 @@ $('#taal').onclick = e => {
   cfg.uiterlijk.taal = v; taalTekenen(); I18N.zet(v);
   melding('#opslaan-melding', I18N.t('Druk op Bewaar om het dashboard ook in deze taal te zetten.'), true);
 };
+// verbruiksmeter: balk, cirkels of uit; maximum en welke cirkels
+const METER_STD = {stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, gas_max: 5, water_max: 500};
+function meterInstTekenen() {
+  const m = {...METER_STD, ...(cfg.uiterlijk.meter || {})};
+  cfg.uiterlijk.meter = m;
+  $('#meterstijl').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === m.stijl));
+  $('#meter-max').value = m.max_w; $('#meter-gas').value = m.gas_max; $('#meter-water').value = m.water_max;
+  for (const k of ['net', 'accu', 'gas', 'water']) $('#mc-' + k).checked = !!m[k];
+  document.querySelectorAll('.rij.mc').forEach(r => r.style.display = m.stijl === 'cirkels' ? '' : 'none');
+  $('#meter-max').closest('.rij').style.display = m.stijl === 'uit' ? 'none' : '';
+}
+$('#meterstijl').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.meter = {...meterKeuze(), stijl: v}; meterInstTekenen(); } };
+const meterKeuze = () => ({...METER_STD, ...(cfg.uiterlijk.meter || {}), max_w: +$('#meter-max').value || 8000,
+  gas_max: +$('#meter-gas').value || 5, water_max: +$('#meter-water').value || 500,
+  ...Object.fromEntries(['net', 'accu', 'gas', 'water'].map(k => [k, $('#mc-' + k).checked]))});
 function themaTekenen() {
   $('#thema').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === cfg.uiterlijk.thema));
 }
@@ -143,7 +158,7 @@ async function laden() {
   onderdelenTonen();
   $('#naam').value = cfg.naam;
   $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon; $('#plaats').value = cfg.locatie.plaats || '';
-  I18N.zet(cfg.uiterlijk.taal); taalTekenen();
+  I18N.zet(cfg.uiterlijk.taal); taalTekenen(); meterInstTekenen();
   themaTekenen(); stalenTekenen();
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   $('#tablet').checked = !!cfg.uiterlijk.tablet;
@@ -205,7 +220,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim()},
       solaredge: {aan: PLUGIN_AAN.solaredge, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},

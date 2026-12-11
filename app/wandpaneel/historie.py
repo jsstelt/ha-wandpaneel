@@ -68,6 +68,12 @@ async def meten(hist, verzamelaar, cfg):
             p1 = (hw.waarden.get("p1") or {}) if hw and hw.ok else {}
             if p1.get("active_power_w") is not None:
                 hist.meet("p1", p1["active_power_w"], p1.get("total_power_import_kwh"))
+            # gas en water: alleen de meterstand (voor "vandaag" in de cirkels op het dashboard)
+            if p1.get("total_gas_m3") is not None:
+                hist.meet("gas", 0, p1["total_gas_m3"])
+            water = next((x for x in p1.get("extern") or [] if x.get("type") == "water_meter"), None)
+            if water and water.get("value") is not None:
+                hist.meet("water", 0, water["value"])
             n += 1
             if n % 10 == 0:
                 hist.bewaren()

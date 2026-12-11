@@ -315,7 +315,7 @@ const SCENEBLOK = () => `<div class="ov-links">${SCENE()}
           <div style="width:100%"><div class="naam">Accu</div><div class="waarde">–</div><div class="balk"><i></i></div><div class="status">–</div></div></div>
         <div class="tegel groot" data-t="g-huis">${icoon('huis', '#0a84ff')}
           <div><div class="naam">Verbruik</div><div class="waarde">–</div><div class="status">nu in huis</div></div></div>
-      </div></div>`;
+      </div><div class="meterblok" id="meterblok"></div></div>`;
 
 const GROEPEN = {
   energie: () => `<h2>Energie</h2><div class="tegels">
@@ -408,6 +408,7 @@ function vandaagKwh(sl) {
   const eerst = r.find(p => p[0] >= mid - 600 && p[2] != null), laatst = [...r].reverse().find(p => p[2] != null);
   return eerst && laatst && laatst[2] >= eerst[2] ? laatst[2] - eerst[2] : null;
 }
+const GRAFKLEUR = '#bf5af2';
 function grafiek(sl, kleur) {
   const r = HIST && HIST.reeks[sl];
   if (!r || r.length < 2) return `<div class="graf"><div class="graf-leeg">De grafiek vult zich vanzelf: elke 10 minuten een streepje</div></div>`;
@@ -416,7 +417,7 @@ function grafiek(sl, kleur) {
   const x = t => (t - van) / 86400 * W, y = v => H - (v - min) / span * H, y0 = y(0);
   const staven = r.filter(p => p[0] + 600 > van).map(p => {
     const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), yy = y(p[1]);
-    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${p[1] < 0 ? '#30d158' : kleur}"/>`;
+    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${p[1] < 0 ? '#30d158' : GRAFKLEUR}"/>`;   // afname paars, teruglevering groen
   }).join('');
   const uren = [];                                       // streepjes om 0, 6, 12 en 18 uur
   for (let t = Math.ceil(van / 3600) * 3600; t < nu; t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
@@ -1002,6 +1003,64 @@ function bijwerken(s) {
   neerslagTekenen(s);
   lichtTekenen(s);
   accuLampjes(s.waarden || {});
+  meterTekenen(s);
+}
+
+// ── verbruiksmeter onder de tekening: balk of cirkels (Instellingen → Verbruiksmeter) ──
+// paars = verbruik van het net, blauw = uit de accu, groen = teruglevering; gas rood, water lichtblauw
+const MKLEUR = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', gas: '#ff453a', water: '#64d2ff'};
+const RING_C = 2 * Math.PI * 42;
+const meterCfg = s => ({stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, gas_max: 5, water_max: 500,
+  ...((s.uiterlijk || {}).meter || {})});
+function kwKort(w) { return w >= 1000 ? getal(w / 1000, 1) + ' kW' : Math.round(w) + ' W'; }
+function meterTekenen(s) {
+  const el = document.getElementById('meterblok'); if (!el) return;
+  const c = meterCfg(s), w = s.waarden || {}, p1 = s.p1 || {};
+  if (c.stijl === 'uit') { el.innerHTML = ''; el.dataset.sl = ''; return; }
+  const max = Math.max(500, +c.max_w || 8000), net = w.net, accu = (w.accu || 0) > 5 ? w.accu : 0, terug = (net || 0) < -5;
+  if (c.stijl === 'balk') {
+    if (el.dataset.sl !== 'balk') {
+      el.dataset.sl = 'balk';
+      el.innerHTML = `<div class="kaart vmeter"><div class="vm-kop"><span class="vm-label">Verbruik</span><b class="vm-w">–</b></div>
+        <div class="vm-baan"><i class="vm-net"></i><i class="vm-accu"></i></div>
+        <div class="vm-schaal"><span>0</span><span>${kwKort(max / 2)}</span><span>${kwKort(max)}</span></div><div class="vm-uitleg sub"></div></div>`;
+    }
+    const k = el.querySelector('.vmeter');
+    k.querySelectorAll('.vm-schaal span')[1].textContent = kwKort(max / 2); k.querySelectorAll('.vm-schaal span')[2].textContent = kwKort(max);
+    const afname = terug ? 0 : Math.max(0, net || 0), pct = v => Math.min(100, v / max * 100).toFixed(1) + '%';
+    k.classList.toggle('terug', terug);
+    k.querySelector('.vm-label').textContent = terug ? 'Teruglevering' : 'Verbruik';
+    k.querySelector('.vm-w').textContent = net == null ? '–' : watt(terug ? -net : afname + accu);
+    k.querySelector('.vm-net').style.width = pct(terug ? -net : afname);
+    k.querySelector('.vm-accu').style.width = terug ? '0%' : pct(Math.min(accu, Math.max(0, max - afname)));
+    k.querySelector('.vm-uitleg').textContent = !terug && accu ? `Net ${watt(afname)} · Accu ${watt(accu)}` : '';
+    return;
+  }
+  // cirkels: alleen wat aan staat en waarvoor gegevens zijn
+  const water = (p1.extern || []).find(x => x.type === 'water_meter');
+  if ((c.gas && w.gas != null) || (c.water && water)) histHalen();
+  const gasV = vandaagKwh('gas'), waterV = vandaagKwh('water');
+  const ringen = [
+    c.net && net != null && ['net', terug ? 'Teruglevering' : 'Verbruik', terug ? MKLEUR.terug : MKLEUR.net, Math.abs(net) / max,
+      ...(Math.abs(net) >= 1000 ? [getal(Math.abs(net) / 1000, 1), 'kW'] : [Math.round(Math.abs(net)), 'W'])],
+    c.accu && w.accu_soc != null && ['accu', 'Accu', MKLEUR.accu, w.accu_soc / 100, Math.round(w.accu_soc), '%'],
+    c.gas && w.gas != null && ['gas', 'Gas vandaag', MKLEUR.gas, (gasV || 0) / (+c.gas_max || 5), gasV == null ? '–' : getal(gasV, 2), 'm³'],
+    c.water && water && ['water', 'Water vandaag', MKLEUR.water, ((waterV || 0) * 1000) / (+c.water_max || 500), waterV == null ? '–' : Math.round(waterV * 1000), 'L'],
+  ].filter(Boolean);
+  const sl = 'c:' + ringen.map(r => r[0]).join(',');
+  if (el.dataset.sl !== sl) {
+    el.dataset.sl = sl;
+    el.innerHTML = !ringen.length ? '' : `<div class="kaart vmeter ringen">${ringen.map(([id]) => `<div class="ring" data-r="${id}">
+      <svg viewBox="0 0 100 100"><circle class="spoor" cx="50" cy="50" r="42"/><circle class="boog" cx="50" cy="50" r="42" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="${RING_C.toFixed(1)}"/></svg>
+      <div class="ring-tekst"><b></b><span></span></div><div class="ring-naam"></div></div>`).join('')}</div>`;
+  }
+  for (const [id, naam, kleur, frac, waarde, eenheid] of ringen) {
+    const r = el.querySelector(`[data-r="${id}"]`); if (!r) continue;
+    r.style.setProperty('--kl', kleur);
+    r.querySelector('.boog').style.strokeDashoffset = (RING_C * (1 - Math.max(0, Math.min(1, frac || 0)))).toFixed(1);
+    r.querySelector('.ring-tekst b').textContent = waarde; r.querySelector('.ring-tekst span').textContent = eenheid;
+    r.querySelector('.ring-naam').textContent = naam;
+  }
 }
 
 // ?demo=1 (of ?demo=nacht): voorbeeldwaarden, handig om de opmaak te bekijken zonder bronnen
