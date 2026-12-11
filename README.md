@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.30.0: grafiek van de zonnepanelen (en per omvormer) groen in plaats van paars.
 - v0.29.0: zelfde inhoud als 0.28.3. Vanaf nu gaat elke uitgave een stap omhoog in het middelste getal (0.30.0, 0.31.0, …).
 - v0.28.3: **verbruiksmeter** onder de tekening (Instellingen → Verbruiksmeter): een bewegende balk (paars = net, blauw = accu, groen = teruglevering) of cirkels zoals op het HomeWizard-display (verbruik/teruglevering, accu %, gas en water vandaag), met een instelbaar maximum (bv. 35 A ≈ 8000 W) en vinkjes per cirkel. Grafieken paars in plaats van geel/oranje; knoppen bij tado en Adax in kleur.
 - v0.28.2: instellingen in drie tabbladen: **Instellingen** (software, algemeen, uiterlijk, onderdelen op het dashboard, beheerwachtwoord), **Plugins** (aan/uit) en **Plugin-instellingen** (de instellingen van elke plugin die aan staat, en welke bron wat levert). Taal **NL/EN** bij Instellingen → Algemeen: de instellingenpagina wisselt meteen, met Bewaar ook het dashboard (en de labels in de huistekening); `?taal=en` in de adresbalk zet één scherm vast in een taal.

@@ -410,14 +410,14 @@ function vandaagKwh(sl) {
 }
 const GRAFKLEUR = '#bf5af2';
 function grafiek(sl, kleur) {
-  const r = HIST && HIST.reeks[sl];
+  const r = HIST && HIST.reeks[sl], zon = sl === 'se' || sl.startsWith('se:');   // SolarEdge: opwek
   if (!r || r.length < 2) return `<div class="graf"><div class="graf-leeg">De grafiek vult zich vanzelf: elke 10 minuten een streepje</div></div>`;
   const W = 288, H = 64, nu = Date.now() / 1000, van = nu - 86400;
   const ws = r.map(p => p[1]), max = Math.max(10, ...ws), min = Math.min(0, ...ws), span = max - min;
   const x = t => (t - van) / 86400 * W, y = v => H - (v - min) / span * H, y0 = y(0);
   const staven = r.filter(p => p[0] + 600 > van).map(p => {
     const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), yy = y(p[1]);
-    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${p[1] < 0 ? '#30d158' : GRAFKLEUR}"/>`;   // afname paars, teruglevering groen
+    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${p[1] < 0 || zon ? '#30d158' : GRAFKLEUR}"/>`;   // afname paars; teruglevering en zonnepanelen groen
   }).join('');
   const uren = [];                                       // streepjes om 0, 6, 12 en 18 uur
   for (let t = Math.ceil(van / 3600) * 3600; t < nu; t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
