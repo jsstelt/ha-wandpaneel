@@ -31,13 +31,14 @@ function melding(id, tekst, ok) {
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
-// ── tabbladen Instellingen / Plugins ──
+// ── tabbladen Instellingen / Plugins / Plugin-instellingen ──
 $('#admintabs').onclick = e => {
   const t = e.target.dataset.tab; if (!t) return;
   $('#admintabs').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.tab === t));
   $('#tab-instellingen').hidden = t !== 'instellingen';
   $('#tab-plugins').hidden = t !== 'plugins';
-  if (t === 'instellingen') onderdelenTonen();
+  $('#tab-koppelingen').hidden = t !== 'koppelingen';
+  if (t === 'koppelingen') onderdelenTonen();
 };
 function pluginsTekenen(bronnen) {
   $('#plugins').innerHTML = PLUGINS.map(([id, naam, uitleg]) => {
@@ -49,7 +50,9 @@ function pluginsTekenen(bronnen) {
 }
 // alleen de instellingen tonen van plugins die aan staan
 function onderdelenTonen() {
-  document.querySelectorAll('section[data-plugin]').forEach(sec => { sec.hidden = !PLUGIN_AAN[sec.dataset.plugin]; });
+  let zichtbaar = 0;
+  document.querySelectorAll('section[data-plugin]').forEach(sec => { sec.hidden = !PLUGIN_AAN[sec.dataset.plugin]; if (!sec.hidden) zichtbaar++; });
+  $('#geen-plugins').hidden = zichtbaar > 0;
 }
 
 async function start() {
@@ -82,6 +85,15 @@ function statusHtml(b) {
 }
 
 // ── uiterlijk ──
+// taal: meteen op deze pagina; met Bewaar ook op het dashboard
+function taalTekenen() {
+  $('#taal').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === (cfg.uiterlijk.taal || 'nl')));
+}
+$('#taal').onclick = e => {
+  const v = e.target.dataset.v; if (!v || v === (cfg.uiterlijk.taal || 'nl')) return;
+  cfg.uiterlijk.taal = v; taalTekenen(); I18N.zet(v);
+  melding('#opslaan-melding', I18N.t('Druk op Bewaar om het dashboard ook in deze taal te zetten.'), true);
+};
 function themaTekenen() {
   $('#thema').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === cfg.uiterlijk.thema));
 }
@@ -131,6 +143,7 @@ async function laden() {
   onderdelenTonen();
   $('#naam').value = cfg.naam;
   $('#lat').value = cfg.locatie.lat; $('#lon').value = cfg.locatie.lon; $('#plaats').value = cfg.locatie.plaats || '';
+  I18N.zet(cfg.uiterlijk.taal); taalTekenen();
   themaTekenen(); stalenTekenen();
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   $('#tablet').checked = !!cfg.uiterlijk.tablet;
@@ -192,7 +205,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim()},
       solaredge: {aan: PLUGIN_AAN.solaredge, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
@@ -254,7 +267,7 @@ function updateTekenen() {
   }
   if (v && v.klaar && !bezig) h += `<div class="rij"><span class="sub">${v.ok ? '<span class="stip ok"></span>' : '<span class="stip bad"></span>'}${esc(v.melding)}</span></div>`;
   if (v && !v.ok && v.klaar && u.log.length) h += `<pre>${esc(u.log.join('\n'))}</pre>`;
-  h += `<div class="rij"><span class="sub">${u.fout ? esc(u.fout) : u.gecontroleerd ? 'Gecontroleerd om ' + new Date(u.gecontroleerd * 1000).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'}) : ''}</span>
+  h += `<div class="rij"><span class="sub">${u.fout ? esc(u.fout) : u.gecontroleerd ? 'Gecontroleerd om ' + new Date(u.gecontroleerd * 1000).toLocaleTimeString(I18N.locale(), {hour: '2-digit', minute: '2-digit'}) : ''}</span>
     <button type="button" class="knop grijs klein" id="update-controle">Controleer</button></div>`;
   $('#software').innerHTML = h;
   $('#update-controle').onclick = e => { e.target.disabled = true; e.target.textContent = 'Bezig…'; updateLaden(true); };

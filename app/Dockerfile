@@ -16,6 +16,9 @@ RUN git clone --depth 1 --branch ${ANKER_REF} https://github.com/thomluther/anke
 
 COPY app/wandpaneel ./wandpaneel
 COPY config/www/paneel ./wandpaneel/static/scene
+# Engelse tekeningen (labels onderin) voor het dashboard in het Engels
+RUN cd wandpaneel/static/scene && for f in nu-basis nu-nacht woning; do \
+      sed -e 's/>Zon</>Solar</' -e 's/>Verbruik</>Usage</' -e 's/>Net</>Grid</' "$f.svg" > "$f-en.svg"; done
 
 ENV WANDPANEEL_DATA=/data PYTHONUNBUFFERED=1
 USER 1000:1000

@@ -32,10 +32,10 @@ const icoon = (k, kleur) => `<div class="ic" style="--kleur:${kleur || '#ffcc00'
 
 function watt(v) {
   if (v === null || v === undefined || isNaN(v)) return '–';
-  return Math.abs(v) >= 1000 ? (v / 1000).toLocaleString('nl-NL', {maximumFractionDigits: 1}) + ' kW'
-                             : Math.round(v).toLocaleString('nl-NL') + ' W';
+  return Math.abs(v) >= 1000 ? (v / 1000).toLocaleString(I18N.locale(), {maximumFractionDigits: 1}) + ' kW'
+                             : Math.round(v).toLocaleString(I18N.locale()) + ' W';
 }
-const getal = (v, d = 1) => v === null || v === undefined ? '–' : Number(v).toLocaleString('nl-NL', {maximumFractionDigits: d});
+const getal = (v, d = 1) => v === null || v === undefined ? '–' : Number(v).toLocaleString(I18N.locale(), {maximumFractionDigits: d});
 const pct = v => v == null ? '–' : Math.round(v) + '%';
 
 function tegel(id, ico, kleur, naam) {
@@ -235,11 +235,12 @@ document.addEventListener('click', e => {
 
 // ── opbouw per ingeschakelde tegelgroep ──
 let SCENEKEUZE = 'klassiek';
+const TEKENING = () => I18N.taal === 'en' ? '-en' : '';   // tekeningen met Engelse labels (gemaakt in de Dockerfile)
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
-    ? `<img class="dag" src="/static/scene/nu-basis.svg?v=${V}" alt="">
-  <img class="nacht" src="/static/scene/nu-nacht.svg?v=${V}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${EIEREN()}`
+    ? `<img class="dag" src="/static/scene/nu-basis${TEKENING()}.svg?v=${V}" alt="">
+  <img class="nacht" src="/static/scene/nu-nacht${TEKENING()}.svg?v=${V}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${EIEREN()}`
     : `<div class="tek"></div>`;
   return `<div class="scene sc-${SCENEKEUZE}">${tek}
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).map(([k, [d, c]]) =>
@@ -253,7 +254,7 @@ const SCENE = () => {
 // de woning-tekening staat inline in de pagina: dag/nacht via de klasse "nacht"
 async function woningLaden() {
   const el = document.querySelector('.scene .tek'); if (!el) return;
-  try { el.innerHTML = await (await fetch(`/static/scene/woning.svg?v=${V}`)).text(); } catch (e) { /* volgende opbouw */ }
+  try { el.innerHTML = await (await fetch(`/static/scene/woning${TEKENING()}.svg?v=${V}`)).text(); } catch (e) { /* volgende opbouw */ }
 }
 
 // ── overzicht: links de tekening met twee tegels eronder, rechts klok, weer en Sonos ──
@@ -290,7 +291,9 @@ function weerSoort(code, dag = true) {
 }
 const weerIcoon = (code, dag, maat) => { const [k, , kl] = weerSoort(code, dag);
   return `<svg class="wi" viewBox="0 0 24 24" style="width:${maat}px;height:${maat}px;stroke:${kl}">${WEERICO[k]}</svg>`; };
-const KORTEDAG = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+const KORTEDAG = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'], KORTEDAG_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// datum als 'vrijdag 11 december' of 'Friday 11 December'
+const datumTekst = d => I18N.taal === 'en' ? d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}) : `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`;
 
 const RECHTS = {
   klok: () => `<div class="kaart klok"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div></div>`,
@@ -358,12 +361,12 @@ const PAGINAS = [
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
 if (!PAGINAS.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
-let pgHtml = '', druk = false, LAATST = null;
+let pgHtml = '', tabsHtml = '', druk = false, LAATST = null;
 function tabsTekenen(s) {
   const zicht = PAGINAS.filter(p => !p.toon || p.toon(s));
   if (!zicht.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
   const html = zicht.map(p => `<button type="button" data-p="${p.id}" class="${p.id === PAGINA ? 'actief' : ''}">${icoon(p.ico, p.kleur)}<b>${p.naam}</b></button>`).join('');
-  if ($('#tabs').innerHTML !== html) $('#tabs').innerHTML = html;
+  if (tabsHtml !== html) $('#tabs').innerHTML = tabsHtml = html;
 }
 $('#tabs').onclick = e => {
   const b = e.target.closest('[data-p]'); if (!b || b.dataset.p === PAGINA) return;
@@ -586,16 +589,16 @@ function hueBewerk(b) {
       else leden.push(id);
     }
     if (leden.length < 2) return toon('Kies minstens 2 lampen');
-    const naam = (prompt('Naam voor deze lamp:', 'Lampen') || '').trim(); if (!naam) return;
+    const naam = (prompt(I18N.t('Naam voor deze lamp:'), I18N.t('Lampen')) || '').trim(); if (!naam) return;
     ind.samen.push({id: Date.now().toString(36), naam, lampen: [...new Set(leden)]});
     HUE_KEUS.clear(); hueIndOpslaan(ind);
   } else if (a === 'los') {
     ind.samen = ind.samen.filter(s => 's:' + s.id !== b.dataset.id); HUE_KEUS.delete(b.dataset.id); hueIndOpslaan(ind);
   } else if (a === 'naam') {
     const s = ind.samen.find(s => 's:' + s.id === b.dataset.id); if (!s) return;
-    const naam = (prompt('Nieuwe naam:', s.naam) || '').trim(); if (naam) { s.naam = naam; hueIndOpslaan(ind); }
+    const naam = (prompt(I18N.t('Nieuwe naam:'), s.naam) || '').trim(); if (naam) { s.naam = naam; hueIndOpslaan(ind); }
   } else if (a === 'herstel') {
-    if (confirm('Standaardvolgorde terugzetten en samengevoegde lampen losmaken?')) { HUE_KEUS.clear(); hueIndOpslaan({kamers: [], lampen: {}, samen: []}); }
+    if (confirm(I18N.t('Standaardvolgorde terugzetten en samengevoegde lampen losmaken?'))) { HUE_KEUS.clear(); hueIndOpslaan({kamers: [], lampen: {}, samen: []}); }
   }
 }
 function huePagina(s) {
@@ -858,13 +861,13 @@ function weerTekenen(wd) {
   const [, tekst] = weerSoort(wd.code, wd.dag);
   el.innerHTML = `<div class="nu">${weerIcoon(wd.code, wd.dag, 54)}<div><div class="temp">${Math.round(wd.temp)}°</div>
       <div class="sub">${tekst} · wind ${wd.bft} Bft</div></div></div>
-    <div class="dagen">${wd.dagen.map(d => `<div><span>${KORTEDAG[new Date(d.datum).getDay()]}</span>${weerIcoon(d.code, true, 26)}
+    <div class="dagen">${wd.dagen.map(d => `<div><span>${(I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[new Date(d.datum).getDay()]}</span>${weerIcoon(d.code, true, 26)}
       <b>${Math.round(d.max)}°</b><span>${Math.round(d.min)}°</span></div>`).join('')}</div>`;
 }
 function klokTekenen() {
   const d = new Date(), k = $('#klok'); if (!k) return;
   k.textContent = d.toTimeString().slice(0, 5);
-  $('#klokdatum').textContent = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`;
+  $('#klokdatum').textContent = datumTekst(d);
 }
 
 
@@ -921,6 +924,7 @@ function accuLampjes(w) {
 }
 function bijwerken(s) {
   const w = s.waarden;
+  if (I18N.zet((s.uiterlijk || {}).taal)) { opbouw = ''; pgHtml = ''; tabsHtml = ''; }   // taal gewisseld: alles opnieuw opbouwen
   V = s.versie || V;
   METERS = s.meters || [];
   SCENEKEUZE = 'klassiek';   // Woning staat tijdelijk uit
@@ -950,7 +954,7 @@ function bijwerken(s) {
   if (tw) { tw.classList.toggle('update', !!s.update); tw.title = s.update ? 'Instellingen · nieuwe versie ' + s.update : 'Instellingen'; }
   const d = new Date();
   const tijd = '';   // de tijd staat in de klok-kaart
-  $('#datum').textContent = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}${tijd}`;
+  $('#datum').textContent = datumTekst(d) + tijd;
 
   // scène
   const sc = document.querySelector('.scene');

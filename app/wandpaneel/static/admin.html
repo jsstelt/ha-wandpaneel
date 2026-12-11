@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.28.1">
-<link rel="stylesheet" href="/static/style.css?v=0.28.1">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.28.2">
+<link rel="stylesheet" href="/static/style.css?v=0.28.2">
 </head>
 <body>
 <div class="admin">
   <a class="terug" href="/">Woning</a>
   <h1>Instellingen</h1>
   <div class="segment admintabs" id="admintabs" hidden>
-    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button>
+    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button>
   </div>
 
   <!-- inloggen / wachtwoord instellen -->
@@ -32,7 +32,7 @@
   <div id="tab-plugins" hidden>
     <h2>Plugins</h2>
     <div class="card" id="plugins"></div>
-    <p class="voet">Zet aan wat je gebruikt en druk op <b>Bewaar</b>. Wat uit staat, haalt het paneel niet op en verdwijnt van het dashboard en uit Instellingen. Je gegevens blijven bewaard, dus later weer aanzetten kan zonder alles opnieuw in te vullen.</p>
+    <p class="voet">Zet aan wat je gebruikt en druk op <b>Bewaar</b>. Wat uit staat, haalt het paneel niet op en verdwijnt van het dashboard en uit Plugin-instellingen. Je gegevens blijven bewaard, dus later weer aanzetten kan zonder alles opnieuw in te vullen.</p>
   </div>
   <div id="tab-instellingen">
     <h2>Software</h2>
@@ -41,6 +41,8 @@
 
     <h2>Algemeen</h2>
     <div class="card">
+      <div class="rij"><span translate="no">Taal / Language</span>
+        <div class="segment" id="taal" translate="no"><button type="button" data-v="nl">NL</button><button type="button" data-v="en">EN</button></div></div>
       <div class="rij"><label for="naam">Naam</label><input type="text" id="naam"></div>
       <div class="rij"><label for="plaats">Plaats</label><input type="text" id="plaats" placeholder="bv. Utrecht" autocomplete="off"><button type="button" class="knop grijs klein" id="plaats-zoek">Zoek</button></div>
       <div id="plaatsen"></div>
@@ -73,6 +75,23 @@
     </div>
     <p class="voet">Automatisch = licht overdag, donker na zonsondergang. Tik op <b>+</b> voor een eigen foto (JPEG, PNG of WebP, max. 10 MB).</p>
     <input type="file" id="foto" accept="image/jpeg,image/png,image/webp" style="display:none">
+
+    <h2>Onderdelen op het dashboard</h2>
+    <div class="card" id="tegels"></div>
+
+    <h2>Beheerwachtwoord</h2>
+    <div class="card">
+      <div class="rij"><span>Wachtwoord vragen<br><small class="sub">Uit: iedereen op je eigen netwerk kan deze instellingen openen</small></span><input type="checkbox" class="schakel" id="ww-aan"></div>
+      <div class="rij"><label for="nieuw-ww">Nieuw wachtwoord</label><input type="password" id="nieuw-ww" autocomplete="new-password" placeholder="min. 8 tekens"></div>
+      <div class="rij"><button class="knop grijs klein" id="ww-knop" type="button">Bewaar wachtwoord</button></div>
+    </div>
+    <div class="melding" id="ww-melding"></div>
+
+    <div class="card" id="uitlog-kaart" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
+  </div>
+
+  <div id="tab-koppelingen" hidden>
+    <p class="voet" id="geen-plugins" hidden>Er staan nog geen plugins aan. Zet ze aan bij het tabblad <b>Plugins</b>; hun instellingen verschijnen dan hier.</p>
 
     <section data-plugin="homewizard">
     <h2>HomeWizard P1-meter</h2>
@@ -171,27 +190,15 @@
 
     <h2>Welke bron levert wat</h2>
     <div class="card" id="koppeling"></div>
-
-    <h2>Onderdelen op het dashboard</h2>
-    <div class="card" id="tegels"></div>
   </div>
 
     <div class="opslaanbalk">
       <div class="melding" id="opslaan-melding"></div>
       <button class="knop breed" id="opslaan">Bewaar</button>
     </div>
-
-    <h2>Beheerwachtwoord</h2>
-    <div class="card">
-      <div class="rij"><span>Wachtwoord vragen<br><small class="sub">Uit: iedereen op je eigen netwerk kan deze instellingen openen</small></span><input type="checkbox" class="schakel" id="ww-aan"></div>
-      <div class="rij"><label for="nieuw-ww">Nieuw wachtwoord</label><input type="password" id="nieuw-ww" autocomplete="new-password" placeholder="min. 8 tekens"></div>
-      <div class="rij"><button class="knop grijs klein" id="ww-knop" type="button">Bewaar wachtwoord</button></div>
-    </div>
-    <div class="melding" id="ww-melding"></div>
-
-    <div class="card" id="uitlog-kaart" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
   </form>
 </div>
-<script src="/static/admin.js?v=0.28.1"></script>
+<script src="/static/i18n.js?v=0.28.2"></script>
+<script src="/static/admin.js?v=0.28.2"></script>
 </body>
 </html>
