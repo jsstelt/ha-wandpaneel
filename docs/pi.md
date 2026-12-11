@@ -71,6 +71,16 @@ elders merken daar niets van, tot je een versie uitbrengt:
    ```
    Het script zet het versienummer in de code, maakt de tag `v0.29.0` en pusht alles naar GitHub.
 
+## Je eigen server op de updater
+Eenmalig, vanuit Git Bash op de pc (vraagt je sudo-wachtwoord op de server):
+```bash
+bash tools/server-updater.sh
+```
+Daarna werkt je server net als een Pi elders: **Bijwerken** bij Instellingen → Software zet hem op de
+nieuwste uitgebrachte versie. Een testversie die je nog niet hebt uitgebracht, rol je uit zoals altijd met
+`bash app/deploy.sh`. Die komt in `/opt/wandpaneel/dev` en laat de updater ongemoeid; **Bijwerken** zet
+de server daarna weer op de uitgebrachte versie.
+
 ## Goed om te weten
 - De repo moet **openbaar** blijven: de Pi haalt hem op zonder in te loggen. Wordt de repo privé, dan
   heeft de Pi een leessleutel nodig (nog niet ingebouwd).

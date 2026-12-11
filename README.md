@@ -124,4 +124,5 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
   Volgt: Home Assistant, Homebridge, Hue, Sonos, camera's (go2rtc).
 - Eenmalig: `sudo bash install-docker.sh` op de server. Uitrollen: `bash app/deploy.sh` (Git Bash).
 - Voor iemand anders op een Raspberry Pi, met updates via Instellingen → Software: zie **docs/pi.md**.
+  Eigen server ook op de updater: eenmalig `bash tools/server-updater.sh`; daarna rolt `deploy.sh` testversies uit naar /opt/wandpaneel/dev.
   Versie uitbrengen: regel `- vX.Y.Z: …` hierboven schrijven, committen, dan `bash tools/release.sh X.Y.Z`.
