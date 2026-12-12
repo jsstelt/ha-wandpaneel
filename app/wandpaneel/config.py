@@ -57,6 +57,7 @@ STANDAARD = {
         {"id": "sonos", "aan": True},
         {"id": "klok", "aan": True},
     ],
+    "netwerk": {"macs": {}},   # MAC-adres per apparaat: een nieuw IP-adres wordt vanzelf gevonden (netwerk.py)
     "volgorde": {},   # volgorde van kaarten per lijst op het dashboard: {"muziek": [id, ...], ...}
     "admin": {"hash": "", "salt": "", "geheim": "", "wachtwoord_aan": False},   # uit = instellingen zonder inloggen (alleen LAN)
 }

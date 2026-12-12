@@ -42,6 +42,12 @@ class Historie:
         while r and r[0][0] < nu - BEWAAR:
             r.pop(0)
 
+    def hernoemen(self, oud, nieuw):
+        """Reeks onder een nieuwe sleutel (bv. een omvormer die een ander IP-adres kreeg)."""
+        if oud in self.reeks and oud != nieuw:
+            self.reeks[nieuw] = self.reeks.pop(oud) + self.reeks.get(nieuw, [])
+            self.reeks[nieuw].sort(key=lambda x: x[0])
+
     def uit(self):
         return {k: [[t, round(s / n, 1), kwh] for t, s, n, kwh in r] for k, r in self.reeks.items() if r}
 

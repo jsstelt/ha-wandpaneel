@@ -234,7 +234,8 @@
 
   // [regex op de hele tekst, vervanging (tekst of functie; v = vertaal een stuk)]
   const PATRONEN = [
-    [/^Watermeter gevonden op (\S+); die staat nu bij HomeWizard P1-meter\.$/, (m, a) => `Water meter found at ${a}; it is now under HomeWizard P1 meter.`],    [/^Accu (.+)$/, 'Battery $1'],
+    [/^Watermeter gevonden op (\S+); die staat nu bij HomeWizard P1-meter\.$/, (m, a) => `Water meter found at ${a}; it is now under HomeWizard P1 meter.`],    [/^Apparaten worden op MAC-adres herkend \((\d+) bekend\): krijgt er een een nieuw IP-adres, bijvoorbeeld na een stroomstoring, dan zoekt het paneel het binnen een paar minuten vanzelf op\.(?: Laatst bijgewerkt (.+?): (.+)\.)?$/, (m, n, t, w) => `Devices are recognised by MAC address (${n} known): if one gets a new IP address, for example after a power cut, the panel finds it again within a few minutes.${t ? ` Last updated ${t}: ${w}.` : ''}`],
+    [/^Accu (.+)$/, 'Battery $1'],
     [/^Net (\d.*)$/, 'Grid $1'],
     [/^(.+) gebruiken$/, (m, a) => `Use ${v(a)}`],
     [/^(\d+) van (\d+) aan$/, '$1 of $2 on'],

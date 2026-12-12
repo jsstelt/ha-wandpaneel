@@ -14,12 +14,12 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, config, hue_indeling, zon
+from . import auth, config, hue_indeling, netwerk, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.37.0"
+VERSIE = "0.38.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -34,9 +34,11 @@ async def levensloop(app):
     await verzamelaar.starten(cfg)
     meet = asyncio.create_task(meten(historie, verzamelaar, cfg))
     upd = asyncio.create_task(periodiek(updates, verzamelaar))
+    net = asyncio.create_task(netwerk.bewaken(cfg, verzamelaar, config.opslaan, historie))   # verhuisde apparaten (MAC)
     yield
     meet.cancel()
     upd.cancel()
+    net.cancel()
     historie.bewaren()
     await verzamelaar.stoppen()
 
@@ -245,7 +247,14 @@ def config_lezen(request: Request):
 async def config_opslaan(request: Request):
     eis_admin(request)
     nieuw = await request.json()
+    voor = {s: ip for s, _, ip, _ in netwerk.adressen(cfg)}
     config.bijwerken(cfg, nieuw)
+    # zelf een ander adres ingevuld: dat apparaat geldt, het onthouden MAC-adres van het oude vervalt
+    macs = cfg.get("netwerk", {}).get("macs", {})
+    for s, _, ip, _ in netwerk.adressen(cfg):
+        if s in voor and voor[s] != ip:
+            macs.pop(s, None)
+    config.opslaan(cfg)
     await verzamelaar.starten(cfg)                # bronnen opnieuw starten met de nieuwe instellingen
     return {"ok": True}
 

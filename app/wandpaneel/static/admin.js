@@ -151,6 +151,9 @@ $('#foto').onchange = async () => {
 async function laden() {
   const d = await api('/api/admin/config');
   cfg = d.config;
+  const nw = cfg.netwerk || {}, nm = Object.keys(nw.macs || {}).length, l = nw.laatst;
+  $('#netwerk-info').textContent = `Apparaten worden op MAC-adres herkend (${nm} bekend): krijgt er een een nieuw IP-adres, bijvoorbeeld na een stroomstoring, dan zoekt het paneel het binnen een paar minuten vanzelf op.`
+    + (l ? ` Laatst bijgewerkt ${new Date(l.tijd * 1000).toLocaleString()}: ${l.wijzigingen.map(w => w[0].split('.').pop().replace(/#\d/, '') + ' ' + w[1] + ' → ' + w[2]).join(', ')}.` : '');
   $('#instellingen').style.display = '';
   $('#admintabs').hidden = false;
   const st = await api('/api/admin/status');
