@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.40.0"
+VERSIE = "0.41.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -183,7 +183,8 @@ def state():
         "naam": cfg["naam"],
         "uiterlijk": cfg["uiterlijk"],
         "dag": zon.is_dag(lat, lon),
-        "waarden": verzamelaar.waarden(cfg),
+        "waarden": (w := verzamelaar.waarden(cfg)),
+        "zelf": historie.zelfvoorzienend(w.get("import_kwh"), w.get("export_kwh"), w.get("zon_kwh")),
         "meters": verzamelaar.meters(cfg),
         "weer": _bronwaarden("weer"),
         "plaats": cfg["locatie"].get("plaats", ""),

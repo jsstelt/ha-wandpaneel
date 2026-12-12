@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.41.0: kleuren van de verbruiksmeter zelf kiezen (standaard zelfvoorzienend oranje, gas roze); zelfvoorzienend nu, vandaag, deze week, maand of jaar (dagelijkse meterstanden in standen.json).
 - v0.40.0: Anker: fout 'strptime() argument 1 must be str, not None' opgelost (ontbrekend tijdstempel van Anker); verbruik in huis klopt ook met een AC-gekoppelde accu (Solarbank Max AC).
 - v0.39.0: per meter instelbaar vanaf hoeveel watt hij als aan telt; laadpaal standaard 50 W, zodat een lampje op de laadpaal niet als laden telt.
 - v0.38.0: apparaten worden op MAC-adres herkend; krijgt een apparaat een nieuw IP-adres (bv. na een stroomstoring), dan zoekt het paneel het vanzelf op en past de instellingen aan.

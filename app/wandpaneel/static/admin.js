@@ -98,20 +98,27 @@ $('#taal').onclick = e => {
   melding('#opslaan-melding', I18N.t('Druk op Bewaar om het dashboard ook in deze taal te zetten.'), true);
 };
 // verbruiksmeter: balk, cirkels of uit; maximum en welke cirkels
-const METER_STD = {stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, zelf: false, gas_max: 5, water_max: 500};
+const MKLEUR_STD = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', zelf: '#ff9f0a', gas: '#ff5eb8', water: '#64d2ff'};
+const METER_STD = {stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, zelf: false, zelf_periode: 'nu', kleuren: {}, gas_max: 5, water_max: 500};
 function meterInstTekenen() {
   const m = {...METER_STD, ...(cfg.uiterlijk.meter || {})};
   cfg.uiterlijk.meter = m;
   $('#meterstijl').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === m.stijl));
   $('#meter-max').value = m.max_w; $('#meter-gas').value = m.gas_max; $('#meter-water').value = m.water_max;
   for (const k of ['net', 'accu', 'zelf', 'gas', 'water']) $('#mc-' + k).checked = !!m[k];
+  $('#zelf-periode').value = m.zelf_periode || 'nu';
+  document.querySelectorAll('.mkleur').forEach(i => { i.value = (m.kleuren || {})[i.dataset.mk] || MKLEUR_STD[i.dataset.mk]; });
   document.querySelectorAll('.rij.mc').forEach(r => r.style.display = m.stijl === 'uit' ? 'none' : '');
   $('#meter-max').closest('.rij').style.display = m.stijl === 'uit' ? 'none' : '';
 }
 $('#meterstijl').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.meter = {...meterKeuze(), stijl: v}; meterInstTekenen(); } };
 const meterKeuze = () => ({...METER_STD, ...(cfg.uiterlijk.meter || {}), max_w: +$('#meter-max').value || 8000,
   gas_max: +$('#meter-gas').value || 5, water_max: +$('#meter-water').value || 500,
-  ...Object.fromEntries(['net', 'accu', 'zelf', 'gas', 'water'].map(k => [k, $('#mc-' + k).checked]))});
+  ...Object.fromEntries(['net', 'accu', 'zelf', 'gas', 'water'].map(k => [k, $('#mc-' + k).checked])),
+  zelf_periode: $('#zelf-periode').value,
+  // alleen afwijkende kleuren bewaren, zodat nieuwe standaardkleuren later gewoon doorkomen
+  kleuren: Object.fromEntries([...document.querySelectorAll('.mkleur')].map(i => [i.dataset.mk, i.value]).filter(([k, v]) => v.toLowerCase() !== MKLEUR_STD[k]))});
+$('#mkleur-std').onclick = () => document.querySelectorAll('.mkleur').forEach(i => { i.value = MKLEUR_STD[i.dataset.mk]; });
 function themaTekenen() {
   $('#thema').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === cfg.uiterlijk.thema));
 }

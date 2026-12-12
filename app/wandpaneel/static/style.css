@@ -88,3 +88,8 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 .notities p+p{margin-top:6px}
 .notities b{color:var(--tekst);margin-right:4px}
 #software .rij>:last-child:not(:first-child){margin-left:auto}
+
+/* kleurvakjes bij de verbruiksmeter */
+.mkleur{appearance:none;-webkit-appearance:none;width:30px;height:30px;padding:0;border:2px solid rgba(127,127,127,.35);border-radius:50%;background:none;cursor:pointer;flex:none;margin-left:8px}
+.mkleur::-webkit-color-swatch-wrapper{padding:0}.mkleur::-webkit-color-swatch{border:0;border-radius:50%}.mkleur::-moz-color-swatch{border:0;border-radius:50%}
+.rij>span+.mkleur{margin-left:auto}.mkleur+.mkleur{margin-left:6px}.mkleur+.schakel{margin-left:14px}

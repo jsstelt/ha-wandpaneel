@@ -386,7 +386,7 @@ const GROEPEN = {
   energie: () => `<h2>Energie</h2><div class="tegels">
       ${tegel('net', 'net', '#34c759', 'Net')}
       ${tegel('huis', 'huis', '#0a84ff', 'Verbruik')}
-      ${tegel('gas', 'gas', '#ff9500', 'Gasmeter')}
+      ${tegel('gas', 'gas', meterKleur('gas'), 'Gasmeter')}
       ${tegel('import', 'af', '#8e8e93', 'Afgenomen')}
       ${tegel('export', 'op', '#bf5af2', 'Teruggeleverd')}</div>`,
   accu: () => `<h2>Zon en accu</h2><div class="tegels">
@@ -1084,7 +1084,7 @@ function bijwerken(s) {
   WEER_AAN = !s.bronnen || 'weer' in s.bronnen;
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + heeftAccu() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
@@ -1156,11 +1156,13 @@ function bijwerken(s) {
 
 // ── verbruiksmeter onder de tekening: balk of cirkels (Instellingen → Verbruiksmeter) ──
 // paars = verbruik van het net, blauw = uit de accu, groen = teruglevering; gas rood, water lichtblauw
-const MKLEUR = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', gas: '#ff453a', water: '#64d2ff', zelf: '#ffd60a'};
+const MKLEUR = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', zelf: '#ff9f0a', gas: '#ff5eb8', water: '#64d2ff'};   // standaard; zelf te kiezen bij Verbruiksmeter
+const meterKleur = k => ((LAATST && meterCfg(LAATST).kleuren) || {})[k] || MKLEUR[k];
+const ZELFPERIODE = {dag: 'vandaag', week: 'deze week', maand: 'deze maand', jaar: 'dit jaar'};
 // zelfvoorzienend: deel van het verbruik van nu dat niet van het net komt (zon en accu)
 const zelfPct = w => w.huis == null || w.net == null ? null : w.huis <= 5 ? 100 : Math.round(Math.max(0, Math.min(1, 1 - Math.max(0, w.net) / w.huis)) * 100);
 const RING_C = 2 * Math.PI * 42;
-const meterCfg = s => ({stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, zelf: false, gas_max: 5, water_max: 500,
+const meterCfg = s => ({stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, zelf: false, zelf_periode: 'nu', kleuren: {}, gas_max: 5, water_max: 500,
   ...((s.uiterlijk || {}).meter || {})});
 function kwKort(w) { return w >= 1000 ? getal(w / 1000, 1) + ' kW' : Math.round(w) + ' W'; }
 function meterTekenen(s) {
@@ -1172,18 +1174,26 @@ function meterTekenen(s) {
   const water = (p1.extern || []).find(x => x.type === 'water_meter');
   if ((c.gas && w.gas != null) || (c.water && water)) histHalen();
   const gasV = vandaagKwh('gas'), waterV = vandaagKwh('water');
+  // kleuren (eigen keuze of standaard) als CSS-variabelen voor balken en tekst
+  const K = k => (c.kleuren || {})[k] || MKLEUR[k];
+  for (const k of Object.keys(MKLEUR)) el.style.setProperty('--mk-' + k, K(k));
+  // zelfvoorzienend: nu (vermogen) of over een periode (meterstanden)
+  const zp = ZELFPERIODE[c.zelf_periode] ? c.zelf_periode : 'nu', zs = zp === 'nu' ? null : (s.zelf || {})[zp];
+  const zelfW = !c.zelf ? null : zp === 'nu' ? zelfPct(w) : zs ? zs.pct : null;
+  const zelfNaam = 'Zelfvoorzienend' + (zp === 'nu' ? '' : ' · ' + ZELFPERIODE[zp]);
+  const zelfSinds = zs && !zs.volledig ? 'Sinds ' + new Date(zs.vanaf).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'}) : '';
   if (c.stijl === 'balk') {
     // één lijn per onderdeel: stroom (net + accu, of teruglevering), gas vandaag, water vandaag
-    const zelf = c.zelf ? zelfPct(w) : null;
+    const zelf = zelfW;
     const lijnen = [c.net && net != null && 'stroom', zelf != null && 'zelf', c.gas && w.gas != null && 'gas', c.water && water && 'water'].filter(Boolean);
-    const sl = 'b:' + lijnen.join(',');
+    const sl = 'b:' + lijnen.join(',') + zp;
     const lijn = (id, naam, eind) => `<div class="vm-lijn ${id}" data-l="${id}"><div class="vm-kop"><span class="vm-label">${naam}</span><b class="vm-w">–</b></div>
       <div class="vm-baan">${id === 'stroom' ? '<i class="vm-net"></i><i class="vm-accu"></i>' : `<i class="vm-${id}"></i>`}</div>
       <div class="vm-schaal"><span>0</span><span class="vm-half"></span><span class="vm-max">${eind}</span></div>${id === 'stroom' ? '<div class="vm-uitleg sub"></div>' : ''}</div>`;
     if (el.dataset.sl !== sl) {
       el.dataset.sl = sl;
       el.innerHTML = !lijnen.length ? '' : `<div class="kaart vmeter lijnen">${lijnen.map(id => lijn(id,
-        {stroom: 'Verbruik', zelf: 'Zelfvoorzienend', gas: 'Gas vandaag', water: 'Water vandaag'}[id], '')).join('')}</div>`;
+        {stroom: 'Verbruik', zelf: zelfNaam, gas: 'Gas vandaag', water: 'Water vandaag'}[id], '')).join('')}</div>`;
     }
     const zet = (id, frac, tekst, half, vol) => {
       const l = el.querySelector(`[data-l="${id}"]`); if (!l) return null;
@@ -1202,7 +1212,7 @@ function meterTekenen(s) {
       l.querySelector('.vm-accu').style.width = terug ? '0%' : pct(Math.min(accu, Math.max(0, max - afname)));
       l.querySelector('.vm-uitleg').textContent = !terug && accu ? `Net ${watt(afname)} · Accu ${watt(accu)}` : '';
     }
-    if (zelf != null) zet('zelf', zelf / 100, zelf + ' %', '50 %', '100 %');
+    if (zelf != null) { const zl = zet('zelf', zelf / 100, zelf + ' %', '50 %', '100 %'); if (zl) zl.title = zelfSinds; }
     const gmax = +c.gas_max || 5, wmax = +c.water_max || 500;
     zet('gas', (gasV || 0) / gmax, gasV == null ? '–' : getal(gasV, 2) + ' m³', getal(gmax / 2, 1) + ' m³', getal(gmax, 1) + ' m³');
     zet('water', ((waterV || 0) * 1000) / wmax, waterV == null ? '–' : Math.round(waterV * 1000) + ' L', Math.round(wmax / 2) + ' L', Math.round(wmax) + ' L');
@@ -1210,14 +1220,14 @@ function meterTekenen(s) {
   }
   // cirkels
   const ringen = [
-    c.net && net != null && ['net', terug ? 'Teruglevering' : 'Verbruik', terug ? MKLEUR.terug : MKLEUR.net, Math.abs(net) / max,
+    c.net && net != null && ['net', terug ? 'Teruglevering' : 'Verbruik', terug ? K('terug') : K('net'), Math.abs(net) / max,
       ...(Math.abs(net) >= 1000 ? [getal(Math.abs(net) / 1000, 1), 'kW'] : [Math.round(Math.abs(net)), 'W'])],
-    c.accu && w.accu_soc != null && ['accu', 'Accu', MKLEUR.accu, w.accu_soc / 100, Math.round(w.accu_soc), '%'],
-    c.zelf && zelfPct(w) != null && ['zelf', 'Zelfvoorzienend', MKLEUR.zelf, zelfPct(w) / 100, zelfPct(w), '%'],
-    c.gas && w.gas != null && ['gas', 'Gas vandaag', MKLEUR.gas, (gasV || 0) / (+c.gas_max || 5), gasV == null ? '–' : getal(gasV, 2), 'm³'],
-    c.water && water && ['water', 'Water vandaag', MKLEUR.water, ((waterV || 0) * 1000) / (+c.water_max || 500), waterV == null ? '–' : Math.round(waterV * 1000), 'L'],
+    c.accu && w.accu_soc != null && ['accu', 'Accu', K('accu'), w.accu_soc / 100, Math.round(w.accu_soc), '%'],
+    zelfW != null && ['zelf', zelfNaam, K('zelf'), zelfW / 100, zelfW, '%'],
+    c.gas && w.gas != null && ['gas', 'Gas vandaag', K('gas'), (gasV || 0) / (+c.gas_max || 5), gasV == null ? '–' : getal(gasV, 2), 'm³'],
+    c.water && water && ['water', 'Water vandaag', K('water'), ((waterV || 0) * 1000) / (+c.water_max || 500), waterV == null ? '–' : Math.round(waterV * 1000), 'L'],
   ].filter(Boolean);
-  const sl = 'c:' + ringen.map(r => r[0]).join(',');
+  const sl = 'c:' + ringen.map(r => r[0]).join(',') + zp;
   if (el.dataset.sl !== sl) {
     el.dataset.sl = sl;
     el.innerHTML = !ringen.length ? '' : `<div class="kaart vmeter ringen">${ringen.map(([id]) => `<div class="ring" data-r="${id}">
@@ -1229,7 +1239,7 @@ function meterTekenen(s) {
     r.style.setProperty('--kl', kleur);
     r.querySelector('.boog').style.strokeDashoffset = (RING_C * (1 - Math.max(0, Math.min(1, frac || 0)))).toFixed(1);
     r.querySelector('.ring-tekst b').textContent = waarde; r.querySelector('.ring-tekst span').textContent = eenheid;
-    r.querySelector('.ring-naam').textContent = naam;
+    r.querySelector('.ring-naam').textContent = naam; r.title = id === 'zelf' ? zelfSinds : '';
   }
 }
 

@@ -4,6 +4,7 @@ Eens per minuut wordt het vermogen gemeten; per vakje bewaren we het gemiddelde 
 (voor "vandaag verbruikt"). Bewaard in /data/historie.json, zodat een herstart niets kost.
 """
 import asyncio
+import datetime as dt
 import json
 import logging
 import time
@@ -13,6 +14,8 @@ from .config import DATA
 BESTAND = DATA / "historie.json"
 VAK = 600                      # 10 minuten
 BEWAAR = 25 * 3600             # iets meer dan een dag, voor "sinds middernacht"
+STANDEN = DATA / "standen.json"   # meterstanden aan het begin van elke dag (voor zelfvoorzienend per week/maand/jaar)
+STANDEN_DAGEN = 400
 log = logging.getLogger(__name__)
 
 
@@ -25,6 +28,59 @@ class Historie:
             pass
         except Exception as e:                                   # noqa: BLE001
             log.warning("historie niet gelezen: %s", e)
+        self.standen = {}      # "JJJJ-MM-DD" -> {"imp", "exp", "zon"} in kWh, eerste meting van die dag
+        try:
+            self.standen = json.loads(STANDEN.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            pass
+        except Exception as e:                                   # noqa: BLE001
+            log.warning("dagstanden niet gelezen: %s", e)
+
+    def stand(self, imp, exp, zon):
+        """Meterstanden van nu; de eerste van elke dag wordt bewaard. Ontbreekt vandaag nog (eerste keer), dan
+        schatten we de stand van middernacht uit de reeksen van vandaag (import en zon) en het teruggeleverde vermogen."""
+        if imp is None or exp is None:
+            return
+        vandaag = dt.date.today().isoformat()
+        if vandaag in self.standen:
+            return
+        middernacht = dt.datetime.combine(dt.date.today(), dt.time()).timestamp()
+        p1 = [r for r in self.reeks.get("p1", []) if r[0] >= middernacht and r[3] is not None]
+        se = [r for r in self.reeks.get("se", []) if r[0] >= middernacht and r[3] is not None]
+        if p1 and p1[0][0] - middernacht < 1800:                 # reeks begint rond middernacht: terugrekenen
+            terug = sum(max(0, -s / n) * VAK / 3600000 for _, s, n, _ in p1)    # teruggeleverd sinds middernacht (kWh)
+            self.standen[vandaag] = {"imp": p1[0][3], "exp": max(0, exp - terug),
+                                     "zon": se[0][3] if se and zon is not None else zon}
+        else:
+            self.standen[vandaag] = {"imp": imp, "exp": exp, "zon": zon}
+        for d in sorted(self.standen)[:-STANDEN_DAGEN]:
+            del self.standen[d]
+        tmp = STANDEN.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.standen), encoding="utf-8")
+        tmp.replace(STANDEN)
+
+    def zelfvoorzienend(self, imp, exp, zon):
+        """Per periode: deel van het verbruik in huis dat niet uit het net kwam. Verbruik = import + zon − export
+        (de accu laadt en ontlaadt binnen het huis, dat valt over een periode weg)."""
+        if imp is None or exp is None or not self.standen:
+            return {}
+        vandaag = dt.date.today()
+        begin = {"dag": vandaag, "week": vandaag - dt.timedelta(days=vandaag.weekday()),
+                 "maand": vandaag.replace(day=1), "jaar": vandaag.replace(month=1, day=1)}
+        uit = {}
+        for periode, b in begin.items():
+            dag = next((d for d in sorted(self.standen) if d >= b.isoformat()), None)
+            if not dag:
+                continue
+            s = self.standen[dag]
+            d_imp = max(0.0, imp - s["imp"])
+            d_zon = max(0.0, (zon or 0) - (s.get("zon") or 0)) if zon is not None and s.get("zon") is not None else 0.0
+            d_exp = max(0.0, exp - s["exp"])
+            huis = d_imp + d_zon - d_exp
+            pct = 100 if huis <= 0.05 else round(max(0.0, min(1.0, 1 - d_imp / huis)) * 100)
+            uit[periode] = {"pct": pct, "vanaf": dag, "volledig": dag == b.isoformat(),
+                            "kwh_huis": round(huis, 2), "kwh_net": round(d_imp, 2)}
+        return uit
 
     def meet(self, sleutel, w, kwh=None, nu=None):
         if w is None:
@@ -74,6 +130,8 @@ async def meten(hist, verzamelaar, cfg):
             p1 = (hw.waarden.get("p1") or {}) if hw and hw.ok else {}
             if p1.get("active_power_w") is not None:
                 hist.meet("p1", p1["active_power_w"], p1.get("total_power_import_kwh"))
+                hist.stand(p1.get("total_power_import_kwh"), p1.get("total_power_export_kwh"),
+                           se.waarden.get("zon_kwh") if se and se.ok else None)
             # gas en water: alleen de meterstand (voor "vandaag" in de cirkels op het dashboard)
             if p1.get("total_gas_m3") is not None:
                 hist.meet("gas", 0, p1["total_gas_m3"])

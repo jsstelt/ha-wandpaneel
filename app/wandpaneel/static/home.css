@@ -407,12 +407,12 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .vm-baan i{display:block;height:100%;width:0;transition:width .9s cubic-bezier(.3,.7,.3,1);
   background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 8px,transparent 8px 16px);background-size:22.6px 100%;
   animation:vm-loop 1.2s linear infinite}
-.vm-net{background-color:#bf5af2}
-.vm-accu{background-color:#0a84ff}
-.vmeter.terug .vm-net{background-color:#30d158;animation-direction:reverse}
-.vmeter.terug .vm-w{color:#30d158}
-.vm-lijn.terug .vm-net{background-color:#30d158;animation-direction:reverse}
-.vm-lijn.terug .vm-w{color:#30d158}
+.vm-net{background-color:var(--mk-net,#bf5af2)}
+.vm-accu{background-color:var(--mk-accu,#0a84ff)}
+.vmeter.terug .vm-net{background-color:var(--mk-terug,#30d158);animation-direction:reverse}
+.vmeter.terug .vm-w{color:var(--mk-terug,#30d158)}
+.vm-lijn.terug .vm-net{background-color:var(--mk-terug,#30d158);animation-direction:reverse}
+.vm-lijn.terug .vm-w{color:var(--mk-terug,#30d158)}
 .vm-schaal{display:flex;justify-content:space-between;font-size:11px;opacity:.55;margin-top:5px}
 .vm-uitleg{font-size:12px;margin-top:2px;min-height:0}
 @keyframes vm-loop{to{background-position:22.6px 0}}
@@ -433,11 +433,13 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .vm-lijn .vm-w{font-size:18px}
 .vm-lijn .vm-schaal{margin-top:2px;font-size:10px}
 .vm-lijn .vm-uitleg:empty{display:none}
-.vm-lijn.gas .vm-w{color:#ff453a}.vm-lijn.water .vm-w{color:#64d2ff}
-.vm-gas{background-color:#ff453a}.vm-water{background-color:#64d2ff}
+.vm-lijn.gas .vm-w{color:var(--mk-gas)}.vm-lijn.water .vm-w{color:var(--mk-water)}
+.vm-gas{background-color:var(--mk-gas)}.vm-water{background-color:var(--mk-water)}
 .vmeter.lijnen .vm-baan{height:11px}
 /* overdag (licht thema): lichtblauw water donkerder, anders onleesbaar op een lichte achtergrond */
-body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b,body.licht .ring[data-r=water] .ring-tekst span{color:#0a84c6}
+/* licht thema: tekst in de cirkels en bij de lijnen iets donkerder, zodat lichte kleuren leesbaar blijven */
+body.licht .ring .ring-tekst b,body.licht .ring .ring-tekst span{color:color-mix(in srgb,var(--kl) 72%,#000)}
+body.licht .vm-lijn.gas .vm-w{color:color-mix(in srgb,var(--mk-gas) 72%,#000)}body.licht .vm-lijn.water .vm-w{color:color-mix(in srgb,var(--mk-water) 72%,#000)}
 @media (prefers-reduced-motion:reduce){.vm-baan i,.ring .boog{animation:none}}
 /* volgorde aanpassen (knop Volgorde op een pagina): pijltjes op elke kaart */
 #ordenknop{float:right;margin:2px 0 0 10px}
@@ -459,8 +461,8 @@ body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b,bod
 .scene.bu-aan .bu-fan{animation:bu-draai 1.2s linear infinite}
 @keyframes bu-draai{to{transform:rotate(360deg)}}
 .scene.zonderaccu [data-v=soc],.scene.zonderaccu [data-v=accu],.scene.zonderaccu .ei-accu{display:none}
-.vm-lijn.zelf .vm-w{color:#ffd60a}.vm-zelf{background-color:#ffd60a}
-body.licht .ring[data-r=zelf] .ring-tekst b,body.licht .ring[data-r=zelf] .ring-tekst span,body.licht .vm-lijn.zelf .vm-w{color:#b88a00}
+.vm-lijn.zelf .vm-w{color:var(--mk-zelf)}.vm-zelf{background-color:var(--mk-zelf)}
+body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 /* Hue-stekker (smart plug) in de lampenlijst: stekker-icoon in plaats van een kleurstip */
 .lampstip.stekker{border:0;background:none;box-shadow:none;display:inline-flex;align-items:center;justify-content:center}
 .lampstip.stekker{width:22px;height:22px}.lampstip.stekker .ic{width:22px;height:22px;border-radius:0;background:none;box-shadow:none}.lampstip.stekker .ic svg{width:18px;height:18px;stroke:var(--kleur)}
