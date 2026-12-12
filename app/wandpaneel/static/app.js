@@ -1024,29 +1024,46 @@ function meterTekenen(s) {
   const el = document.getElementById('meterblok'); if (!el) return;
   const c = meterCfg(s), w = s.waarden || {}, p1 = s.p1 || {};
   if (c.stijl === 'uit') { el.innerHTML = ''; el.dataset.sl = ''; return; }
-  const max = Math.max(500, +c.max_w || 8000), net = w.net, accu = (w.accu || 0) > 5 ? w.accu : 0, terug = (net || 0) < -5;
-  if (c.stijl === 'balk') {
-    if (el.dataset.sl !== 'balk') {
-      el.dataset.sl = 'balk';
-      el.innerHTML = `<div class="kaart vmeter"><div class="vm-kop"><span class="vm-label">Verbruik</span><b class="vm-w">–</b></div>
-        <div class="vm-baan"><i class="vm-net"></i><i class="vm-accu"></i></div>
-        <div class="vm-schaal"><span>0</span><span>${kwKort(max / 2)}</span><span>${kwKort(max)}</span></div><div class="vm-uitleg sub"></div></div>`;
-    }
-    const k = el.querySelector('.vmeter');
-    k.querySelectorAll('.vm-schaal span')[1].textContent = kwKort(max / 2); k.querySelectorAll('.vm-schaal span')[2].textContent = kwKort(max);
-    const afname = terug ? 0 : Math.max(0, net || 0), pct = v => Math.min(100, v / max * 100).toFixed(1) + '%';
-    k.classList.toggle('terug', terug);
-    k.querySelector('.vm-label').textContent = terug ? 'Teruglevering' : 'Verbruik';
-    k.querySelector('.vm-w').textContent = net == null ? '–' : watt(terug ? -net : afname + accu);
-    k.querySelector('.vm-net').style.width = pct(terug ? -net : afname);
-    k.querySelector('.vm-accu').style.width = terug ? '0%' : pct(Math.min(accu, Math.max(0, max - afname)));
-    k.querySelector('.vm-uitleg').textContent = !terug && accu ? `Net ${watt(afname)} · Accu ${watt(accu)}` : '';
-    return;
-  }
-  // cirkels: alleen wat aan staat en waarvoor gegevens zijn
+  const max = Math.max(500, +c.max_w || 8000), net = w.net, accu = c.accu && (w.accu || 0) > 5 ? w.accu : 0, terug = (net || 0) < -5;
+  // gas en water vandaag (uit de historie); alleen wat aan staat en waarvoor gegevens zijn
   const water = (p1.extern || []).find(x => x.type === 'water_meter');
   if ((c.gas && w.gas != null) || (c.water && water)) histHalen();
   const gasV = vandaagKwh('gas'), waterV = vandaagKwh('water');
+  if (c.stijl === 'balk') {
+    // één lijn per onderdeel: stroom (net + accu, of teruglevering), gas vandaag, water vandaag
+    const lijnen = [c.net && net != null && 'stroom', c.gas && w.gas != null && 'gas', c.water && water && 'water'].filter(Boolean);
+    const sl = 'b:' + lijnen.join(',');
+    const lijn = (id, naam, eind) => `<div class="vm-lijn ${id}" data-l="${id}"><div class="vm-kop"><span class="vm-label">${naam}</span><b class="vm-w">–</b></div>
+      <div class="vm-baan">${id === 'stroom' ? '<i class="vm-net"></i><i class="vm-accu"></i>' : `<i class="vm-${id}"></i>`}</div>
+      <div class="vm-schaal"><span>0</span><span class="vm-half"></span><span class="vm-max">${eind}</span></div>${id === 'stroom' ? '<div class="vm-uitleg sub"></div>' : ''}</div>`;
+    if (el.dataset.sl !== sl) {
+      el.dataset.sl = sl;
+      el.innerHTML = !lijnen.length ? '' : `<div class="kaart vmeter lijnen">${lijnen.map(id => lijn(id,
+        {stroom: 'Verbruik', gas: 'Gas vandaag', water: 'Water vandaag'}[id], '')).join('')}</div>`;
+    }
+    const zet = (id, frac, tekst, half, vol) => {
+      const l = el.querySelector(`[data-l="${id}"]`); if (!l) return null;
+      l.querySelector('.vm-w').textContent = tekst;
+      l.querySelector('.vm-half').textContent = half; l.querySelector('.vm-max').textContent = vol;
+      if (id !== 'stroom') l.querySelector('.vm-' + id).style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
+      return l;
+    };
+    const l = zet('stroom', 0, '', kwKort(max / 2), kwKort(max));
+    if (l) {
+      const afname = terug ? 0 : Math.max(0, net || 0), pct = v => Math.min(100, v / max * 100).toFixed(1) + '%';
+      l.classList.toggle('terug', terug);
+      l.querySelector('.vm-label').textContent = terug ? 'Teruglevering' : 'Verbruik';
+      l.querySelector('.vm-w').textContent = watt(terug ? -net : afname + accu);
+      l.querySelector('.vm-net').style.width = pct(terug ? -net : afname);
+      l.querySelector('.vm-accu').style.width = terug ? '0%' : pct(Math.min(accu, Math.max(0, max - afname)));
+      l.querySelector('.vm-uitleg').textContent = !terug && accu ? `Net ${watt(afname)} · Accu ${watt(accu)}` : '';
+    }
+    const gmax = +c.gas_max || 5, wmax = +c.water_max || 500;
+    zet('gas', (gasV || 0) / gmax, gasV == null ? '–' : getal(gasV, 2) + ' m³', getal(gmax / 2, 1) + ' m³', getal(gmax, 1) + ' m³');
+    zet('water', ((waterV || 0) * 1000) / wmax, waterV == null ? '–' : Math.round(waterV * 1000) + ' L', Math.round(wmax / 2) + ' L', Math.round(wmax) + ' L');
+    return;
+  }
+  // cirkels
   const ringen = [
     c.net && net != null && ['net', terug ? 'Teruglevering' : 'Verbruik', terug ? MKLEUR.terug : MKLEUR.net, Math.abs(net) / max,
       ...(Math.abs(net) >= 1000 ? [getal(Math.abs(net) / 1000, 1), 'kW'] : [Math.round(Math.abs(net)), 'W'])],

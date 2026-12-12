@@ -127,9 +127,8 @@
     'Verbruiksmeter': 'Usage meter', 'Balk': 'Bar', 'Cirkels': 'Circles', 'Maximaal vermogen (W)': 'Maximum power (W)',
     'Verbruik / teruglevering': 'Usage / export', 'Paars bij verbruik, groen bij teruglevering': 'Purple for usage, green for export',
     'Gas vandaag': 'Gas today', 'Water vandaag': 'Water today', 'Lichtblauw': 'Light blue',
-    'Gascirkel vol bij (m³ per dag)': 'Gas circle full at (m³ per day)', 'Watercirkel vol bij (liter per dag)': 'Water circle full at (litres per day)',
-    'De meter staat op het dashboard onder de tekening. Het maximum is het vermogen van je hoofdzekering: bij 35 A is dat ongeveer 8000 W (35 A × 230 V). In de balk is verbruik van het net paars, wat uit de accu komt blauw en teruglevering groen. Cirkels zonder gegevens (bijvoorbeeld geen accu of watermeter) blijven weg.':
-      'The meter is on the dashboard below the drawing. The maximum is the capacity of your main fuse: at 35 A that is about 8000 W (35 A × 230 V). In the bar, usage from the grid is purple, power from the battery blue and export green. Circles without data (for example no battery or water meter) are left out.',
+    'Gas vol bij (m³ per dag)': 'Gas full at (m³ per day)', 'Water vol bij (liter per dag)': 'Water full at (litres per day)',
+    'Blauw · cirkel: accu %, balk: stroom uit de accu': 'Blue · circle: battery %, bar: power from the battery',
     // ── meldingen van de server ──
     'Adax staat uit': 'Adax is off', 'niet (meer) ingelogd – probeert het opnieuw': 'not logged in (anymore) – trying again',
     'te veel aanvragen – probeert het zo opnieuw': 'too many requests – trying again shortly',
@@ -175,6 +174,8 @@
 
   // alinea's met opmaak, als geheel (sleutel: innerHTML met witruimte samengevoegd)
   const HTML = {
+    'De meter staat op het dashboard onder de tekening. Het maximum is het vermogen van je hoofdzekering: bij 35 A is dat ongeveer 8000 W (35 A × 230 V). Bij <b>Balk</b> krijgt elk onderdeel dat aan staat een eigen lijn: stroom (verbruik van het net paars, uit de accu blauw, teruglevering groen), gas en water. Bij <b>Cirkels</b> een cirkel per onderdeel. Onderdelen zonder gegevens (bijvoorbeeld geen accu of watermeter) blijven weg.':
+      'The meter is on the dashboard below the drawing. The maximum is the capacity of your main fuse: at 35 A that is about 8000 W (35 A × 230 V). With <b>Bar</b> every part that is on gets its own line: power (usage from the grid purple, from the battery blue, export green), gas and water. With <b>Circles</b> one circle per part. Parts without data (for example no battery or water meter) are left out.',
     'Zet aan wat je gebruikt en druk op <b>Bewaar</b>. Wat uit staat, haalt het paneel niet op en verdwijnt van het dashboard en uit Plugin-instellingen. Je gegevens blijven bewaard, dus later weer aanzetten kan zonder alles opnieuw in te vullen.':
       'Turn on what you use and press <b>Save</b>. What is off is not fetched by the panel and disappears from the dashboard and from Plugin settings. Your details are kept, so you can turn it on again later without filling everything in again.',
     'De naam staat bovenaan het dashboard. Typ je plaats en tik op <b>Zoek</b>; de ligging wordt dan ingevuld. Die gebruikt het paneel voor het weer en voor zonsopkomst en -ondergang.':

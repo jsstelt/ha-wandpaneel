@@ -413,6 +413,8 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .vm-accu{background-color:#0a84ff}
 .vmeter.terug .vm-net{background-color:#30d158;animation-direction:reverse}
 .vmeter.terug .vm-w{color:#30d158}
+.vm-lijn.terug .vm-net{background-color:#30d158;animation-direction:reverse}
+.vm-lijn.terug .vm-w{color:#30d158}
 .vm-schaal{display:flex;justify-content:space-between;font-size:11px;opacity:.55;margin-top:5px}
 .vm-uitleg{font-size:12px;margin-top:2px;min-height:0}
 @keyframes vm-loop{to{background-position:22.6px 0}}
@@ -425,7 +427,17 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
   filter:drop-shadow(0 0 4px var(--kl));animation:ring-gloed 2.6s ease-in-out infinite}
 @keyframes ring-gloed{50%{filter:drop-shadow(0 0 9px var(--kl))}}
 .ring-tekst{position:absolute;top:0;left:0;right:0;aspect-ratio:1;max-width:120px;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-.ring-tekst b{font-size:22px;font-variant-numeric:tabular-nums;color:var(--kl)}
-.ring-tekst span{font-size:11px;opacity:.65;margin-top:3px}
-.ring-naam{font-size:12px;opacity:.75;margin-top:6px;text-align:center}
+.ring-tekst b{font-size:clamp(26px,3.4vw,36px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--kl);letter-spacing:-.02em}
+.ring-tekst span{font-size:13px;opacity:.7;margin-top:4px}
+.ring-naam{font-size:13px;opacity:.75;margin-top:6px;text-align:center}
+.vmeter.lijnen{display:flex;flex-direction:column;gap:6px;padding:10px 14px}
+.vm-lijn .vm-kop{margin-bottom:3px}
+.vm-lijn .vm-w{font-size:18px}
+.vm-lijn .vm-schaal{margin-top:2px;font-size:10px}
+.vm-lijn .vm-uitleg:empty{display:none}
+.vm-lijn.gas .vm-w{color:#ff453a}.vm-lijn.water .vm-w{color:#64d2ff}
+.vm-gas{background-color:#ff453a}.vm-water{background-color:#64d2ff}
+.vmeter.lijnen .vm-baan{height:11px}
+/* overdag (licht thema): lichtblauw water donkerder, anders onleesbaar op een lichte achtergrond */
+body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b{color:#0a84c6}
 @media (prefers-reduced-motion:reduce){.vm-baan i,.ring .boog{animation:none}}

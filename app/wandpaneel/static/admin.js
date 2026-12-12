@@ -104,7 +104,7 @@ function meterInstTekenen() {
   $('#meterstijl').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.v === m.stijl));
   $('#meter-max').value = m.max_w; $('#meter-gas').value = m.gas_max; $('#meter-water').value = m.water_max;
   for (const k of ['net', 'accu', 'gas', 'water']) $('#mc-' + k).checked = !!m[k];
-  document.querySelectorAll('.rij.mc').forEach(r => r.style.display = m.stijl === 'cirkels' ? '' : 'none');
+  document.querySelectorAll('.rij.mc').forEach(r => r.style.display = m.stijl === 'uit' ? 'none' : '');
   $('#meter-max').closest('.rij').style.display = m.stijl === 'uit' ? 'none' : '';
 }
 $('#meterstijl').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.meter = {...meterKeuze(), stijl: v}; meterInstTekenen(); } };

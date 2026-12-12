@@ -16,8 +16,10 @@ RUN git clone --depth 1 --branch ${ANKER_REF} https://github.com/thomluther/anke
 
 COPY app/wandpaneel ./wandpaneel
 COPY config/www/paneel ./wandpaneel/static/scene
-# Engelse tekeningen (labels onderin) voor het dashboard in het Engels
-RUN cd wandpaneel/static/scene && for f in nu-basis nu-nacht woning; do \
+# De vaste lichtgele stippellijn zon → panelen eruit: het paneel tekent zelf een bewegende lijn, alleen bij opwek.
+# Daarna Engelse tekeningen (labels onderin) voor het dashboard in het Engels.
+RUN cd wandpaneel/static/scene && sed -i '/stroke="#fff1a8"/d' nu-basis.svg nu-nacht.svg woning.svg \
+    && for f in nu-basis nu-nacht woning; do \
       sed -e 's/>Zon</>Solar</' -e 's/>Verbruik</>Usage</' -e 's/>Net</>Grid</' "$f.svg" > "$f-en.svg"; done
 
 ENV WANDPANEEL_DATA=/data PYTHONUNBUFFERED=1
