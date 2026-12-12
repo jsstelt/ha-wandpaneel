@@ -18,7 +18,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.30.0"
+VERSIE = "0.31.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -73,15 +73,27 @@ def _bronwaarden(naam):
 
 
 def _sonos():
-    b = verzamelaar.bronnen.get("sonos")
-    if not b:
-        return []
-    uit = [{"id": s["id"], **(b.waarden.get(s["id"]) or {"ok": False, "naam": s.get("naam") or s["host"]})}
-           for s in b.spelers]
+    """Alle muziekspelers (Sonos en WiiM) samen, voor de pagina en het blok Muziek."""
+    uit = []
+    for naam in ("sonos", "wiim"):
+        b = verzamelaar.bronnen.get(naam)
+        if not b:
+            continue
+        uit += [{"id": s["id"], "merk": naam,
+                 **(b.waarden.get(s["id"]) or {"ok": False, "naam": s.get("naam") or s["host"]})} for s in b.spelers]
     for u in uit:                               # hoes via de eigen server (Sonos stuurt geen content-type)
         if u.get("hoes"):
             u["hoes"] = f"/api/sonos/{u['id']}/hoes?h={zlib.crc32(u['hoes'].encode())}"
     return uit
+
+
+def _speler_bron(sid):
+    """Bron (Sonos of WiiM) waar deze speler bij hoort."""
+    for naam in ("sonos", "wiim"):
+        b = verzamelaar.bronnen.get(naam)
+        if b and b.host(sid):
+            return b
+    return None
 
 
 def _hue():
@@ -95,11 +107,22 @@ def _hue():
 
 
 def _cameras():
-    b = verzamelaar.bronnen.get("cameras")
-    if not b:
+    """Camera's van de plugins ONVIF en Hikvision samen, voor het tabblad Camera's."""
+    onvif, hk = verzamelaar.bronnen.get("cameras"), verzamelaar.bronnen.get("hikvision")
+    if not onvif and not hk:
         return {"status": "uit"}
-    lijst = [{"id": c["id"], "naam": c.get("naam") or c["host"]} for c in b._lijst()]
-    return {"status": "ok" if b.ok else "fout", "fout": b.fout, "lijst": lijst, "cams": b.waarden.get("cams", {})}
+    lijst, cams, fouten = [], {}, []
+    if onvif:
+        lijst += [{"id": c["id"], "naam": c.get("naam") or c["host"]} for c in onvif._lijst()]
+        cams.update(onvif.waarden.get("cams", {}))
+        if not onvif.ok and onvif.fout:
+            fouten.append("ONVIF: " + onvif.fout)
+    if hk:
+        lijst += hk.waarden.get("lijst", [])
+        cams.update(hk.waarden.get("cams", {}))
+        if not hk.ok and hk.fout:
+            fouten.append("Hikvision: " + hk.fout)
+    return {"status": "fout" if fouten else "ok", "fout": " · ".join(fouten), "lijst": lijst, "cams": cams}
 
 
 def _tado():
@@ -289,7 +312,7 @@ async def fout(request, exc):
 # ── Sonos bedienen (vanaf het paneel, zonder inloggen: alleen afspelen en volume) ──
 @app.post("/api/sonos/{sid}/{actie}")
 async def sonos_bedienen(sid: str, actie: str, request: Request):
-    b = verzamelaar.bronnen.get("sonos")
+    b = _speler_bron(sid)
     if not b or actie not in ("play", "pause", "next", "previous", "volume", "mute"):
         raise HTTPException(404, "Onbekend")
     waarde = None
@@ -300,7 +323,7 @@ async def sonos_bedienen(sid: str, actie: str, request: Request):
     except KeyError:
         raise HTTPException(404, "Onbekende speler")
     except Exception as e:                      # noqa: BLE001
-        raise HTTPException(502, f"Sonos: {e}")
+        raise HTTPException(502, f"{'WiiM' if b.naam == 'wiim' else 'Sonos'}: {e}")
     return {"ok": True}
 
 
@@ -313,16 +336,29 @@ async def sonos_zoeken(request: Request):
         return {"spelers": await sonos.zoeken(s, _net(request))}
 
 
+@app.get("/api/admin/wiim/zoeken")
+async def wiim_zoeken(request: Request):
+    eis_admin(request)
+    import aiohttp
+    from . import wiim
+    async with aiohttp.ClientSession() as s:
+        return {"spelers": await wiim.zoeken(s, _net(request))}
+
+
 @app.get("/api/sonos/{sid}/hoes")
 async def sonos_hoes(sid: str):
-    b = verzamelaar.bronnen.get("sonos")
+    b = _speler_bron(sid)
     url = ((b.waarden.get(sid) or {}).get("hoes") if b else "") or ""
-    if not url.startswith("http://") or ":1400/" not in url:
+    # Sonos: altijd van de speler zelf; WiiM: het adres dat de speler opgeeft (bv. de hoes van de radiozender)
+    if not (url.startswith("http://") and ":1400/" in url) and not (b and b.naam == "wiim" and url.startswith(("http://", "https://"))):
         raise HTTPException(404, "Geen hoes")
     import aiohttp
     try:
-        async with verzamelaar.sessie.get(url, timeout=aiohttp.ClientTimeout(total=6)) as r:
+        eigen = b.naam == "wiim" and b.host(sid) in url   # hoes van de WiiM zelf: eigen certificaat
+        async with verzamelaar.sessie.get(url, timeout=aiohttp.ClientTimeout(total=6), ssl=False if eigen else None) as r:
             data = await r.read()
+        if not r.ok:
+            raise HTTPException(502, "Hoes niet bereikbaar")
     except Exception:                           # noqa: BLE001
         raise HTTPException(502, "Hoes niet bereikbaar")
     soort = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
@@ -372,7 +408,7 @@ async def hue_indeling_opslaan(request: Request):
 @app.get("/api/camera/{cid}/beeld")
 async def camera_beeld(cid: str):
     """Momentopname via de server: de inlog van de camera komt nooit in de browser."""
-    b = verzamelaar.bronnen.get("cameras")
+    b = verzamelaar.bronnen.get("hikvision" if cid.startswith("hk-") else "cameras")
     if not b:
         raise HTTPException(404, "Camera's staan uit")
     try:

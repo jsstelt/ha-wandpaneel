@@ -159,6 +159,18 @@
     'Ongeldige versie gevraagd': 'Invalid version requested', 'Ophalen mislukt – is er internet?': 'Fetching failed – is there internet?',
     'Bouwen mislukt – de vorige versie blijft draaien': 'Building failed – the previous version keeps running',
     'Starten van de nieuwe versie mislukt': 'Starting the new version failed',
+    // 0.31: watermeter, WiiM, Hikvision
+    'Muziek en volume (ook andere LinkPlay-spelers) · lokaal': 'Music and volume (also other LinkPlay players) · local',
+    "IP-camera's (Safire, Dahua, Reolink e.a.) · lokaal": 'IP cameras (Safire, Dahua, Reolink and others) · local',
+    "Camera's en recorders via ISAPI · lokaal": 'Cameras and recorders via ISAPI · local',
+    'Muziek (Sonos en WiiM)': 'Music (Sonos and WiiM)', "ONVIF-camera's": 'ONVIF cameras',
+    'Watermeter (IP-adres)': 'Water meter (IP address)', 'leeg = geen losse watermeter': 'empty = no separate water meter',
+    'Watermeter': 'Water meter', 'Stand': 'Reading', 'Kanaal': 'Channel', 'alle': 'all', '+ Toevoegen': '+ Add',
+    'Naam · IP-adres · kanaal (leeg = alle kanalen van een recorder)': 'Name · IP address · channel (empty = all channels of a recorder)',
+    "vul de inlog van de Hikvision-camera's in": 'fill in the Hikvision camera login',
+    'recorder geeft geen kanalen': 'recorder reports no channels', 'camera gaf geen JPEG': 'camera did not return a JPEG',
+    'deze gebruiker mag dit niet (geef hem kijkrechten op de camera)': 'this user is not allowed (give it view rights on the camera)',
+    'geen enkele WiiM bereikbaar': 'no WiiM reachable', 'geen beeld': 'no image', 'Optisch': 'Optical',
   };
 
   // alinea's met opmaak, als geheel (sleutel: innerHTML met witruimte samengevoegd)
@@ -171,8 +183,8 @@
       'Automatic = light during the day, dark after sunset. Tap <b>+</b> for your own photo (JPEG, PNG or WebP, max. 10 MB).',
     'Er staan nog geen plugins aan. Zet ze aan bij het tabblad <b>Plugins</b>; hun instellingen verschijnen dan hier.':
       'No plugins are on yet. Turn them on in the <b>Plugins</b> tab; their settings then appear here.',
-    'In de HomeWizard-app: Instellingen → Meters → P1-meter → Lokale API aan.':
-      'In the HomeWizard app: Settings → Meters → P1 meter → Local API on.',
+    'In de HomeWizard-app: Instellingen → Meters → P1-meter → Lokale API aan. Een losse HomeWizard-watermeter vul je hier ook in (<b>Zoek apparaten</b> bij Losse meters vindt hem); hij moet op de USB-voeding zitten, op batterijen meldt hij zich te weinig.':
+      'In the HomeWizard app: Settings → Meters → P1 meter → Local API on. A separate HomeWizard water meter is also filled in here (<b>Find devices</b> under Separate meters finds it); it has to be on USB power, on batteries it reports too rarely.',
     'Live zonnestroom, lokaal via Modbus TCP. Laat de installateur (of de SetApp) op de omvormer <b>Modbus TCP</b> aanzetten: poort 1502, apparaat-id 1. Daarna hier het IP-adres van de omvormer invullen; meerdere omvormers scheiden met een komma (ze worden opgeteld).':
       'Live solar power, locally via Modbus TCP. Have the installer (or the SetApp) turn on <b>Modbus TCP</b> on the inverter: port 1502, device ID 1. Then enter the inverter\'s IP address here; separate several inverters with a comma (they are added up).',
     'Je gewone Anker-account; de Anker-app blijft ingelogd. Gegevens staan alleen op de server. Zonder accu kan het account al gekoppeld zijn; zodra er een Solarbank bij komt, verschijnen accu en zon vanzelf.':
@@ -181,8 +193,12 @@
       'kWh meters or Energy Sockets, e.g. a charger or air conditioning. In the HomeWizard app, turn on the Local API for each device (device → Settings → Local API). <b>Find devices</b> finds them on your network; then Save. You can switch plugs on and off on the HomeWizard page.',
     'Lokaal, zonder Hue-account. Koppelen: druk op de ronde knop bovenop de bridge en klik daarna binnen 30 seconden op <b>Koppelen</b>. De sleutel staat alleen op de server.':
       'Local, without a Hue account. To link: press the round button on top of the bridge, then click <b>Link</b> within 30 seconds. The key is only stored on the server.',
-    "Via ONVIF, lokaal (Safire, Hikvision, Dahua, Reolink en andere). Het paneel haalt de beelden zelf op; de inlog staat alleen op de server. Maak bij voorkeur op de camera's een aparte gebruiker met alleen kijkrechten.":
-      'Via ONVIF, locally (Safire, Hikvision, Dahua, Reolink and others). The panel fetches the images itself; the login is only stored on the server. Preferably create a separate view-only user on the cameras.',
+    "Via ONVIF, lokaal (Safire, Dahua, Reolink en andere; Hikvision kan ook, maar daarvoor is er ook de eigen plugin Hikvision). Het paneel haalt de beelden zelf op; de inlog staat alleen op de server. Maak bij voorkeur op de camera's een aparte gebruiker met alleen kijkrechten.":
+      'Via ONVIF, locally (Safire, Dahua, Reolink and others; Hikvision works too, but there is also the separate Hikvision plugin for it). The panel fetches the images itself; the login is only stored on the server. Preferably create a separate view-only user on the cameras.',
+    "Lokaal via de eigen Hikvision-aansluiting (ISAPI); ONVIF hoeft niet aan. Vul een losse camera of een recorder (NVR) in. Bij een recorder laat je het kanaal leeg: dan verschijnen alle camera's die erop zitten. Zelfde inlog voor alle apparaten; maak er bij voorkeur een aparte gebruiker met alleen kijkrechten voor. De beelden staan bij het tabblad Camera's.":
+      "Locally via Hikvision's own interface (ISAPI); ONVIF does not need to be on. Fill in a single camera or a recorder (NVR). For a recorder, leave the channel empty: all cameras connected to it then appear. Same login for all devices; preferably create a separate view-only user for it. The images are on the Cameras tab.",
+    'WiiM Amp, Pro, Mini en andere LinkPlay-spelers, lokaal en zonder account. <b>Zoek spelers</b> doorzoekt je netwerk; daarna Bewaar. Ze staan samen met de Sonos-spelers bij het tabblad Muziek.':
+      'WiiM Amp, Pro, Mini and other LinkPlay players, locally and without an account. <b>Find speakers</b> searches your network; then Save. They appear together with the Sonos speakers on the Music tab.',
     'tado° werkt alleen via de cloud. <b>Koppelen</b> opent de inlogpagina van tado; log daar zelf in en keur het goed. Het paneel krijgt alleen een vernieuwbare sleutel, die op de server staat. Zonder Auto-Assist-abonnement staat tado ongeveer 100 aanvragen per dag toe: houd dan "Elke 15 minuten" aan.':
       'tado° only works through the cloud. <b>Link</b> opens the tado login page; log in there yourself and approve it. The panel only gets a renewable key, which is stored on the server. Without an Auto-Assist subscription tado allows about 100 requests per day: then keep "Every 15 minutes".',
     'Adax werkt via de cloud. In de <b>Adax WiFi</b>-app: Account → <b>Remote API</b> (soms "Integraties met derden") → maak een inlog aan. Daar staan je account-ID en een wachtwoord dat alleen voor deze koppeling geldt; dat is niet je gewone Adax-wachtwoord. Adax staat één aanvraag per 30 seconden toe, dus een nieuwe temperatuur is binnen een halve minuut op de radiator.':
@@ -195,14 +211,14 @@
       'Hue is not linked yet. Open the <a href="/admin">settings</a> → <b>Philips Hue</b> → Link.',
     'Nog geen klimaat gekoppeld. Zet in de <a href="/admin">instellingen</a> bij <b>Plugins</b> tado° of Adax aan.':
       'No climate linked yet. Turn on tado° or Adax under <b>Plugins</b> in the <a href="/admin">settings</a>.',
-    "Nog geen camera's. Open de <a href=\"/admin\">instellingen</a> → <b>Camera's</b>, vul de inlog in en kies <b>Zoek camera's</b>.":
-      'No cameras yet. Open the <a href="/admin">settings</a> → <b>Cameras</b>, fill in the login and choose <b>Find cameras</b>.',
+    'Nog geen camera\'s. Open de <a href="/admin">instellingen</a> → <b>Plugins</b> en zet <b>ONVIF</b> of <b>Hikvision</b> aan.':
+      'No cameras yet. Open the <a href="/admin">settings</a> → <b>Plugins</b> and turn on <b>ONVIF</b> or <b>Hikvision</b>.',
     'Nog niets ingesteld. Open de <a href="/admin">instellingen</a>.': 'Nothing set up yet. Open the <a href="/admin">settings</a>.',
   };
 
   // [regex op de hele tekst, vervanging (tekst of functie; v = vertaal een stuk)]
   const PATRONEN = [
-    [/^Accu (.+)$/, 'Battery $1'],
+    [/^Watermeter gevonden op (\S+); die staat nu bij HomeWizard P1-meter\.$/, (m, a) => `Water meter found at ${a}; it is now under HomeWizard P1 meter.`],    [/^Accu (.+)$/, 'Battery $1'],
     [/^Net (\d.*)$/, 'Grid $1'],
     [/^(.+) gebruiken$/, (m, a) => `Use ${v(a)}`],
     [/^(\d+) van (\d+) aan$/, '$1 of $2 on'],
@@ -239,7 +255,7 @@
     [/^controleren lukt nu niet \((.+)\)$/, 'checking is not possible right now ($1)'],
     [/^geen Modbus-verbinding op (\S+) – staat Modbus TCP aan\? \((.+)\)$/, 'no Modbus connection on $1 – is Modbus TCP on? ($2)'],
     [/^geen SunSpec-omvormer op dit adres \((.+)\)$/, 'no SunSpec inverter at this address ($1)'],
-    [/^(Adax|Hue-bridge|Camera's|tado°|tado): (.+)$/, (m, a, b) => `${a === "Camera's" ? 'Cameras' : a}: ${v(b)}`],
+    [/^(Adax|Hue-bridge|Camera's|tado°|tado|ONVIF|Hikvision|WiiM|Sonos): (.+)$/, (m, a, b) => `${a === "Camera's" ? 'Cameras' : a}: ${v(b)}`],
   ];
 
   const plat = s => s.replace(/\s+/g, ' ').trim();

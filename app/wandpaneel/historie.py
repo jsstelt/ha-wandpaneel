@@ -73,7 +73,7 @@ async def meten(hist, verzamelaar, cfg):
                 hist.meet("gas", 0, p1["total_gas_m3"])
             water = next((x for x in p1.get("extern") or [] if x.get("type") == "water_meter"), None)
             if water and water.get("value") is not None:
-                hist.meet("water", 0, water["value"])
+                hist.meet("water", water.get("lpm") or 0, water["value"])   # liter per minuut + stand (m³)
             n += 1
             if n % 10 == 0:
                 hist.bewaren()

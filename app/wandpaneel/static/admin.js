@@ -1,6 +1,6 @@
 // Wandpaneel – instellingenpagina.
 const $ = s => document.querySelector(s);
-const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', weer: 'Weer', sonos: 'Muziek (Sonos)'};
+const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', weer: 'Weer', sonos: 'Muziek (Sonos en WiiM)'};
 const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix', solaredge: 'SolarEdge'};
 const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
@@ -12,9 +12,11 @@ const PLUGINS = [
   ['anker', 'Anker Solix', 'Thuisaccu en Anker-meter · cloud'],
   ['hue', 'Philips Hue', 'Lampen per kamer · lokaal'],
   ['sonos', 'Sonos', 'Muziek en volume · lokaal'],
+  ['wiim', 'WiiM', 'Muziek en volume (ook andere LinkPlay-spelers) · lokaal'],
   ['tado', 'tado°', 'Thermostaten per kamer · cloud'],
   ['adax', 'Adax WiFi', 'Elektrische radiatoren · cloud'],
-  ['cameras', "Camera's", 'Beelden via ONVIF · lokaal'],
+  ['cameras', 'ONVIF', "IP-camera's (Safire, Dahua, Reolink e.a.) · lokaal"],
+  ['hikvision', 'Hikvision', "Camera's en recorders via ISAPI · lokaal"],
   ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
 ];
 const BINNENKORT = ['Homebridge', 'Home Assistant'];
@@ -167,7 +169,7 @@ async function laden() {
   sceneTekenen();
   autoTekenen();
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
-  $('#hw-host').value = hw.host;
+  $('#hw-host').value = hw.host; $('#hw-water').value = hw.water || '';
   const se = cfg.bronnen.solaredge || {};
   $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
   $('#an-email').value = an.email; $('#an-land').value = an.land;
@@ -190,6 +192,8 @@ async function laden() {
   spelers = (cfg.bronnen.sonos && cfg.bronnen.sonos.spelers || []).map(m => ({...m}));
   spelerStatus = (d.bronnen.sonos && d.bronnen.sonos.waarden) || {};
   spelersTekenen();
+  wiimLaden(d.bronnen.wiim);
+  hkLaden(d.bronnen.hikvision);
 
   $('#koppeling').innerHTML = Object.entries(WAARDEN).map(([k, naam]) =>
     `<div class="rij"><label for="k-${k}">${naam}</label><select id="k-${k}">` +
@@ -222,10 +226,13 @@ $('#opslaan').onclick = async () => {
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
-      homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim()},
+      homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
       solaredge: {aan: PLUGIN_AAN.solaredge, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
       meters: {aan: PLUGIN_AAN.meters, lijst: meters.filter(m => m.host.trim())},
       sonos: {aan: PLUGIN_AAN.sonos, spelers: spelers.filter(m => m.host.trim())},
+      wiim: {aan: PLUGIN_AAN.wiim, spelers: WIIM.filter(m => m.host.trim())},
+      hikvision: {aan: PLUGIN_AAN.hikvision, gebruiker: $('#hk-gebruiker').value.trim(), password: $('#hk-pw').value || '__ingevuld__',
+                  lijst: HKLIJST.filter(a => a.host.trim()).map(a => ({...a, host: a.host.trim(), kanaal: String(a.kanaal || '').trim()}))},
       weer: {aan: PLUGIN_AAN.weer},
       hue: {aan: PLUGIN_AAN.hue, host: $('#hue-host').value.trim()},
       tado: {aan: PLUGIN_AAN.tado, interval: +$('#tado-int').value || 900},
@@ -335,8 +342,10 @@ function metersTekenen() {
     try {
       const d = await api('/api/admin/hw/zoeken');
       const uit = [], nieuw = [];
+      let water = '';
       for (const a of d.apparaten || []) {
         if (!a.api) { uit.push(a.host); continue; }
+        if (a.type === 'HWE-WTR' && !$('#hw-water').value.trim()) { $('#hw-water').value = water = a.host; continue; }
         if (a.host === p1 || a.type === 'HWE-P1' || a.type === 'HWE-WTR') continue;
         if (meters.some(m => m.host.trim() === a.host)) continue;
         const stekker = a.type === 'HWE-SKT';
@@ -345,6 +354,7 @@ function metersTekenen() {
         nieuw.push(a.host);
       }
       $('#hw-zoek-melding').innerHTML = (nieuw.length ? `${nieuw.length} nieuw toegevoegd – geef ze een naam en druk op Bewaar. ` : 'Geen nieuwe apparaten met Lokale API. ')
+        + (water ? `<br>Watermeter gevonden op ${water}; die staat nu bij HomeWizard P1-meter.` : '')
         + (uit.length ? `<br>Lokale API staat nog <b>uit</b> op ${uit.join(', ')}. Zet hem aan in de HomeWizard-app en zoek opnieuw.` : '');
     } catch (err) { $('#hw-zoek-melding').textContent = 'Zoeken lukt nu niet.'; }
     metersTekenen();
@@ -383,7 +393,72 @@ function spelersTekenen() {
       }
     } catch (err) { /* niets gevonden */ }
     spelersTekenen();
+  wiimLaden(d.bronnen.wiim);
+  hkLaden(d.bronnen.hikvision);
   };
+}
+
+// ── WiiM-spelers ──
+let WIIM = [], wiimStatus = {};
+function wiimLaden(st) {
+  WIIM = ((cfg.bronnen.wiim || {}).spelers || []).map(m => ({...m}));
+  wiimStatus = (st && st.waarden) || {};
+  wiimTekenen();
+}
+function wiimTekenen() {
+  $('#wiim-lijst').innerHTML = WIIM.map((m, i) => {
+    const st = wiimStatus[m.id];
+    const regel = !st ? '' : st.ok ? `<span class="stip ok"></span>${st.speelt ? 'Speelt' : 'Gereed'} · volume ${st.volume}`
+      : `<span class="stip bad"></span>${esc(st.fout || 'niet bereikbaar')}`;
+    return `<div class="meter" style="grid-template-columns:1.2fr 1fr auto">
+      <input type="text" data-i="${i}" data-k="naam" value="${esc(m.naam || '')}" placeholder="Kamer" aria-label="Kamer">
+      <input type="text" data-i="${i}" data-k="host" value="${esc(m.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
+      <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
+      ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
+  }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="wiim-zoek">Zoek spelers</button>
+    <button type="button" class="knop grijs klein" id="wiim-erbij">+ Handmatig</button></div>`;
+  const l = $('#wiim-lijst');
+  l.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { WIIM[el.dataset.i][el.dataset.k] = el.value; });
+  l.querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { WIIM.splice(+b.dataset.weg, 1); wiimTekenen(); });
+  $('#wiim-erbij').onclick = () => { WIIM.push({id: 'w' + Math.random().toString(36).slice(2, 7), naam: '', host: ''}); wiimTekenen(); };
+  $('#wiim-zoek').onclick = async e => {
+    e.target.textContent = 'Zoeken…'; e.target.disabled = true;
+    try {
+      const d = await api('/api/admin/wiim/zoeken');
+      for (const s of d.spelers || []) {
+        if (!WIIM.some(m => m.host.trim() === s.host)) WIIM.push({id: 'w' + Math.random().toString(36).slice(2, 7), naam: s.naam, host: s.host});
+      }
+    } catch (err) { /* niets gevonden */ }
+    wiimTekenen();
+  };
+}
+
+// ── Hikvision (ISAPI) ──
+let HKLIJST = [], hkStatus = {};
+function hkLaden(st) {
+  const h = cfg.bronnen.hikvision || {};
+  $('#hk-gebruiker').value = h.gebruiker || '';
+  $('#hk-pw').value = ''; $('#hk-pw').placeholder = h.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
+  HKLIJST = (h.lijst || []).map(a => ({...a}));
+  hkStatus = (st && st.waarden && st.waarden.cams) || {};
+  $('#st-hk').innerHTML = st ? statusHtml({...st, waarden: {}}) : '';
+  hkTekenen();
+}
+function hkTekenen() {
+  $('#hk-lijst').innerHTML = HKLIJST.map((a, i) => {
+    const eigen = Object.entries(hkStatus).filter(([cid]) => cid === 'hk-' + a.id || cid.startsWith('hk-' + a.id + '-'));
+    const regel = eigen.map(([, s]) => `<div class="sub"><span class="stip ${s.ok ? 'ok' : 'bad'}"></span>${esc(s.naam)}${s.ok ? '' : ': ' + esc(s.fout || 'geen beeld')}</div>`).join('');
+    return `<div class="meter" style="grid-template-columns:1.2fr 1fr .6fr auto">
+      <input type="text" data-i="${i}" data-k="naam" value="${esc(a.naam || '')}" placeholder="Naam" aria-label="Naam">
+      <input type="text" data-i="${i}" data-k="host" value="${esc(a.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
+      <input type="text" data-i="${i}" data-k="kanaal" value="${esc(a.kanaal || '')}" placeholder="alle" inputmode="numeric" aria-label="Kanaal">
+      <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>${regel}</div>`;
+  }).join('') + `<div class="rij"><span class="sub">Naam · IP-adres · kanaal (leeg = alle kanalen van een recorder)</span>
+    <button type="button" class="knop grijs klein" id="hk-erbij">+ Toevoegen</button></div>`;
+  const l = $('#hk-lijst');
+  l.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { HKLIJST[el.dataset.i][el.dataset.k] = el.value; });
+  l.querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { HKLIJST.splice(+b.dataset.weg, 1); hkTekenen(); });
+  $('#hk-erbij').onclick = () => { HKLIJST.push({id: Math.random().toString(36).slice(2, 8), naam: '', host: '', kanaal: '', aan: true}); hkTekenen(); };
 }
 
 // ── Philips Hue ──
@@ -417,7 +492,8 @@ $('#hue-koppel').onclick = async e => {
 // ── welke Hue-kamer de lampen in de tekening volgen ──
 async function hueKamersVullen() {
   let kamers = [];
-  try { const st = await fetch('/api/state').then(r => r.json()); kamers = (st.hue && st.hue.kamers) || []; } catch (e) {}
+  let camlijst = [];
+  try { const st = await fetch('/api/state').then(r => r.json()); kamers = (st.hue && st.hue.kamers) || []; camlijst = (st.cameras && st.cameras.lijst) || []; } catch (e) {}
   const keuze = cfg.uiterlijk.hue_kamers || {};
   for (const plek of ['woon', 'slaap', 'buiten']) {
     const sel = $('#hk-' + plek), w = keuze[plek] || '';
@@ -425,7 +501,7 @@ async function hueKamersVullen() {
       kamers.filter(k => k.id !== '0').map(k => `<option value="${esc(k.id)}">${esc(k.naam)}</option>`).join('');
     sel.value = [...sel.options].some(o => o.value === w) ? w : '';
   }
-  const hc = $('#hoofdcam'), cams = ((cfg.bronnen.cameras || {}).lijst || []).filter(c => c.aan !== false);
+  const hc = $('#hoofdcam'), cams = camlijst;
   hc.innerHTML = cams.map(c => `<option value="${esc(c.id)}">${esc(c.naam || c.host)}</option>`).join('');
   if (cams.some(c => c.id === cfg.uiterlijk.camera_hoofd)) hc.value = cfg.uiterlijk.camera_hoofd;
   const aan = $('#hoofdcam-aan');

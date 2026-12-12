@@ -39,11 +39,31 @@ class HomeWizard(Bron):
     def __init__(self, cfg):
         super().__init__()
         self.host = cfg["host"].strip()
+        self.water_host = (cfg.get("water") or "").strip()   # losse HomeWizard-watermeter (HWE-WTR)
+        self.water, self.water_tijd = None, 0
+
+    async def _water(self, sessie):
+        """Losse watermeter: elke 10 s, zijn fout stopt de P1-meter niet."""
+        if not self.water_host:
+            return None
+        if time.time() - self.water_tijd >= 10:
+            self.water_tijd = time.time()
+            try:
+                async with sessie.get(f"http://{self.water_host}/api/v1/data", timeout=aiohttp.ClientTimeout(total=4)) as r:
+                    r.raise_for_status()
+                    d = await r.json()
+                self.water = {"type": "water_meter", "unit": "m3", "bron": "HWE-WTR",
+                              "value": d.get("total_liter_m3"), "lpm": d.get("active_liter_lpm")}
+            except Exception as e:                       # noqa: BLE001
+                log.warning("watermeter %s: %s", self.water_host, e)
+                self.water = None
+        return self.water
 
     async def ophalen(self, sessie):
         async with sessie.get(f"http://{self.host}/api/v1/data", timeout=aiohttp.ClientTimeout(total=5)) as r:
             r.raise_for_status()
             d = await r.json()
+        water = await self._water(sessie)
         w = {"net": d.get("active_power_w")}
         if d.get("total_gas_m3") is not None:
             w["gas"] = d["total_gas_m3"]
@@ -53,6 +73,9 @@ class HomeWizard(Bron):
         w["p1"] = {k: v for k, v in d.items() if not isinstance(v, (list, dict))}   # alles voor de HomeWizard-pagina
         if isinstance(d.get("external"), list):
             w["p1"]["extern"] = d["external"]                                          # bv. watermeter/gasmeter
+        if water and water.get("value") is not None:
+            # losse watermeter erbij, in dezelfde vorm als een watermeter die aan de P1-meter hangt
+            w["p1"]["extern"] = [x for x in w["p1"].get("extern", []) if x.get("type") != "water_meter"] + [water]
         return w
 
 
@@ -164,7 +187,7 @@ async def hw_zoeken(sessie, net):
     """Alle HomeWizard-apparaten op het netwerk; ook die met de lokale API nog uit."""
     async def een(ip):
         try:
-            async with sessie.get(f"http://{ip}/api", timeout=aiohttp.ClientTimeout(total=1.5)) as r:
+            async with sessie.get(f"http://{ip}/api", timeout=aiohttp.ClientTimeout(total=3)) as r:   # sommige (watermeter) zijn traag
                 d = await r.json(content_type=None)
             if r.status == 200 and isinstance(d, dict) and d.get("product_type"):
                 return {"host": ip, "type": d["product_type"], "product": d.get("product_name"), "api": True}
@@ -184,6 +207,12 @@ def _maak(naam, bcfg, cfg):
     if naam == "sonos":
         from .sonos import Sonos
         return Sonos(bcfg)
+    if naam == "wiim":
+        from .wiim import WiiM
+        return WiiM(bcfg)
+    if naam == "hikvision":
+        from .hikvision import Hikvision
+        return Hikvision(bcfg)
     if naam == "solaredge":
         from .solaredge import SolarEdge
         return SolarEdge(bcfg)

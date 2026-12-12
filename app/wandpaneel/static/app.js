@@ -1,6 +1,6 @@
 // Wandpaneel – dashboard in Apple Woning-stijl. Haalt elke 3 s /api/state op.
 const $ = s => document.querySelector(s);
-const BRONNAAM = {homewizard: 'HomeWizard', anker: 'Anker', solaredge: 'SolarEdge', meters: 'kWh-meters', weer: 'Weer', sonos: 'Sonos', homebridge: 'Homebridge', homeassistant: 'Home Assistant'};
+const BRONNAAM = {homewizard: 'HomeWizard', anker: 'Anker', solaredge: 'SolarEdge', meters: 'kWh-meters', weer: 'Weer', sonos: 'Sonos', wiim: 'WiiM', cameras: 'ONVIF', hikvision: 'Hikvision', homebridge: 'Homebridge', homeassistant: 'Home Assistant'};
 const DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 
@@ -354,7 +354,7 @@ const PAGINAS = [
   {id: 'overzicht', naam: 'Overzicht', ico: 'huis', kleur: '#0a84ff'},
   {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
   {id: 'energie', naam: 'Zon en accu', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
-  {id: 'sonos', naam: 'Sonos', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
+  {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2', toon: s => s.hue && s.hue.status !== 'uit'},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
   {id: 'cameras', naam: "Camera's", ico: 'camera', kleur: '#64d2ff', toon: s => s.cameras && s.cameras.status !== 'uit'},
@@ -409,20 +409,21 @@ function vandaagKwh(sl) {
   return eerst && laatst && laatst[2] >= eerst[2] ? laatst[2] - eerst[2] : null;
 }
 const GRAFKLEUR = '#bf5af2';
-function grafiek(sl, kleur) {
+function grafiek(sl, kleur, fmt = watt) {
   const r = HIST && HIST.reeks[sl], zon = sl === 'se' || sl.startsWith('se:');   // SolarEdge: opwek
+  const vul = sl === 'water' ? '#64d2ff' : null;                                // water lichtblauw
   if (!r || r.length < 2) return `<div class="graf"><div class="graf-leeg">De grafiek vult zich vanzelf: elke 10 minuten een streepje</div></div>`;
   const W = 288, H = 64, nu = Date.now() / 1000, van = nu - 86400;
   const ws = r.map(p => p[1]), max = Math.max(10, ...ws), min = Math.min(0, ...ws), span = max - min;
   const x = t => (t - van) / 86400 * W, y = v => H - (v - min) / span * H, y0 = y(0);
   const staven = r.filter(p => p[0] + 600 > van).map(p => {
     const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), yy = y(p[1]);
-    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${p[1] < 0 || zon ? '#30d158' : GRAFKLEUR}"/>`;   // afname paars; teruglevering en zonnepanelen groen
+    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${vul || (p[1] < 0 || zon ? '#30d158' : GRAFKLEUR)}"/>`;   // afname paars; teruglevering en zonnepanelen groen
   }).join('');
   const uren = [];                                       // streepjes om 0, 6, 12 en 18 uur
   for (let t = Math.ceil(van / 3600) * 3600; t < nu; t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
   const piek = Math.max(...ws);
-  return `<div class="graf"><div class="graf-kop"><span>Laatste 24 uur</span><span>piek ${watt(piek)}</span></div>
+  return `<div class="graf"><div class="graf-kop"><span>Laatste 24 uur</span><span>piek ${fmt(piek)}</span></div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
       ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}</svg>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
@@ -442,11 +443,17 @@ function hwPagina(s) {
       ${stat('Afgenomen', kwh(p.total_power_import_kwh), dalnorm(p.total_power_import_t1_kwh, p.total_power_import_t2_kwh))}
       ${stat('Teruggeleverd', kwh(p.total_power_export_kwh), dalnorm(p.total_power_export_t1_kwh, p.total_power_export_t2_kwh))}
       ${p.total_gas_m3 != null ? stat('Gas', getal(p.total_gas_m3, 3) + ' m³') : ''}
-      ${water ? stat('Water', getal(water.value, 3) + ' m³') : ''}
+      ${water && !water.bron ? stat('Water', getal(water.value, 3) + ' m³') : ''}
       ${p.wifi_strength != null ? stat('Wifi', pct(p.wifi_strength)) : ''}</div>
       ${fasen.length ? `<div class="fasen">${fasen.map(i => `<div><span>Fase L${i}</span><b>${watt(p[`active_power_l${i}_w`])}</b>
         <i>${getal(p[`active_voltage_l${i}_v`], 0)} V · ${getal(p[`active_current_l${i}_a`], 1)} A</i></div>`).join('')}</div>` : ''}
       ${grafiek('p1', '#ff9f0a')}</div>`;
+    if (water && water.bron) {                         // losse HomeWizard-watermeter
+      const wv = vandaagKwh('water');
+      h += `<h2>Watermeter</h2><div class="kaart"><div class="stats">
+        ${stat('Nu', getal(water.lpm || 0, 1) + ' L/min')}${wv != null ? stat('Vandaag', getal(wv * 1000, 0) + ' L') : ''}${stat('Stand', getal(water.value, 3) + ' m³')}</div>
+        ${grafiek('water', '#64d2ff', v => getal(v, 1) + ' L/min')}</div>`;
+    }
   }
   if (kwhm.length) {
     h += `<h2>kWh-meters</h2><div class="kaarten">${kwhm.map(m => { const [ic, kl] = SOORT[m.soort] || SOORT.stekker, d = m.data || {};
@@ -495,7 +502,7 @@ function energiePagina(s) {
 }
 
 function sonosPagina() {
-  return `<h2>Sonos</h2><div class="kaarten">${SPELERS.map(p => `<div class="kaart sonos-p">
+  return `<h2>Muziek</h2><div class="kaarten">${SPELERS.map(p => `<div class="kaart sonos-p">
     <div class="kaartkop">${p.speelt ? '<i class="eq"><i></i><i></i><i></i></i> ' : ''}${esc(p.naam)}</div>
     <div class="media"><div class="hoes">${p.hoes ? `<img src="${esc(p.hoes)}" alt="" onerror="this.remove()">` : knop('noot')}</div>
       <div class="titels"><b>${esc(!p.ok ? 'Niet bereikbaar' : p.titel || p.zender || (p.speelt ? 'Speelt' : 'Niets aan het afspelen'))}</b>
@@ -710,7 +717,7 @@ function tadoKlik(b) {
 // ── camera's: momentopnames via de server, elke 3 s ververst (groot: elke seconde) ──
 function camerasPagina(s) {
   const c = s.cameras || {status: 'uit'};
-  if (!c.lijst || !c.lijst.length) return leeg('Nog geen camera\'s. Open de <a href="/admin">instellingen</a> → <b>Camera\'s</b>, vul de inlog in en kies <b>Zoek camera\'s</b>.');
+  if (!c.lijst || !c.lijst.length) return leeg('Nog geen camera\'s. Open de <a href="/admin">instellingen</a> → <b>Plugins</b> en zet <b>ONVIF</b> of <b>Hikvision</b> aan.');
   return (c.status === 'fout' ? leeg('Camera\'s: ' + esc(c.fout)) : '') + `<div class="camraster">${c.lijst.map(x => {
     const st = (c.cams || {})[x.id] || {};
     return `<button type="button" class="camtegel" data-camgroot="${esc(x.id)}"><img data-cam="${esc(x.id)}" alt="">

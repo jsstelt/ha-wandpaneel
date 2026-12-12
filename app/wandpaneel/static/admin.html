@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.30.0">
-<link rel="stylesheet" href="/static/style.css?v=0.30.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.31.0">
+<link rel="stylesheet" href="/static/style.css?v=0.31.0">
 </head>
 <body>
 <div class="admin">
@@ -111,9 +111,10 @@
     <h2>HomeWizard P1-meter</h2>
     <div class="card">
       <div class="rij"><label for="hw-host">IP-adres</label><input type="text" id="hw-host" placeholder="192.168.2.x"></div>
+      <div class="rij"><label for="hw-water">Watermeter (IP-adres)</label><input type="text" id="hw-water" placeholder="leeg = geen losse watermeter"></div>
       <div id="st-homewizard"></div>
     </div>
-    <p class="voet">In de HomeWizard-app: Instellingen → Meters → P1-meter → Lokale API aan.</p>
+    <p class="voet">In de HomeWizard-app: Instellingen → Meters → P1-meter → Lokale API aan. Een losse HomeWizard-watermeter vul je hier ook in (<b>Zoek apparaten</b> bij Losse meters vindt hem); hij moet op de USB-voeding zitten, op batterijen meldt hij zich te weinig.</p>
     </section>
 
     <section data-plugin="solaredge">
@@ -160,7 +161,7 @@
     </section>
 
     <section data-plugin="cameras">
-    <h2>Camera's</h2>
+    <h2>ONVIF-camera's</h2>
     <div class="card">
       <div class="rij"><label for="cam-gebruiker">Gebruikersnaam</label><input type="text" id="cam-gebruiker" autocomplete="off" placeholder="bv. admin"></div>
       <div class="rij"><label for="cam-pw">Wachtwoord</label><input type="password" id="cam-pw" autocomplete="new-password" placeholder="vereist"></div>
@@ -169,7 +170,18 @@
       <div id="cam-melding" class="voet"></div>
       <div id="st-cam"></div>
     </div>
-    <p class="voet">Via ONVIF, lokaal (Safire, Hikvision, Dahua, Reolink en andere). Het paneel haalt de beelden zelf op; de inlog staat alleen op de server. Maak bij voorkeur op de camera's een aparte gebruiker met alleen kijkrechten.</p>
+    <p class="voet">Via ONVIF, lokaal (Safire, Dahua, Reolink en andere; Hikvision kan ook, maar daarvoor is er ook de eigen plugin Hikvision). Het paneel haalt de beelden zelf op; de inlog staat alleen op de server. Maak bij voorkeur op de camera's een aparte gebruiker met alleen kijkrechten.</p>
+    </section>
+
+    <section data-plugin="hikvision">
+    <h2>Hikvision</h2>
+    <div class="card">
+      <div class="rij"><label for="hk-gebruiker">Gebruikersnaam</label><input type="text" id="hk-gebruiker" autocomplete="off" placeholder="bv. admin"></div>
+      <div class="rij"><label for="hk-pw">Wachtwoord</label><input type="password" id="hk-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div id="hk-lijst"></div>
+      <div id="st-hk"></div>
+    </div>
+    <p class="voet">Lokaal via de eigen Hikvision-aansluiting (ISAPI); ONVIF hoeft niet aan. Vul een losse camera of een recorder (NVR) in. Bij een recorder laat je het kanaal leeg: dan verschijnen alle camera's die erop zitten. Zelfde inlog voor alle apparaten; maak er bij voorkeur een aparte gebruiker met alleen kijkrechten voor. De beelden staan bij het tabblad Camera's.</p>
     </section>
 
     <section data-plugin="tado">
@@ -202,6 +214,12 @@
     <p class="voet">Werkt lokaal, zonder Sonos-account. <b>Zoek spelers</b> doorzoekt je netwerk; daarna Bewaar.</p>
     </section>
 
+    <section data-plugin="wiim">
+    <h2>WiiM</h2>
+    <div class="card" id="wiim-lijst"></div>
+    <p class="voet">WiiM Amp, Pro, Mini en andere LinkPlay-spelers, lokaal en zonder account. <b>Zoek spelers</b> doorzoekt je netwerk; daarna Bewaar. Ze staan samen met de Sonos-spelers bij het tabblad Muziek.</p>
+    </section>
+
     <h2>Welke bron levert wat</h2>
     <div class="card" id="koppeling"></div>
   </div>
@@ -212,7 +230,7 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.30.0"></script>
-<script src="/static/admin.js?v=0.30.0"></script>
+<script src="/static/i18n.js?v=0.31.0"></script>
+<script src="/static/admin.js?v=0.31.0"></script>
 </body>
 </html>

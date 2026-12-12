@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.31.0: losse HomeWizard-**watermeter** (verbruik nu, vandaag, stand en grafiek; ook in de cirkel Water vandaag); nieuwe plugin **WiiM** (WiiM Amp e.a., lokaal) samen met Sonos in het tabblad **Muziek**; camera-plugin heet nu **ONVIF**; nieuwe plugin **Hikvision** (losse camera's en recorders via ISAPI).
 - v0.30.0: grafiek van de zonnepanelen (en per omvormer) groen in plaats van paars.
 - v0.29.0: zelfde inhoud als 0.28.3. Vanaf nu gaat elke uitgave een stap omhoog in het middelste getal (0.30.0, 0.31.0, …).
 - v0.28.3: **verbruiksmeter** onder de tekening (Instellingen → Verbruiksmeter): een bewegende balk (paars = net, blauw = accu, groen = teruglevering) of cirkels zoals op het HomeWizard-display (verbruik/teruglevering, accu %, gas en water vandaag), met een instelbaar maximum (bv. 35 A ≈ 8000 W) en vinkjes per cirkel. Grafieken paars in plaats van geel/oranje; knoppen bij tado en Adax in kleur.
