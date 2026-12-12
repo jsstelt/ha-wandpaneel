@@ -99,6 +99,8 @@ function autolaag(auto) {
 }
 // tekening: auto, thuisaccu en buitenunit; 'auto' = automatisch (alleen als er een meter of gegevens voor zijn)
 let TEK = {};
+// vanaf dit vermogen telt een meter als aan (instelbaar per meter; laadpaal standaard 50 W, dus niet bij een lampje)
+const drempel = m => m.drempel ?? (m.soort === 'auto' ? 50 : 5);
 const heeftLader = () => TEK.auto === 'aan' || (TEK.auto !== 'uit' && METERS.some(m => m.soort === 'auto'));
 const heeftAccu = () => TEK.accu === 'aan' || (TEK.accu !== 'uit' && LAATST && LAATST.waarden && LAATST.waarden.accu_soc != null);
 const buitenUnit = () => TEK.buiten === 'airco' || TEK.buiten === 'warmtepomp' ? TEK.buiten : TEK.buiten === 'uit' ? ''
@@ -1110,8 +1112,8 @@ function bijwerken(s) {
       sc.querySelector('.nacht').style.display = s.dag ? 'none' : '';
     }
     sc.classList.toggle('nacht', !s.dag);
-    const laadt = METERS.some(m => m.soort === 'auto' && m.ok && (m.w || 0) > 5);
-    const koelt = METERS.some(m => (m.soort === 'airco' || m.soort === 'warmtepomp') && m.ok && (m.w || 0) > 5);
+    const laadt = METERS.some(m => m.soort === 'auto' && m.ok && (m.w || 0) > drempel(m));
+    const koelt = METERS.some(m => (m.soort === 'airco' || m.soort === 'warmtepomp') && m.ok && (m.w || 0) > drempel(m));
     sc.classList.toggle('bu-aan', koelt);
     const aan = {'auto': laadt, 'airco': koelt, 'zon': (w.zon || 0) > 5, 'accu-uit': (w.accu || 0) > 5, 'accu-in': (w.accu || 0) < -5,
                  'net-in': (w.net || 0) > 5, 'net-uit': (w.net || 0) < -5};
@@ -1142,7 +1144,7 @@ function bijwerken(s) {
   zet('uit', watt(w.accu_uit), (w.accu_uit || 0) > 5);
   // losse meters: aan boven 5 W
   for (const m of METERS) {
-    const aanw = m.ok && (m.w || 0) > 5, woord = (SOORT[m.soort] || SOORT.stekker)[2];
+    const aanw = m.ok && (m.w || 0) > drempel(m), woord = (SOORT[m.soort] || SOORT.stekker)[2];
     zet('m-' + m.id, !m.ok ? 'Niet bereikbaar' : aanw ? `${woord} · ${watt(m.w)}` : `Uit · ${getal(m.kwh, 0)} kWh`, aanw);
   }
   paginaTekenen(s);

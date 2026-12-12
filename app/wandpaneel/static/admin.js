@@ -342,6 +342,7 @@ function metersTekenen() {
       <input type="text" data-i="${i}" data-k="host" value="${esc(m.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
       <select data-i="${i}" data-k="soort" aria-label="Soort">${Object.entries(METERSOORT).map(([k, n]) =>
         `<option value="${k}" ${m.soort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label class="drempel">Aan vanaf <input type="number" min="0" max="10000" step="5" data-i="${i}" data-k="drempel" value="${m.drempel ?? (m.soort === 'auto' ? 50 : 5)}" aria-label="Aan vanaf (W)"> W</label>
       <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
       ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
   }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="hw-zoek">Zoek apparaten</button>
@@ -386,6 +387,7 @@ function spelersTekenen() {
     return `<div class="meter" style="grid-template-columns:1.2fr 1fr auto">
       <input type="text" data-i="${i}" data-k="naam" value="${esc(m.naam || '')}" placeholder="Kamer" aria-label="Kamer">
       <input type="text" data-i="${i}" data-k="host" value="${esc(m.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
+      <label class="drempel">Aan vanaf <input type="number" min="0" max="10000" step="5" data-i="${i}" data-k="drempel" value="${m.drempel ?? (m.soort === 'auto' ? 50 : 5)}" aria-label="Aan vanaf (W)"> W</label>
       <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
       ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
   }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="sonos-zoek">Zoek spelers</button>
@@ -424,6 +426,7 @@ function wiimTekenen() {
     return `<div class="meter" style="grid-template-columns:1.2fr 1fr auto">
       <input type="text" data-i="${i}" data-k="naam" value="${esc(m.naam || '')}" placeholder="Kamer" aria-label="Kamer">
       <input type="text" data-i="${i}" data-k="host" value="${esc(m.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
+      <label class="drempel">Aan vanaf <input type="number" min="0" max="10000" step="5" data-i="${i}" data-k="drempel" value="${m.drempel ?? (m.soort === 'auto' ? 50 : 5)}" aria-label="Aan vanaf (W)"> W</label>
       <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
       ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
   }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="wiim-zoek">Zoek spelers</button>

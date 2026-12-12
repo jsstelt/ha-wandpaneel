@@ -64,10 +64,11 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 .later{opacity:.55}
 .opslaanbalk{position:sticky;bottom:0;padding:12px 0 14px;background:linear-gradient(transparent,var(--bg) 30%)}
 /* losse meters */
-.meter{display:grid;grid-template-columns:1.2fr 1fr auto auto;gap:8px;align-items:center;padding:8px 16px;position:relative}
+.meter{display:grid;grid-template-columns:1.2fr 1fr auto auto auto;gap:8px;align-items:center;padding:8px 16px;position:relative}
 .meter+.meter::before,.card>.meter+.rij::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--lijn)}
 .meter input,.meter select{min-width:0;background:var(--pre);border:0;border-radius:8px;color:var(--tekst);font:inherit;font-size:15px;padding:7px 9px}
 .meter .sub{grid-column:1/-1;font-size:13px}
+.meter .drempel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub,#8e8e93);white-space:nowrap}.meter .drempel input{width:68px}
 @media (max-width:520px){.meter{grid-template-columns:1fr 1fr}.meter select{grid-column:1}}
 .plaats-keuze{width:100%;border:0;background:none;font:inherit;color:var(--tekst);text-align:left;cursor:pointer;justify-content:space-between}
 .plaats-keuze:hover{background:var(--pre)}

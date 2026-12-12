@@ -289,7 +289,11 @@ class Verzamelaar:
             if not m.get("host", "").strip():
                 continue
             v = bron.waarden.get(m["id"], {}) if bron else {}
-            uit.append({"id": m["id"], "naam": m.get("naam") or m["host"], "soort": m.get("soort", "stekker"),
+            try:                                  # vanaf dit vermogen telt het apparaat als "aan" (laadpaal: niet bij een lampje)
+                drempel = max(0.0, float(m.get("drempel")))
+            except (TypeError, ValueError):
+                drempel = 50.0 if m.get("soort") == "auto" else 5.0
+            uit.append({"id": m["id"], "naam": m.get("naam") or m["host"], "soort": m.get("soort", "stekker"), "drempel": drempel,
                         "ok": bool(v.get("ok")), "w": v.get("w"), "kwh": v.get("kwh"),
                         "type": v.get("type"), "product": v.get("product"), "aan": v.get("aan"),
                         "slot": v.get("slot"), "data": v.get("data") or {}})
