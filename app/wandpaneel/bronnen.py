@@ -301,6 +301,12 @@ class Verzamelaar:
 
     def waarden(self, cfg):
         """Waarden voor het dashboard volgens de koppeling in de config."""
+        def accu_bijdrage(w):
+            # Solarbank met panelen erop (1/2): wat hij aan huis levert (zon + accu). AC-gekoppelde accu (bv. Solarbank
+            # Max AC, aan het stopcontact): levert 0 "uit", maar ontlaadt (+) of laadt uit het net (−) via de accu zelf
+            if (w.get("accu_uit") or 0) > 0:
+                return w["accu_uit"]
+            return w.get("accu") or 0
         w = {}
         for sleutel, bronnaam in cfg["koppeling"].items():
             bron = self.bronnen.get(bronnaam)
@@ -317,11 +323,11 @@ class Verzamelaar:
             w["zon"] = se_zon + anker_zon
             w["zon_kwh"] = se.waarden.get("zon_kwh")
             if w.get("net") is not None:
-                w["huis"] = max(0, w["net"] + se_zon + (w.get("accu_uit") or 0))
+                w["huis"] = max(0, w["net"] + se_zon + accu_bijdrage(w))
         # verbruik in huis = net + wat de Solarbank levert (of net + zon + accu zonder Solarbank)
         elif w.get("net") is not None:
             if w.get("accu_uit") is not None:
-                w["huis"] = max(0, w["net"] + w["accu_uit"])
+                w["huis"] = max(0, w["net"] + accu_bijdrage(w))
             else:
                 w["huis"] = max(0, w["net"] + (w.get("zon") or 0) + (w.get("accu") or 0))
         hw = self.bronnen.get("homewizard")

@@ -12,7 +12,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Anker Solix-bibliotheek (niet op PyPI): van GitHub
 ARG ANKER_REF=main
 RUN git clone --depth 1 --branch ${ANKER_REF} https://github.com/thomluther/anker-solix-api /tmp/anker \
-    && pip install --no-cache-dir /tmp/anker && rm -rf /tmp/anker
+    && pip install --no-cache-dir /tmp/anker && rm -rf /tmp/anker \
+    # Anker stuurt soms geen "updated_time" mee (None): de bibliotheek vangt alleen ValueError af, ook TypeError overslaan
+    && f="$(python -c 'import anker_solix_api, os; print(os.path.dirname(anker_solix_api.__file__))')/poller.py" \
+    && sed -i 's/contextlib.suppress(ValueError):/contextlib.suppress(ValueError, TypeError):/' "$f"
 
 COPY app/wandpaneel ./wandpaneel
 COPY config/www/paneel ./wandpaneel/static/scene
