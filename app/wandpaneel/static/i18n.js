@@ -38,7 +38,7 @@
     'Speelt': 'Playing', 'Niets aan het afspelen': 'Nothing playing', 'Vorige': 'Previous', 'Volgende': 'Next',
     'Afspelen of pauzeren': 'Play or pause', 'Geluid uit': 'Mute', 'Geluid aan of uit': 'Sound on or off', 'Gereed': 'Ready',
     // ── Hue ──
-    'Indelen': 'Arrange', 'Standaard': 'Default', 'Tik op lampen om ze te kiezen': 'Tap lamps to select them',
+    'Indelen': 'Arrange', 'Standaard': 'Default', 'Tik op lampen om ze te kiezen': 'Tap lamps to select them', 'Pijlen = volgorde': 'Arrows = order', 'tik op lampen om ze samen te voegen': 'tap lamps to merge them',
     'pijlen = volgorde': 'arrows = order', 'Alles uit': 'All off', 'Kamer eerder': 'Room earlier', 'Kamer later': 'Room later',
     'Eerder': 'Earlier', 'Indeling niet bewaard': 'Layout not saved', 'Kies minstens 2 lampen': 'Select at least 2 lamps',
     'Naam voor deze lamp:': 'Name for this lamp:', 'Lampen': 'Lamps', 'Nieuwe naam:': 'New name:',

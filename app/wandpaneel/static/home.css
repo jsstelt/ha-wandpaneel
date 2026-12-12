@@ -285,7 +285,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .kaartrij .schakelaar{margin-left:auto;flex:none}
 
 /* ── maan: shuttle landt achter de maan, astronautje loopt over de rand ── */
-.eieren .maanklik,.eieren .deurklik{pointer-events:all;cursor:pointer}
+.eieren .maanklik,.eieren .deurklik,.eieren .tuinklik{pointer-events:all;cursor:pointer}
 .scene:not(.nacht) .eieren .maanklik{pointer-events:none}
 .eieren .ei-shuttle,.eieren .ei-astro,.eieren .ei-vlag{visibility:hidden}
 .eieren.maan .ei-shuttle{visibility:visible;animation:shuttle 5s cubic-bezier(.3,.1,.5,1) forwards}
@@ -384,7 +384,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .camtegel{position:relative;padding:0;border:0;border-radius:16px;overflow:hidden;background:#0d1117;aspect-ratio:16/9;cursor:pointer;color:#fff}
 .camtegel img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
 .camtegel img.geladen{opacity:1}
-.camtegel span{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;font-size:13px;font-weight:600;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.camtegel>span:not(.vpijlen){position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;font-size:13px;font-weight:600;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.65))}
 #camgroot{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}
 #camgroot img{max-width:96vw;max-height:88vh;border-radius:12px}
 #camgroot span{color:#fff;opacity:.75;font-size:14px}
@@ -442,12 +442,14 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b,body.licht .ring[data-r=water] .ring-tekst span{color:#0a84c6}
 @media (prefers-reduced-motion:reduce){.vm-baan i,.ring .boog{animation:none}}
 /* volgorde aanpassen (knop Volgorde op een pagina): pijltjes op elke kaart */
-#ordenknop{float:right;margin:2px 0 0 10px;padding:7px 14px;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:600;
+#ordenknop{float:right;margin:2px 0 0 10px}
+#ordenknop,.huebalk .volgknop{padding:7px 14px;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:600;
   background:var(--tegel);color:var(--tekst);border:1px solid var(--rand);cursor:pointer;backdrop-filter:blur(20px)}
+.huebalk .volgknop{font-weight:600;font-size:14px}
 #ordenknop.actief{background:#0a84ff;color:#fff;border-color:#0a84ff}
 .ordenen [data-vl]>[data-vk]{position:relative;outline:2px dashed rgba(10,132,255,.7);outline-offset:-2px;animation:wiebel .5s ease-in-out infinite alternate}
 @keyframes wiebel{from{transform:rotate(-.4deg)}to{transform:rotate(.4deg)}}
 .vpijlen{position:absolute;inset:8px 8px auto auto;display:flex;gap:8px;z-index:5}
-.vpijlen span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:28px;line-height:1;font-weight:700;
+.vpijlen span{position:static;padding:0;background:#0a84ff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:28px;line-height:1;font-weight:700;
   background:#0a84ff;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.ordenen [data-vl]>[data-vk]{animation:none}}

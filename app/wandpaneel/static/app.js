@@ -198,7 +198,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
       <circle cx="-3.3" cy="-5" r="1.1" fill="#111"/><circle cx="3.3" cy="-5" r="1.1" fill="#111"/></g>
     <path d="M-1.1 -2.3H1.1L0 .4Z" fill="#e0a23a"/>
     <path d="M-2.5 10v1.8M-1.2 10v2M1.2 10v2M2.5 10v1.8" stroke="#e0a23a" stroke-width=".9" stroke-linecap="round"/></g></g>
-  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/>
+  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/><rect class="tuinklik" x="0" y="330" width="120" height="40" fill="transparent"/>
 </svg>`;
 let eiTimer = 0;
 function eiSpelen(soort) {
@@ -224,6 +224,8 @@ function eiPlannen() {
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
 const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 15500], ['.deurklik', 'kat', 6200]];
 document.addEventListener('click', e => {
+  // tik op het gras linksvoor: overdag het konijn, 's nachts de uil
+  if (e.target.closest && e.target.closest('.tuinklik')) { const sc = e.target.closest('.scene'); eiSpelen(sc && sc.classList.contains('nacht') ? 'uil' : 'konijn'); return; }
   for (const [sel, kl, duur] of EIKLIK) {
     const k = e.target.closest && e.target.closest(sel); if (!k) continue;
     const svg = k.closest('svg');
@@ -621,10 +623,10 @@ function huePagina(s) {
   const kamers = hueIndelen(h, hueInd(s)), E = HUE_EDIT;
   const pijl = (soort, id, d, tekst, uit) => `<button type="button" class="hpijl" data-he="${soort}" data-id="${esc(id)}" data-d="${d}" ${uit ? 'disabled' : ''} aria-label="${tekst}">${d < 0 ? '↑' : '↓'}</button>`;
   const balk = E
-    ? `<div class="huebalk bewerk"><span>Tik op lampen om ze te kiezen · pijlen = volgorde</span>
+    ? `<div class="huebalk bewerk"><span>Pijlen = volgorde · tik op lampen om ze samen te voegen</span>
         <button type="button" data-he="samen" ${HUE_KEUS.size < 2 ? 'disabled' : ''}>Samenvoegen${HUE_KEUS.size ? ' (' + HUE_KEUS.size + ')' : ''}</button>
         <button type="button" data-he="herstel">Standaard</button><button type="button" class="klaar" data-he="klaar">Klaar</button></div>`
-    : `<div class="huebalk"><button type="button" data-he="aan">Indelen</button></div>`;
+    : `<div class="huebalk"><button type="button" class="volgknop" data-he="aan">Volgorde</button></div>`;
   return balk + `<div class="kaarten huekaarten">${kamers.map((k, ki) => {
     const aanL = k.lampen.filter(l => l.aan && l.bereikbaar);
     const kop = `<div class="kaartrij">${icoon('lamp', aanL.length ? lampKleur(aanL[0]) : '#8e8e93')}
