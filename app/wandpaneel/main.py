@@ -5,6 +5,7 @@ Beheer:     /admin       (wachtwoord; bronnen, koppeling en tegels instellen)
 """
 import asyncio
 import logging
+import re
 import zlib
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.32.0"
+VERSIE = "0.33.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -125,6 +126,13 @@ def _cameras():
     return {"status": "fout" if fouten else "ok", "fout": " · ".join(fouten), "lijst": lijst, "cams": cams}
 
 
+def _jablotron():
+    b = verzamelaar.bronnen.get("jablotron")
+    if not b:
+        return {"status": "uit"}
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
+
+
 def _tado():
     b = verzamelaar.bronnen.get("tado")
     if not b:
@@ -171,7 +179,9 @@ def state():
         "tado": _tado(),
         "adax": _adax(),
         "cameras": _cameras(),
+        "jablotron": _jablotron(),
         "tegels": [t["id"] for t in cfg["tegels"] if t.get("aan")],
+        "volgorde": cfg.get("volgorde") or {},
         "bronnen": {n: {"ok": b.ok, "leeftijd": b.status()["leeftijd"]} for n, b in verzamelaar.bronnen.items()},
         "versie": VERSIE,
         "update": updates.nieuwste if updates.nieuwer() else None,   # stipje bij het tandwiel
@@ -380,6 +390,21 @@ async def hw_schakelen(mid: str, request: Request):
     return {"ok": True}
 
 
+@app.post("/api/jablotron/{sid}")
+async def jablotron_schakelen(sid: str, request: Request):
+    """PG-uitgang van de Jablotron-centrale aan of uit (vanaf het paneel; de code staat op de server)."""
+    b = verzamelaar.bronnen.get("jablotron")
+    if not b:
+        raise HTTPException(404, "Jablotron staat uit")
+    try:
+        await b.schakelen(verzamelaar.sessie, sid, bool((await request.json()).get("aan")))
+    except KeyError:
+        raise HTTPException(404, "Onbekende schakelaar")
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Jablotron: {e}")
+    return {"ok": True}
+
+
 @app.post("/api/hue/{soort}/{hid}")
 async def hue_bedienen(soort: str, hid: str, request: Request):
     b = verzamelaar.bronnen.get("hue")
@@ -394,6 +419,18 @@ async def hue_bedienen(soort: str, hid: str, request: Request):
             await b.bedienen(verzamelaar.sessie, soort, hid, body.get("aan"), body.get("bri"))
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"Hue: {e}")
+    return {"ok": True}
+
+
+@app.put("/api/volgorde")
+async def volgorde_opslaan(request: Request):
+    """Volgorde van de kaarten in één lijst op het dashboard (vanaf het paneel zelf, net als de Hue-indeling)."""
+    body = await request.json()
+    lijst, ids = str(body.get("lijst", "")), body.get("ids")
+    if not re.fullmatch(r"[a-z]{1,20}", lijst) or not isinstance(ids, list) or len(ids) > 200:
+        raise HTTPException(400, "Ongeldige volgorde")
+    cfg.setdefault("volgorde", {})[lijst] = [str(i)[:100] for i in ids]
+    config.opslaan(cfg)
     return {"ok": True}
 
 

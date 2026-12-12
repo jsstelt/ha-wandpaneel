@@ -441,3 +441,13 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 /* overdag (licht thema): lichtblauw water donkerder, anders onleesbaar op een lichte achtergrond */
 body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b{color:#0a84c6}
 @media (prefers-reduced-motion:reduce){.vm-baan i,.ring .boog{animation:none}}
+/* volgorde aanpassen (knop Volgorde op een pagina): pijltjes op elke kaart */
+#ordenknop{float:right;margin:2px 0 0 10px;padding:7px 14px;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:600;
+  background:var(--tegel);color:var(--tekst);border:1px solid var(--rand);cursor:pointer;backdrop-filter:blur(20px)}
+#ordenknop.actief{background:#0a84ff;color:#fff;border-color:#0a84ff}
+.ordenen [data-vl]>[data-vk]{position:relative;outline:2px dashed rgba(10,132,255,.7);outline-offset:-2px;animation:wiebel .5s ease-in-out infinite alternate}
+@keyframes wiebel{from{transform:rotate(-.4deg)}to{transform:rotate(.4deg)}}
+.vpijlen{position:absolute;inset:8px 8px auto auto;display:flex;gap:8px;z-index:5}
+.vpijlen span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:28px;line-height:1;font-weight:700;
+  background:#0a84ff;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){.ordenen [data-vl]>[data-vk]{animation:none}}

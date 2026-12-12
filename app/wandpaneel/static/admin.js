@@ -17,6 +17,7 @@ const PLUGINS = [
   ['adax', 'Adax WiFi', 'Elektrische radiatoren · cloud'],
   ['cameras', 'ONVIF', "IP-camera's (Safire, Dahua, Reolink e.a.) · lokaal"],
   ['hikvision', 'Hikvision', "Camera's en recorders via ISAPI · lokaal"],
+  ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
   ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
 ];
 const BINNENKORT = ['Homebridge', 'Home Assistant'];
@@ -165,6 +166,7 @@ async function laden() {
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   $('#tablet').checked = !!cfg.uiterlijk.tablet;
   $('#neerslag').checked = cfg.uiterlijk.neerslag !== false;
+  $('#grafiek').value = cfg.uiterlijk.grafiek === 'vandaag' ? 'vandaag' : '24u';
   hueKamersVullen();
   sceneTekenen();
   autoTekenen();
@@ -194,6 +196,7 @@ async function laden() {
   spelersTekenen();
   wiimLaden(d.bronnen.wiim);
   hkLaden(d.bronnen.hikvision);
+  jbLaden(d.bronnen.jablotron);
 
   $('#koppeling').innerHTML = Object.entries(WAARDEN).map(([k, naam]) =>
     `<div class="rij"><label for="k-${k}">${naam}</label><select id="k-${k}">` +
@@ -224,13 +227,15 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
       solaredge: {aan: PLUGIN_AAN.solaredge, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
       meters: {aan: PLUGIN_AAN.meters, lijst: meters.filter(m => m.host.trim())},
       sonos: {aan: PLUGIN_AAN.sonos, spelers: spelers.filter(m => m.host.trim())},
       wiim: {aan: PLUGIN_AAN.wiim, spelers: WIIM.filter(m => m.host.trim())},
+      jablotron: {aan: PLUGIN_AAN.jablotron, email: $('#jb-email').value.trim(), password: $('#jb-pw').value || '__ingevuld__',
+                  pin: $('#jb-pin').value || '__ingevuld__', interval: +$('#jb-int').value || 60},
       hikvision: {aan: PLUGIN_AAN.hikvision, gebruiker: $('#hk-gebruiker').value.trim(), password: $('#hk-pw').value || '__ingevuld__',
                   lijst: HKLIJST.filter(a => a.host.trim()).map(a => ({...a, host: a.host.trim(), kanaal: String(a.kanaal || '').trim()}))},
       weer: {aan: PLUGIN_AAN.weer},
@@ -395,6 +400,7 @@ function spelersTekenen() {
     spelersTekenen();
   wiimLaden(d.bronnen.wiim);
   hkLaden(d.bronnen.hikvision);
+  jbLaden(d.bronnen.jablotron);
   };
 }
 
@@ -431,6 +437,15 @@ function wiimTekenen() {
     } catch (err) { /* niets gevonden */ }
     wiimTekenen();
   };
+}
+
+// ── Jablotron (MyJABLOTRON-cloud) ──
+function jbLaden(st) {
+  const j = cfg.bronnen.jablotron || {};
+  $('#jb-email').value = j.email || ''; $('#jb-int').value = String(j.interval || 60);
+  $('#jb-pw').value = ''; $('#jb-pw').placeholder = j.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
+  $('#jb-pin').value = ''; $('#jb-pin').placeholder = j.pin ? 'ingevuld – leeg laten = niet wijzigen' : 'nodig om te schakelen';
+  $('#st-jb').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {schakelaars: (st.waarden.schakelaars || []).map(p => p.naam)} : {}}) : '';
 }
 
 // ── Hikvision (ISAPI) ──

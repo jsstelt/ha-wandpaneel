@@ -210,6 +210,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "wiim":
         from .wiim import WiiM
         return WiiM(bcfg)
+    if naam == "jablotron":
+        from .jablotron import Jablotron
+        return Jablotron(bcfg)
     if naam == "hikvision":
         from .hikvision import Hikvision
         return Hikvision(bcfg)

@@ -10,7 +10,7 @@ DATA = Path(os.environ.get("WANDPANEEL_DATA", "/data"))
 FILE = DATA / "config.json"
 
 # Velden die nooit naar de browser gaan (alleen "is ingevuld" of niet).
-GEHEIM = {"password", "token", "api_token", "app_key", "sleutel"}
+GEHEIM = {"password", "token", "api_token", "app_key", "sleutel", "pin"}
 
 STANDAARD = {
     "naam": "Thuis",
@@ -30,6 +30,8 @@ STANDAARD = {
         "cameras": {"aan": False, "gebruiker": "", "password": "", "lijst": []},   # ONVIF; lijst: [{id, host, naam, aan}]
         # Hikvision via ISAPI; lijst: [{id, host, naam, kanaal}] (kanaal leeg = alle kanalen van een recorder)
         "hikvision": {"aan": False, "gebruiker": "", "password": "", "lijst": []},
+        # Jablotron via de MyJABLOTRON-cloud: PG-uitgangen; pin = gebruikerscode van de centrale (om te schakelen)
+        "jablotron": {"aan": False, "email": "", "password": "", "pin": "", "interval": 60},
         "tado": {"aan": False, "sleutel": "", "interval": 900},
         "adax": {"aan": False, "account": "", "password": "", "interval": 60},   # Adax WiFi (cloud, Remote API)   # tado° (cloud); sleutel via "Koppelen", 900 s = binnen de daglimiet
     },
@@ -42,7 +44,7 @@ STANDAARD = {
         "accu_soc": "anker",        # %
     },
     # dashboard: thema auto = licht overdag, donker na zonsondergang; achtergrond = voorbeeld of "eigen" (foto)
-    "uiterlijk": {"taal": "nl", "thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0, "scene": "klassiek", "tablet": False, "neerslag": True, "hue_kamers": {}, "camera_hoofd": "", "camera_hoofd_aan": False,
+    "uiterlijk": {"taal": "nl", "thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0, "scene": "klassiek", "tablet": False, "neerslag": True, "grafiek": "24u", "hue_kamers": {}, "camera_hoofd": "", "camera_hoofd_aan": False,
                   "auto": {"type": "enyaq", "kleur": "#6e7378"},  # auto bij de laadpaal
                   # verbruiksmeter onder de tekening: balk, cirkels of uit; max_w = hoofdzekering (35 A × 230 V ≈ 8000 W)
                   "meter": {"stijl": "balk", "max_w": 8000, "net": True, "accu": True, "gas": True, "water": True, "gas_max": 5, "water_max": 500}},
@@ -55,6 +57,7 @@ STANDAARD = {
         {"id": "sonos", "aan": True},
         {"id": "klok", "aan": True},
     ],
+    "volgorde": {},   # volgorde van kaarten per lijst op het dashboard: {"muziek": [id, ...], ...}
     "admin": {"hash": "", "salt": "", "geheim": "", "wachtwoord_aan": False},   # uit = instellingen zonder inloggen (alleen LAN)
 }
 

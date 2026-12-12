@@ -18,6 +18,7 @@ const ICO = {
   airco: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 5l2.5-1.5M9.5 20.5L12 19l2.5 1.5M3.7 10.2l2.6-.7-.7-2.6M20.3 13.8l-2.6.7.7 2.6M3.7 13.8l2.6.7-.7 2.6M20.3 10.2l-2.6-.7.7-2.6"/>',
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  schild: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   thermo: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
   camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
@@ -358,6 +359,7 @@ const PAGINAS = [
   {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2', toon: s => s.hue && s.hue.status !== 'uit'},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
   {id: 'cameras', naam: "Camera's", ico: 'camera', kleur: '#64d2ff', toon: s => s.cameras && s.cameras.status !== 'uit'},
+  {id: 'jablotron', naam: 'Jablotron', ico: 'schild', kleur: '#30d158', toon: s => s.jablotron && s.jablotron.status !== 'uit'},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
 if (!PAGINAS.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
@@ -413,24 +415,27 @@ function grafiek(sl, kleur, fmt = watt) {
   const r = HIST && HIST.reeks[sl], zon = sl === 'se' || sl.startsWith('se:');   // SolarEdge: opwek
   const vul = sl === 'water' ? '#64d2ff' : null;                                // water lichtblauw
   if (!r || r.length < 2) return `<div class="graf"><div class="graf-leeg">De grafiek vult zich vanzelf: elke 10 minuten een streepje</div></div>`;
-  const W = 288, H = 64, nu = Date.now() / 1000, van = nu - 86400;
-  const ws = r.map(p => p[1]), max = Math.max(10, ...ws), min = Math.min(0, ...ws), span = max - min;
+  // Instellingen → Uiterlijk: laatste 24 uur (standaard) of vandaag (van 0:00 tot 24:00, vult zich gedurende de dag)
+  const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag';
+  const W = 288, H = 64, nu = Date.now() / 1000, van = vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400, tot = van + 86400;
+  const zicht = r.filter(p => p[0] + 600 > van && p[0] < tot);
+  const ws = zicht.length ? zicht.map(p => p[1]) : [0], max = Math.max(10, ...ws), min = Math.min(0, ...ws), span = max - min;
   const x = t => (t - van) / 86400 * W, y = v => H - (v - min) / span * H, y0 = y(0);
-  const staven = r.filter(p => p[0] + 600 > van).map(p => {
+  const staven = zicht.map(p => {
     const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), yy = y(p[1]);
     return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${vul || (p[1] < 0 || zon ? '#30d158' : GRAFKLEUR)}"/>`;   // afname paars; teruglevering en zonnepanelen groen
   }).join('');
   const uren = [];                                       // streepjes om 0, 6, 12 en 18 uur
-  for (let t = Math.ceil(van / 3600) * 3600; t < nu; t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
+  for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
   const piek = Math.max(...ws);
-  return `<div class="graf"><div class="graf-kop"><span>Laatste 24 uur</span><span>piek ${fmt(piek)}</span></div>
+  return `<div class="graf"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span><span>piek ${fmt(piek)}</span></div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
       ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}</svg>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
 }
 function hwPagina(s) {
   histHalen();
-  const p = s.p1, socks = METERS.filter(m => m.type === 'HWE-SKT'), kwhm = METERS.filter(m => m.type !== 'HWE-SKT');
+  const p = s.p1, socks = volgordeToepassen('stekkers', METERS.filter(m => m.type === 'HWE-SKT')), kwhm = volgordeToepassen('kwh', METERS.filter(m => m.type !== 'HWE-SKT'));
   let h = '';
   if (p) {
     const fasen = [1, 2, 3].filter(i => p[`active_power_l${i}_w`] != null);
@@ -456,17 +461,17 @@ function hwPagina(s) {
     }
   }
   if (kwhm.length) {
-    h += `<h2>kWh-meters</h2><div class="kaarten">${kwhm.map(m => { const [ic, kl] = SOORT[m.soort] || SOORT.stekker, d = m.data || {};
-      return `<div class="kaart"><div class="kaartrij">${icoon(ic, kl)}<div><b>${esc(m.naam)}</b><div class="sub">${esc(m.product || '')}</div></div></div>
+    h += `<h2>kWh-meters</h2><div class="kaarten" data-vl="kwh">${kwhm.map(m => { const [ic, kl] = SOORT[m.soort] || SOORT.stekker, d = m.data || {};
+      return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon(ic, kl)}<div><b>${esc(m.naam)}</b><div class="sub">${esc(m.product || '')}</div></div></div>
         ${!m.ok ? '<div class="sub">Niet bereikbaar</div>' : `<div class="stats">${stat('Nu', watt(m.w))}${stat('Totaal', kwh(m.kwh))}
         ${d.total_power_export_kwh ? stat('Terug', kwh(d.total_power_export_kwh)) : ''}
         ${d.active_voltage_v != null ? stat('Spanning', getal(d.active_voltage_v, 0) + ' V') : ''}
         ${d.active_current_a != null ? stat('Stroom', getal(d.active_current_a, 1) + ' A') : ''}
         ${vandaagKwh('m:' + m.id) != null ? stat('Vandaag', kwh(vandaagKwh('m:' + m.id))) : ''}</div>${grafiek('m:' + m.id, kl)}`}</div>`; }).join('')}</div>`;
   }
-  h += `<h2>Stekkers</h2>` + (socks.length ? `<div class="kaarten">${socks.map(m => {
+  h += `<h2>Stekkers</h2>` + (socks.length ? `<div class="kaarten" data-vl="stekkers">${socks.map(m => {
     const aan = m.ok && m.aan, vd = vandaagKwh('m:' + m.id);
-    return `<div class="kaart"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
+    return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
         <div class="sub">${!m.ok ? 'Niet bereikbaar' : (aan ? 'Aan' : 'Uit') + (m.slot ? ' · op slot' : '')}</div></div>
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
       ${m.ok ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${stat('Totaal', kwh(m.kwh))}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}</div>`; }).join('')}</div>`
@@ -492,8 +497,8 @@ function energiePagina(s) {
     h += `<h2>Zonnepanelen</h2><div class="kaart"><div class="stats">${stat('Nu', watt(w.zon != null ? w.zon : se.zon))}${stat('Omvormers', watt(se.zon))}
       ${stat('Van de panelen (DC)', watt(se.zon_dc))}${stat('Totale opbrengst', getal(se.zon_kwh, 0) + ' kWh')}
       ${vandaagKwh('se') != null ? stat('Vandaag', kwh(vandaagKwh('se'))) : ''}</div>${grafiek('se', '#ffcc00')}</div>
-      <h2>Omvormers</h2><div class="kaarten">${(se.omvormers || []).map((o, i) => `<div class="kaart"><div class="kaartrij">${icoon('zon', '#ffcc00')}
-        <div><b>Omvormer ${i + 1}</b><div class="sub">${esc(o.host)} · ${esc(o.status)}</div></div></div>
+      <h2>Omvormers</h2><div class="kaarten" data-vl="omvormers">${volgordeToepassen('omvormers', (se.omvormers || []).map((o, i) => ({...o, id: o.host, nr: i + 1}))).map(o => `<div class="kaart" data-vk="${esc(o.id)}"><div class="kaartrij">${icoon('zon', '#ffcc00')}
+        <div><b>Omvormer ${o.nr}</b><div class="sub">${esc(o.host)} · ${esc(o.status)}</div></div></div>
         <div class="stats">${stat('Nu', watt(o.w))}${stat('Opbrengst', getal(o.kwh, 0) + ' kWh')}${stat('Temperatuur', getal(o.temp, 0) + ' °C')}
         ${vandaagKwh('se:' + o.host) != null ? stat('Vandaag', kwh(vandaagKwh('se:' + o.host))) : ''}</div></div>`).join('')}
       ${(se.fouten || []).map(f => `<div class="kaart"><div class="sub">${esc(f)}</div></div>`).join('')}</div>`;
@@ -502,7 +507,7 @@ function energiePagina(s) {
 }
 
 function sonosPagina() {
-  return `<h2>Muziek</h2><div class="kaarten">${SPELERS.map(p => `<div class="kaart sonos-p">
+  return `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">
     <div class="kaartkop">${p.speelt ? '<i class="eq"><i></i><i></i><i></i></i> ' : ''}${esc(p.naam)}</div>
     <div class="media"><div class="hoes">${p.hoes ? `<img src="${esc(p.hoes)}" alt="" onerror="this.remove()">` : knop('noot')}</div>
       <div class="titels"><b>${esc(!p.ok ? 'Niet bereikbaar' : p.titel || p.zender || (p.speelt ? 'Speelt' : 'Niets aan het afspelen'))}</b>
@@ -653,11 +658,11 @@ function klimaatPagina(s) {
 const oudeStand = b => b.status === 'fout' ? `<div class="leeg" style="padding:6px 0 0">Laatste stand${b.leeftijd != null ? ` van ${Math.round(b.leeftijd / 60)} min geleden` : ''} · ${esc(b.fout)}</div>` : '';
 function tadoBlok(t) {
   if (!t.zones) return leeg('tado°: ' + esc(t.fout || 'nog geen gegevens') + '. Koppelen kan in de <a href="/admin">instellingen</a> → <b>tado°</b>.');
-  return oudeStand(t) + `<div class="kaarten">${t.zones.map(z => {
+  return oudeStand(t) + `<div class="kaarten" data-vl="tado">${volgordeToepassen('tado', t.zones).map(z => {
     const w = TADO_WACHT[z.id], doel = w ? w.doel : z.doel, warm = (z.verwarmt || 0) > 0;
     const sub = [!z.online ? 'Offline' : z.open_raam ? 'Raam open' : z.handmatig ? 'Handmatig tot het volgende blok' : 'Volgt het schema',
                  warm ? 'verwarmt ' + Math.round(z.verwarmt) + '%' : ''].filter(Boolean).join(' · ');
-    return `<div class="kaart klimaat">
+    return `<div class="kaart klimaat" data-vk="${esc(z.id)}">
       <div class="kaartrij">${icoon('thermo', warm ? '#ff6b35' : '#8e8e93')}<div><b>${esc(z.naam)}</b><div class="sub">${sub}</div></div></div>
       <div class="kl-nu"><div class="grootgetal">${z.temp == null ? '–' : getal(z.temp, 1) + '°'}</div>
         <div class="sub">${z.vocht == null ? '' : 'Vochtigheid ' + Math.round(z.vocht) + '%'}</div></div>
@@ -673,11 +678,11 @@ const ADAX_WACHT = {};
 function adaxBlok(ax) {
   if (!ax.kamers) return leeg('Adax: ' + esc(ax.fout || 'nog geen gegevens'));
   if (!ax.kamers.length) return leeg('Adax: geen kamers gevonden op dit account.');
-  return oudeStand(ax) + `<div class="kaarten">${ax.kamers.map(k => {
+  return oudeStand(ax) + `<div class="kaarten" data-vl="adax">${volgordeToepassen('adax', ax.kamers).map(k => {
     const w = ADAX_WACHT[k.id], doel = w ? w.doel : k.doel, aan = w ? true : k.aan;
     const warmer = aan && doel != null && k.temp != null && k.temp < doel - 0.2;
     const sub = [!aan ? 'Uit' : warmer ? 'Warmt op' : 'Op temperatuur', k.apparaten > 1 ? k.apparaten + ' radiatoren' : ''].filter(Boolean).join(' · ');
-    return `<div class="kaart klimaat">
+    return `<div class="kaart klimaat" data-vk="${esc(k.id)}">
       <div class="kaartrij">${icoon('thermo', warmer ? '#ff6b35' : '#8e8e93')}<div><b>${esc(k.naam)}</b><div class="sub">${sub}</div></div></div>
       <div class="kl-nu"><div class="grootgetal">${k.temp == null ? '–' : getal(k.temp, 1) + '°'}</div>
         <div class="sub">${k.kwh == null ? '' : 'Verbruik ' + kwh(k.kwh)}</div></div>
@@ -718,9 +723,9 @@ function tadoKlik(b) {
 function camerasPagina(s) {
   const c = s.cameras || {status: 'uit'};
   if (!c.lijst || !c.lijst.length) return leeg('Nog geen camera\'s. Open de <a href="/admin">instellingen</a> → <b>Plugins</b> en zet <b>ONVIF</b> of <b>Hikvision</b> aan.');
-  return (c.status === 'fout' ? leeg('Camera\'s: ' + esc(c.fout)) : '') + `<div class="camraster">${c.lijst.map(x => {
+  return (c.status === 'fout' ? leeg('Camera\'s: ' + esc(c.fout)) : '') + `<div class="camraster" data-vl="cameras">${volgordeToepassen('cameras', c.lijst).map(x => {
     const st = (c.cams || {})[x.id] || {};
-    return `<button type="button" class="camtegel" data-camgroot="${esc(x.id)}"><img data-cam="${esc(x.id)}" alt="">
+    return `<button type="button" class="camtegel" data-camgroot="${esc(x.id)}" data-vk="${esc(x.id)}"><img data-cam="${esc(x.id)}" alt="">
       <span>${esc(x.naam)}${st.ok === false ? ' · ' + esc(st.fout || 'geen beeld') : ''}</span></button>`; }).join('')}</div>`;
 }
 let CAMGROOT = null;
@@ -765,12 +770,50 @@ document.addEventListener('click', e => {
   }
   if (e.target.closest && e.target.closest('#camgroot')) { CAMGROOT = null; document.getElementById('camgroot').remove(); }
 });
-const PAGINAHTML = {homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina, cameras: camerasPagina};
+// ── Jablotron: PG-uitgangen (schakelaars) van de alarmcentrale ──
+function jablotronPagina(s) {
+  const j = s.jablotron || {status: 'uit'}, lijst = volgordeToepassen('jablotron', j.schakelaars || []);
+  if (!lijst.length) return leeg('Jablotron: ' + esc(j.fout || 'nog geen schakelaars'));
+  return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
+    ${icoon('schild', p.aan ? '#30d158' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${p.aan ? 'Aan' : 'Uit'}${p.kan ? '' : ' · alleen lezen'}</div></div>
+    <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`;
+}
+const PAGINAHTML = {jablotron: jablotronPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina, cameras: camerasPagina};
+// ── volgorde van kaarten per lijst (muziek, kWh-meters, stekkers, omvormers, tado, adax, camera's, jablotron) ──
+// opgeslagen op de server (cfg.volgorde), dus gelijk op alle schermen; muziek bepaalt ook de volgorde op de homepagina
+let VOLGORDE = {}, ORDENEN = false;
+function volgordeToepassen(naam, lijst) {
+  const v = VOLGORDE[naam]; if (!v || !v.length) return lijst;
+  const pos = id => { const i = v.indexOf(String(id)); return i < 0 ? 1e6 : i; };
+  return lijst.map((x, i) => [x, i]).sort((a, b) => (pos(a[0].id) - pos(b[0].id)) || (a[1] - b[1])).map(a => a[0]);
+}
+function ordenPijlen(el) {
+  el.classList.toggle('ordenen', ORDENEN);
+  if (ORDENEN) el.querySelectorAll('[data-vl] > [data-vk]').forEach(k => k.insertAdjacentHTML('beforeend',
+    '<span class="vpijlen"><span role="button" data-vo="-1" aria-label="Eerder">‹</span><span role="button" data-vo="1" aria-label="Later">›</span></span>'));
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest) return;
+  if (e.target.closest('#ordenknop')) { ORDENEN = !ORDENEN; pgHtml = ''; paginaTekenen(LAATST); return; }
+  if (!ORDENEN || !e.target.closest('#pg [data-vl]')) return;
+  e.stopPropagation(); e.preventDefault();                 // tijdens ordenen niets anders bedienen
+  const p = e.target.closest('[data-vo]'); if (!p) return;
+  const kaart = p.closest('[data-vk]'), bak = kaart.parentElement, naam = bak.dataset.vl;
+  const ids = [...bak.children].filter(k => k.dataset.vk).map(k => k.dataset.vk);
+  const i = ids.indexOf(kaart.dataset.vk), j = i + +p.dataset.vo; if (j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  VOLGORDE[naam] = ids;
+  if (naam === 'muziek') SPELERS = volgordeToepassen('muziek', SPELERS);
+  pgHtml = ''; paginaTekenen(LAATST);
+  fetch('/api/volgorde', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lijst: naam, ids})})
+    .then(r => { if (!r.ok) throw 0; }).catch(() => toon('Bewaren van de volgorde lukte niet'));
+}, true);
 function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
-  const html = PAGINAHTML[PAGINA](s);
-  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; if (PAGINA === 'cameras') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
+  let html = PAGINAHTML[PAGINA](s);
+  if (html.includes('data-vl=')) html = `<button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button>` + html;
+  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; ordenPijlen(el); if (PAGINA === 'cameras') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
 }
 async function post(url, body) {
   bezig = Date.now();
@@ -792,6 +835,7 @@ $('#inhoud').addEventListener('click', e => {
   if (DEMO) return;
   if (b.dataset.tz) tadoKlik(b);
   else if (b.dataset.ax) adaxKlik(b);
+  else if (b.dataset.jb) { b.classList.toggle('aan'); post(`/api/jablotron/${encodeURIComponent(b.dataset.jb)}`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hueL) { b.classList.toggle('aan'); post(`/api/hue/lamp/${encodeURIComponent(b.dataset.hueL)}`, {aan: b.dataset.w === '1'}); }
   else if (b.dataset.hueG) { b.classList.toggle('aan'); post(`/api/hue/groep/${encodeURIComponent(b.dataset.hueG)}`, {aan: b.dataset.w === '1'}); }
@@ -936,7 +980,8 @@ function bijwerken(s) {
   V = s.versie || V;
   METERS = s.meters || [];
   SCENEKEUZE = 'klassiek';   // Woning staat tijdelijk uit
-  SPELERS = s.sonos || [];
+  VOLGORDE = s.volgorde || {};
+  SPELERS = volgordeToepassen('muziek', s.sonos || []);
   PLAATS = s.plaats || '';
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];

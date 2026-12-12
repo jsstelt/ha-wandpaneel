@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.32.0">
-<link rel="stylesheet" href="/static/style.css?v=0.32.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.33.0">
+<link rel="stylesheet" href="/static/style.css?v=0.33.0">
 </head>
 <body>
 <div class="admin">
@@ -60,6 +60,7 @@
       <div class="stalen" id="stalen"></div>
       <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
       <div class="rij"><span>Regen en sneeuw op de tekening<br><small class="sub">Als het nu regent of sneeuwt (Buienradar)</small></span><input type="checkbox" class="schakel" id="neerslag"></div>
+      <div class="rij"><label for="grafiek">Grafieken</label><select id="grafiek"><option value="24u">Laatste 24 uur</option><option value="vandaag">Vandaag (vanaf 0:00)</option></select></div>
       <div class="rij"><span>Lamp woonkamer volgt Hue<br><small class="sub">Aan/uit, kleur en helderheid van deze Hue-kamer</small></span><select id="hk-woon"></select></div>
       <div class="rij"><span>Lamp slaapkamer volgt Hue</span><select id="hk-slaap"></select></div>
       <div class="rij"><span>Buitenlamp bij de deur volgt Hue</span><select id="hk-buiten"></select></div>
@@ -184,6 +185,19 @@
     <p class="voet">Lokaal via de eigen Hikvision-aansluiting (ISAPI); ONVIF hoeft niet aan. Vul een losse camera of een recorder (NVR) in. Bij een recorder laat je het kanaal leeg: dan verschijnen alle camera's die erop zitten. Zelfde inlog voor alle apparaten; maak er bij voorkeur een aparte gebruiker met alleen kijkrechten voor. De beelden staan bij het tabblad Camera's.</p>
     </section>
 
+    <section data-plugin="jablotron">
+    <h2>Jablotron</h2>
+    <div class="card">
+      <div class="rij"><label for="jb-email">E-mail</label><input type="text" id="jb-email" autocomplete="off" placeholder="MyJABLOTRON-account"></div>
+      <div class="rij"><label for="jb-pw">Wachtwoord</label><input type="password" id="jb-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij"><label for="jb-pin">Code van de centrale</label><input type="password" id="jb-pin" inputmode="numeric" autocomplete="new-password" placeholder="nodig om te schakelen"></div>
+      <div class="rij"><label for="jb-int">Verversen</label>
+        <select id="jb-int"><option value="30">Elke 30 seconden</option><option value="60">Elke minuut</option><option value="300">Elke 5 minuten</option></select></div>
+      <div id="st-jb"></div>
+    </div>
+    <p class="voet">Via de cloud van de MyJABLOTRON-app; Jablotron heeft geen officiële koppeling, dus dit kan stoppen als Jablotron hun dienst verandert. Vul je MyJABLOTRON-account in en de code waarmee je op het bedieningspaneel bedient; die code is nodig om de schakelaars (PG-uitgangen) aan en uit te zetten. Alles staat alleen op de server. Je ziet alleen de uitgangen die je account in de app mag bedienen.</p>
+    </section>
+
     <section data-plugin="tado">
     <h2>tado°</h2>
     <div class="card">
@@ -230,7 +244,7 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.32.0"></script>
-<script src="/static/admin.js?v=0.32.0"></script>
+<script src="/static/i18n.js?v=0.33.0"></script>
+<script src="/static/admin.js?v=0.33.0"></script>
 </body>
 </html>

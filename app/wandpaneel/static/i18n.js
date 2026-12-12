@@ -170,10 +170,25 @@
     'recorder geeft geen kanalen': 'recorder reports no channels', 'camera gaf geen JPEG': 'camera did not return a JPEG',
     'deze gebruiker mag dit niet (geef hem kijkrechten op de camera)': 'this user is not allowed (give it view rights on the camera)',
     'geen enkele WiiM bereikbaar': 'no WiiM reachable', 'geen beeld': 'no image', 'Optisch': 'Optical',
+    // 0.33: Jablotron, volgorde, grafieken
+    'Volgorde': 'Order', 'Eerder': 'Earlier', 'Later': 'Later', 'Bewaren van de volgorde lukte niet': 'Saving the order failed',
+    'Grafieken': 'Charts', 'Vandaag (vanaf 0:00)': 'Today (from 0:00)', 'Schakelaars': 'Switches', 'alleen lezen': 'read only',
+    'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud': 'Switches (PG outputs) of the alarm panel · cloud',
+    'MyJABLOTRON-account': 'MyJABLOTRON account', 'Code van de centrale': 'Control panel code', 'nodig om te schakelen': 'needed to switch',
+    'Elke 30 seconden': 'Every 30 seconds', 'nog geen schakelaars': 'no switches yet',
+    'vul het MyJABLOTRON-account in': 'fill in the MyJABLOTRON account',
+    'inloggen bij MyJABLOTRON geweigerd – klopt het e-mailadres en wachtwoord?': 'MyJABLOTRON login refused – are the e-mail address and password correct?',
+    'Jablotron gaf geen sessie terug': 'Jablotron returned no session', 'te veel aanvragen bij Jablotron – even wachten': 'too many requests to Jablotron – wait a moment',
+    'geen Jablotron-centrale gevonden op dit account': 'no Jablotron control panel found on this account',
+    'deze uitgang mag je account niet bedienen': 'your account is not allowed to control this output',
+    'vul de code van de centrale in (Instellingen → Jablotron)': 'fill in the control panel code (Settings → Jablotron)',
+    'de code van de centrale klopt niet': 'the control panel code is wrong',
   };
 
   // alinea's met opmaak, als geheel (sleutel: innerHTML met witruimte samengevoegd)
   const HTML = {
+    'Via de cloud van de MyJABLOTRON-app; Jablotron heeft geen officiële koppeling, dus dit kan stoppen als Jablotron hun dienst verandert. Vul je MyJABLOTRON-account in en de code waarmee je op het bedieningspaneel bedient; die code is nodig om de schakelaars (PG-uitgangen) aan en uit te zetten. Alles staat alleen op de server. Je ziet alleen de uitgangen die je account in de app mag bedienen.':
+      'Through the cloud of the MyJABLOTRON app; Jablotron has no official interface, so this may stop working if Jablotron changes its service. Fill in your MyJABLOTRON account and the code you use on the keypad; that code is needed to switch the switches (PG outputs) on and off. Everything is stored only on the server. You only see the outputs your account may control in the app.',
     'De meter staat op het dashboard onder de tekening. Het maximum is het vermogen van je hoofdzekering: bij 35 A is dat ongeveer 8000 W (35 A × 230 V). Bij <b>Balk</b> krijgt elk onderdeel dat aan staat een eigen lijn: stroom (verbruik van het net paars, uit de accu blauw, teruglevering groen), gas en water. Bij <b>Cirkels</b> een cirkel per onderdeel. Onderdelen zonder gegevens (bijvoorbeeld geen accu of watermeter) blijven weg.':
       'The meter is on the dashboard below the drawing. The maximum is the capacity of your main fuse: at 35 A that is about 8000 W (35 A × 230 V). With <b>Bar</b> every part that is on gets its own line: power (usage from the grid purple, from the battery blue, export green), gas and water. With <b>Circles</b> one circle per part. Parts without data (for example no battery or water meter) are left out.',
     'Zet aan wat je gebruikt en druk op <b>Bewaar</b>. Wat uit staat, haalt het paneel niet op en verdwijnt van het dashboard en uit Plugin-instellingen. Je gegevens blijven bewaard, dus later weer aanzetten kan zonder alles opnieuw in te vullen.':
@@ -256,7 +271,9 @@
     [/^controleren lukt nu niet \((.+)\)$/, 'checking is not possible right now ($1)'],
     [/^geen Modbus-verbinding op (\S+) – staat Modbus TCP aan\? \((.+)\)$/, 'no Modbus connection on $1 – is Modbus TCP on? ($2)'],
     [/^geen SunSpec-omvormer op dit adres \((.+)\)$/, 'no SunSpec inverter at this address ($1)'],
-    [/^(Adax|Hue-bridge|Camera's|tado°|tado|ONVIF|Hikvision|WiiM|Sonos): (.+)$/, (m, a, b) => `${a === "Camera's" ? 'Cameras' : a}: ${v(b)}`],
+    [/^Jablotron gaf HTTP (\d+)$/, (m, a) => `Jablotron returned HTTP ${a}`],
+    [/^schakelen mislukt \((.+)\)$/, (m, a) => `switching failed (${a})`],
+    [/^(Adax|Hue-bridge|Camera's|tado°|tado|ONVIF|Hikvision|WiiM|Sonos|Jablotron): (.+)$/, (m, a, b) => `${a === "Camera's" ? 'Cameras' : a}: ${v(b)}`],
   ];
 
   const plat = s => s.replace(/\s+/g, ' ').trim();
