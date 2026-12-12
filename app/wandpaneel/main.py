@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.36.0"
+VERSIE = "0.37.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -63,6 +63,7 @@ def dashboard():
 
 
 _ACCU_BLOK = re.compile(r"<!-- ACCU-BEGIN.*?ACCU-EIND -->\s*", re.S)
+_SCHUUR_BLOK = re.compile(r"<!-- SCHUUR-BEGIN.*?SCHUUR-EIND -->\s*", re.S)
 
 
 @app.get("/scene/{naam}")
@@ -72,7 +73,7 @@ def tekening(naam: str, accu: int = 1):
         raise HTTPException(404, "Onbekende tekening")
     svg = (STATIC / "scene" / naam).read_text(encoding="utf-8")
     if not accu:
-        svg = _ACCU_BLOK.sub("", svg)
+        svg = _ACCU_BLOK.sub("", _SCHUUR_BLOK.sub("", svg))     # zonder accu ook geen berging
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 

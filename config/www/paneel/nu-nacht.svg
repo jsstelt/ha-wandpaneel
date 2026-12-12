@@ -290,6 +290,7 @@
   <path d="M452 238V332M570 238V332" stroke="#2a2e36" stroke-width="9"/>
   <path d="M448 332H574" stroke="#1b1e23" stroke-width="6"/>
 
+  <!-- SCHUUR-BEGIN (het paneel laat de berging weg zonder thuisaccu) -->
   <!-- ── berging naast het huis (opengewerkt) met de thuisaccu ── -->
   <defs>
     <linearGradient id="n-berging" x1="0" y1="0" x2="0" y2="1">
@@ -348,6 +349,7 @@
   <rect x="564" y="261" width="80" height="9" rx="1.5" fill="#1e2127"/>
   <rect x="564" y="269" width="80" height="2" fill="#000" opacity=".2"/>
   <path d="M570 332H644" stroke="#1b1e23" stroke-width="6"/>
+  <!-- SCHUUR-EIND -->
 
   <!-- haag en bloemen -->
   <g>

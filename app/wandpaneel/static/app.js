@@ -198,7 +198,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <path d="M-6 -4Q-6 -6.6 -2.5 -6.4Q1 -6.2 3.5 -5.6Q5.4 -5 5 -3Q4.6 -1.9 2 -2L-4 -2.1Q-6 -2.3 -6 -4Z" fill="#141416"/>
     <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
     <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
-  <g class="konijn"><g class="kn-hop"><g transform="scale(1.3)">
+  <g class="konijn"><g class="kn-hop"><g transform="scale(.85)">
     <ellipse cx="-4" cy="-1.6" rx="5.5" ry="2.2" fill="#8f7357"/>
     <ellipse cx="0" cy="-7.5" rx="9.5" ry="6.8" fill="#a98c6f"/>
     <circle cx="-9.5" cy="-9" r="3.2" fill="#f4efe8"/>
@@ -224,10 +224,46 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/><rect class="tuinklik" x="0" y="330" width="120" height="40" fill="transparent"/>
 </svg>`;
 let eiTimer = 0;
+// konijn: losse sprongetjes (afzetten met de neus omhoog, landen met de neus omlaag, even inzakken),
+// na een paar sprongen een pauze om rond te snuffelen; halverwege een langere pauze
+function konijnHuppel(el) {
+  const hop = el.querySelector('.kn-hop'), Y = 356, r = (a, b) => a + Math.random() * (b - a);
+  let x = -25, fase = 'rust', t0 = performance.now(), duur = 300, x0 = x, d = 0, sprongen = 0, midden = false;
+  const zet = (px, py, rot, sx, sy) => {
+    el.setAttribute('transform', `translate(${px.toFixed(1)} ${Y})`);
+    hop.setAttribute('transform', `translate(0 ${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
+  };
+  const stap = nu => {
+    if (!el.isConnected) return;
+    const t = Math.min(1, (nu - t0) / duur);
+    if (fase === 'sprong') {
+      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;          // snel weg, zacht neer
+      const hoog = 4 * t * (1 - t) * Math.min(9, d * .4);
+      const sy = t < .12 ? 1 - .1 * Math.sin(t / .12 * Math.PI) : t > .88 ? 1 - .12 * Math.sin((t - .88) / .12 * Math.PI) : 1 + .05 * Math.sin(t * Math.PI);
+      zet(x0 + d * e, -hoog, -16 * Math.cos(t * Math.PI), 2 - sy, sy);
+    } else {
+      const snuf = fase === 'snuffel' ? Math.max(0, Math.sin(nu / 90)) * .6 : 0;  // snuffelen: neusje op en neer
+      zet(x, 0, snuf * 4, 1, 1 - snuf * .02);
+    }
+    if (t >= 1) {
+      if (fase === 'sprong') { x = x0 + d; sprongen++; }
+      if (x > 830) { el.classList.remove('loop'); el.removeAttribute('transform'); hop.removeAttribute('transform'); return; }
+      if (fase === 'sprong' && !midden && x > 330) { midden = true; fase = 'snuffel'; duur = r(2200, 3600); sprongen = 0; }
+      else if (fase === 'sprong' && sprongen >= 3 && Math.random() < .35) { fase = 'snuffel'; duur = r(700, 1700); sprongen = 0; }
+      else if (fase === 'sprong') { fase = 'rust'; duur = r(70, 160); }
+      else { fase = 'sprong'; x0 = x; d = r(20, 30); duur = r(380, 460); }
+      t0 = nu;
+    }
+    requestAnimationFrame(stap);
+  };
+  zet(x, 0, 0, 1, 1);
+  requestAnimationFrame(stap);
+}
 function eiSpelen(soort) {
   const sc = document.querySelector('.scene'), el = sc && sc.querySelector('.eieren .' + soort);
   if (!el || el.classList.contains('loop')) return;
   el.classList.add('loop');
+  if (soort === 'konijn') return konijnHuppel(el);
   if (soort === 'uil') {                     // aanvliegen – even op de schoorsteen – wegvliegen
     el.classList.add('vliegt');
     setTimeout(() => el.classList.remove('vliegt'), 4300);
