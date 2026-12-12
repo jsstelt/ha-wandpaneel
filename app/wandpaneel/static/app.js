@@ -57,6 +57,7 @@ const STROMEN = {
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
     'auto':     ['M440 296V343Q440 355 428 355H264Q252 355 252 343V337', '#2ee6c8'],
+    'airco':    ['M440 296V318H422', '#5ac8fa'],
   },
   woning: {
     'zon':      ['M175 80L330 150M390 168V237', '#ffd54f'],
@@ -96,7 +97,29 @@ function autolaag(auto) {
   <path d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
 }
-const heeftLader = () => METERS.some(m => m.soort === 'auto');
+// tekening: auto, thuisaccu en buitenunit; 'auto' = automatisch (alleen als er een meter of gegevens voor zijn)
+let TEK = {};
+const heeftLader = () => TEK.auto === 'aan' || (TEK.auto !== 'uit' && METERS.some(m => m.soort === 'auto'));
+const heeftAccu = () => TEK.accu === 'aan' || (TEK.accu !== 'uit' && LAATST && LAATST.waarden && LAATST.waarden.accu_soc != null);
+const buitenUnit = () => TEK.buiten === 'airco' || TEK.buiten === 'warmtepomp' ? TEK.buiten : TEK.buiten === 'uit' ? ''
+  : METERS.some(m => m.soort === 'warmtepomp') ? 'warmtepomp' : METERS.some(m => m.soort === 'airco') ? 'airco' : '';
+// buitenunit van airco of warmtepomp op de grond tegen de lange gevel, met een vaste (gedimde) lijn naar het knooppunt
+function buitenLaag(soort) {
+  const wp = soort === 'warmtepomp';
+  const [x, y, b, h, r] = wp ? [380, 298, 42, 31, 11] : [386, 306, 34, 23, 8];
+  const cx = x + b * .38, cy = y + h / 2;
+  return `<svg class="buitenlaag" viewBox="0 0 800 450" aria-hidden="true">
+  <path d="M440 296V318H${x + b}" fill="none" stroke="#1f4f63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="${x + b / 2}" cy="${y + h + 2}" rx="${b * .55}" ry="2.2" fill="#000" opacity=".3"/>
+  <rect x="${x + 3}" y="${y + h - 1}" width="4" height="3" fill="#3a3f47"/><rect x="${x + b - 7}" y="${y + h - 1}" width="4" height="3" fill="#3a3f47"/>
+  <rect x="${x}" y="${y}" width="${b}" height="${h}" rx="2.5" fill="${wp ? '#c9ced5' : '#eef1f4'}" stroke="#8a9199" stroke-width=".8"/>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="#2b3038"/><circle cx="${cx}" cy="${cy}" r="${r - 1.6}" fill="none" stroke="#5b626c" stroke-width=".7"/>
+  <g class="bu-fan"><path d="M${cx} ${cy - r + 2.5}V${cy + r - 2.5}M${cx - r + 2.5} ${cy}H${cx + r - 2.5}" stroke="#9aa2ac" stroke-width="1.6" stroke-linecap="round"/></g>
+  <circle cx="${cx}" cy="${cy}" r="1.6" fill="#c9ced5"/>
+  <path d="M${x + b * .72} ${y + 5}H${x + b - 4}M${x + b * .72} ${y + 8.5}H${x + b - 4}M${x + b * .72} ${y + 12}H${x + b - 4}" stroke="#9aa2ac" stroke-width="1"/>
+  ${wp ? `<rect x="${x + b * .72}" y="${y + h - 9}" width="${b * .2}" height="4" rx="1" fill="#2b3038"/>` : ''}
+</svg>`;
+}
 
 // ── easter eggs: konijntje (dag), uil op de schoorsteen (avond), autolichten bij een tik op de auto ──
 // koplamp en achterlicht als fractie van de afbeelding (x, y)
@@ -242,11 +265,12 @@ const TEKENING = () => I18N.taal === 'en' ? '-en' : '';   // tekeningen met Enge
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
-    ? `<img class="dag" src="/static/scene/nu-basis${TEKENING()}.svg?v=${V}" alt="">
-  <img class="nacht" src="/static/scene/nu-nacht${TEKENING()}.svg?v=${V}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${EIEREN()}`
+    ? `<img class="dag" src="/scene/nu-basis${TEKENING()}.svg?v=${V}${heeftAccu() ? '' : '&accu=0'}" alt="">
+  <img class="nacht" src="/scene/nu-nacht${TEKENING()}.svg?v=${V}${heeftAccu() ? '' : '&accu=0'}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${buitenUnit() ? buitenLaag(buitenUnit()) : ''}${EIEREN()}`
     : `<div class="tek"></div>`;
-  return `<div class="scene sc-${SCENEKEUZE}">${tek}
-  <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).map(([k, [d, c]]) =>
+  const weg = k => (!heeftAccu() && k.startsWith('accu')) || (k === 'auto' && !heeftLader()) || (k === 'airco' && !buitenUnit());
+  return `<div class="scene sc-${SCENEKEUZE}${heeftAccu() ? '' : ' zonderaccu'}">${tek}
+  <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).filter(([k]) => !weg(k)).map(([k, [d, c]]) =>
     `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`).join('')}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
@@ -636,7 +660,9 @@ function huePagina(s) {
     const schuif = !E && k.id !== '0' && k.bri != null
       ? `<div class="huebed hueschuif"><input type="range" min="1" max="254" value="${k.bri}" data-hue-bri="${esc(k.id)}" style="--v:${briPct(k.bri)}%" aria-label="Helderheid ${esc(k.naam)}"></div>` : '';
     const lampen = k.lampen.map((l, li) => {
-      const aan = l.aan && l.bereikbaar, stip = `<i class="lampstip${l.samen ? ' dubbel' : ''}" style="--lk:${aan ? lampKleur(l) : 'transparent'}"></i>`;
+      const aan = l.aan && l.bereikbaar, stip = l.stekker && !l.samen
+        ? `<i class="lampstip stekker${aan ? ' aan' : ''}">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}</i>`
+        : `<i class="lampstip${l.samen ? ' dubbel' : ''}" style="--lk:${aan ? lampKleur(l) : 'transparent'}"></i>`;
       const naam = `<span>${esc(l.naam)}${l.samen ? ` <small>· ${l.samen.length} lampen</small>` : ''}</span>`;
       if (!E) return `<button type="button" class="lamprij${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>${stip}${naam}
         <em>${!l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit'}</em></button>`;
@@ -774,11 +800,38 @@ document.addEventListener('click', e => {
 });
 // ── Jablotron: PG-uitgangen (schakelaars) van de alarmcentrale ──
 function jablotronPagina(s) {
-  const j = s.jablotron || {status: 'uit'}, lijst = volgordeToepassen('jablotron', j.schakelaars || []);
-  if (!lijst.length) return leeg('Jablotron: ' + esc(j.fout || 'nog geen schakelaars'));
-  return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
+  const j = s.jablotron || {status: 'uit'}, lijst = volgordeToepassen('jablotron', j.schakelaars || []), secties = j.secties || [];
+  if (!lijst.length && !secties.length) return leeg('Jablotron: ' + esc(j.fout || 'nog geen schakelaars'));
+  const STAND = {ARM: ['Ingeschakeld', '#ff453a'], PARTIAL_ARM: ['Deels ingeschakeld', '#ff9f0a'], DISARM: ['Uitgeschakeld', '#30d158']};
+  const alarm = !secties.length ? '' : `<h2>Alarm</h2><div class="kaarten">${secties.map(a => {
+    const [tekst, kleur] = STAND[a.stand] || ['Onbekend', '#8e8e93'];
+    const knop = (st, t) => `<button type="button" class="jbknop${a.stand === st ? ' actief' : ''}" data-ja="${esc(a.id)}" data-st="${st}" ${a.kan ? '' : 'disabled'}>${t}</button>`;
+    return `<div class="kaart"><div class="kaartrij">${icoon('schild', kleur)}<div><b>${esc(a.naam)}</b><div class="sub">${tekst}${a.kan ? '' : ' · alleen lezen'}</div></div></div>
+      <div class="jbknoppen">${knop('ARM', 'Inschakelen')}${a.deels ? knop('PARTIAL_ARM', 'Deels') : ''}${knop('DISARM', 'Uitschakelen')}</div></div>`;
+  }).join('')}</div>`;
+  return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + alarm + (!lijst.length ? '' : `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
     ${icoon('schild', p.aan ? '#30d158' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${p.aan ? 'Aan' : 'Uit'}${p.kan ? '' : ' · alleen lezen'}</div></div>
-    <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`;
+    <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`);
+}
+// codeklavier voor het uitschakelen van het alarm: de code gaat alleen mee met deze ene opdracht
+function codeKlavier(sid) {
+  let code = '';
+  const el = document.createElement('div'); el.id = 'codeklavier';
+  el.innerHTML = `<div class="kp-doos"><b>Code om uit te schakelen</b><div class="kp-code">&nbsp;</div>
+    <div class="kp-toetsen">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'wis', 0, 'ok'].map(k => `<button type="button" data-kp="${k}">${k === 'wis' ? '⌫' : k === 'ok' ? 'OK' : k}</button>`).join('')}</div>
+    <button type="button" class="kp-annuleer" data-kp="weg">Annuleren</button></div>`;
+  document.body.appendChild(el);
+  const toon = () => { el.querySelector('.kp-code').textContent = code ? '•'.repeat(code.length) : '\u00a0'; };
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    const k = (e.target.closest('[data-kp]') || {}).dataset; if (!k && e.target !== el) return;
+    const v = k ? k.kp : 'weg';
+    if (v === 'weg') { el.remove(); return; }
+    if (v === 'wis') code = code.slice(0, -1);
+    else if (v === 'ok') { if (code) { el.remove(); post(`/api/jablotron/${encodeURIComponent(sid)}`, {stand: 'DISARM', code}); } return; }
+    else if (code.length < 8) code += v;
+    toon();
+  });
 }
 const PAGINAHTML = {jablotron: jablotronPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina, cameras: camerasPagina};
 // ── volgorde van kaarten per lijst (muziek, kWh-meters, stekkers, omvormers, tado, adax, camera's, jablotron) ──
@@ -837,6 +890,7 @@ $('#inhoud').addEventListener('click', e => {
   if (DEMO) return;
   if (b.dataset.tz) tadoKlik(b);
   else if (b.dataset.ax) adaxKlik(b);
+  else if (b.dataset.ja) { if (b.dataset.st === 'DISARM') codeKlavier(b.dataset.ja); else post(`/api/jablotron/${encodeURIComponent(b.dataset.ja)}`, {stand: b.dataset.st}); }
   else if (b.dataset.jb) { b.classList.toggle('aan'); post(`/api/jablotron/${encodeURIComponent(b.dataset.jb)}`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hueL) { b.classList.toggle('aan'); post(`/api/hue/lamp/${encodeURIComponent(b.dataset.hueL)}`, {aan: b.dataset.w === '1'}); }
@@ -986,12 +1040,13 @@ function bijwerken(s) {
   SPELERS = volgordeToepassen('muziek', s.sonos || []);
   PLAATS = s.plaats || '';
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
+  TEK = (s.uiterlijk && s.uiterlijk.tekening) || {};
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
   HOOFDCAM = s.uiterlijk && s.uiterlijk.camera_hoofd_aan === false ? null : hcl.find(c => c.id === hc) || null;
   WEER_AAN = !s.bronnen || 'weer' in s.bronnen;
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + heeftAccu() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
@@ -1020,7 +1075,8 @@ function bijwerken(s) {
     }
     sc.classList.toggle('nacht', !s.dag);
     const laadt = METERS.some(m => m.soort === 'auto' && m.ok && (m.w || 0) > 5);
-    const koelt = METERS.some(m => m.soort === 'airco' && m.ok && (m.w || 0) > 5);
+    const koelt = METERS.some(m => (m.soort === 'airco' || m.soort === 'warmtepomp') && m.ok && (m.w || 0) > 5);
+    sc.classList.toggle('bu-aan', koelt);
     const aan = {'auto': laadt, 'airco': koelt, 'zon': (w.zon || 0) > 5, 'accu-uit': (w.accu || 0) > 5, 'accu-in': (w.accu || 0) < -5,
                  'net-in': (w.net || 0) > 5, 'net-uit': (w.net || 0) < -5};
     sc.querySelectorAll('.flow').forEach(f => f.classList.toggle('aan', !!aan[f.dataset.f]));
@@ -1062,9 +1118,11 @@ function bijwerken(s) {
 
 // ── verbruiksmeter onder de tekening: balk of cirkels (Instellingen → Verbruiksmeter) ──
 // paars = verbruik van het net, blauw = uit de accu, groen = teruglevering; gas rood, water lichtblauw
-const MKLEUR = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', gas: '#ff453a', water: '#64d2ff'};
+const MKLEUR = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', gas: '#ff453a', water: '#64d2ff', zelf: '#ffd60a'};
+// zelfvoorzienend: deel van het verbruik van nu dat niet van het net komt (zon en accu)
+const zelfPct = w => w.huis == null || w.net == null ? null : w.huis <= 5 ? 100 : Math.round(Math.max(0, Math.min(1, 1 - Math.max(0, w.net) / w.huis)) * 100);
 const RING_C = 2 * Math.PI * 42;
-const meterCfg = s => ({stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, gas_max: 5, water_max: 500,
+const meterCfg = s => ({stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, zelf: false, gas_max: 5, water_max: 500,
   ...((s.uiterlijk || {}).meter || {})});
 function kwKort(w) { return w >= 1000 ? getal(w / 1000, 1) + ' kW' : Math.round(w) + ' W'; }
 function meterTekenen(s) {
@@ -1078,7 +1136,8 @@ function meterTekenen(s) {
   const gasV = vandaagKwh('gas'), waterV = vandaagKwh('water');
   if (c.stijl === 'balk') {
     // één lijn per onderdeel: stroom (net + accu, of teruglevering), gas vandaag, water vandaag
-    const lijnen = [c.net && net != null && 'stroom', c.gas && w.gas != null && 'gas', c.water && water && 'water'].filter(Boolean);
+    const zelf = c.zelf ? zelfPct(w) : null;
+    const lijnen = [c.net && net != null && 'stroom', zelf != null && 'zelf', c.gas && w.gas != null && 'gas', c.water && water && 'water'].filter(Boolean);
     const sl = 'b:' + lijnen.join(',');
     const lijn = (id, naam, eind) => `<div class="vm-lijn ${id}" data-l="${id}"><div class="vm-kop"><span class="vm-label">${naam}</span><b class="vm-w">–</b></div>
       <div class="vm-baan">${id === 'stroom' ? '<i class="vm-net"></i><i class="vm-accu"></i>' : `<i class="vm-${id}"></i>`}</div>
@@ -1086,7 +1145,7 @@ function meterTekenen(s) {
     if (el.dataset.sl !== sl) {
       el.dataset.sl = sl;
       el.innerHTML = !lijnen.length ? '' : `<div class="kaart vmeter lijnen">${lijnen.map(id => lijn(id,
-        {stroom: 'Verbruik', gas: 'Gas vandaag', water: 'Water vandaag'}[id], '')).join('')}</div>`;
+        {stroom: 'Verbruik', zelf: 'Zelfvoorzienend', gas: 'Gas vandaag', water: 'Water vandaag'}[id], '')).join('')}</div>`;
     }
     const zet = (id, frac, tekst, half, vol) => {
       const l = el.querySelector(`[data-l="${id}"]`); if (!l) return null;
@@ -1105,6 +1164,7 @@ function meterTekenen(s) {
       l.querySelector('.vm-accu').style.width = terug ? '0%' : pct(Math.min(accu, Math.max(0, max - afname)));
       l.querySelector('.vm-uitleg').textContent = !terug && accu ? `Net ${watt(afname)} · Accu ${watt(accu)}` : '';
     }
+    if (zelf != null) zet('zelf', zelf / 100, zelf + ' %', '50 %', '100 %');
     const gmax = +c.gas_max || 5, wmax = +c.water_max || 500;
     zet('gas', (gasV || 0) / gmax, gasV == null ? '–' : getal(gasV, 2) + ' m³', getal(gmax / 2, 1) + ' m³', getal(gmax, 1) + ' m³');
     zet('water', ((waterV || 0) * 1000) / wmax, waterV == null ? '–' : Math.round(waterV * 1000) + ' L', Math.round(wmax / 2) + ' L', Math.round(wmax) + ' L');
@@ -1115,6 +1175,7 @@ function meterTekenen(s) {
     c.net && net != null && ['net', terug ? 'Teruglevering' : 'Verbruik', terug ? MKLEUR.terug : MKLEUR.net, Math.abs(net) / max,
       ...(Math.abs(net) >= 1000 ? [getal(Math.abs(net) / 1000, 1), 'kW'] : [Math.round(Math.abs(net)), 'W'])],
     c.accu && w.accu_soc != null && ['accu', 'Accu', MKLEUR.accu, w.accu_soc / 100, Math.round(w.accu_soc), '%'],
+    c.zelf && zelfPct(w) != null && ['zelf', 'Zelfvoorzienend', MKLEUR.zelf, zelfPct(w) / 100, zelfPct(w), '%'],
     c.gas && w.gas != null && ['gas', 'Gas vandaag', MKLEUR.gas, (gasV || 0) / (+c.gas_max || 5), gasV == null ? '–' : getal(gasV, 2), 'm³'],
     c.water && water && ['water', 'Water vandaag', MKLEUR.water, ((waterV || 0) * 1000) / (+c.water_max || 500), waterV == null ? '–' : Math.round(waterV * 1000), 'L'],
   ].filter(Boolean);

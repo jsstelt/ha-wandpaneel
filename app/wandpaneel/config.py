@@ -44,7 +44,7 @@ STANDAARD = {
         "accu_soc": "anker",        # %
     },
     # dashboard: thema auto = licht overdag, donker na zonsondergang; achtergrond = voorbeeld of "eigen" (foto)
-    "uiterlijk": {"taal": "nl", "thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0, "scene": "klassiek", "tablet": False, "neerslag": True, "grafiek": "24u", "hue_kamers": {}, "camera_hoofd": "", "camera_hoofd_aan": False,
+    "uiterlijk": {"taal": "nl", "thema": "auto", "achtergrond": "kleur", "vaag": False, "versie": 0, "scene": "klassiek", "tablet": False, "neerslag": True, "grafiek": "24u", "tekening": {"auto": "auto", "accu": "auto", "buiten": "auto"}, "hue_kamers": {}, "camera_hoofd": "", "camera_hoofd_aan": False,
                   "auto": {"type": "enyaq", "kleur": "#6e7378"},  # auto bij de laadpaal
                   # verbruiksmeter onder de tekening: balk, cirkels of uit; max_w = hoofdzekering (35 A × 230 V ≈ 8000 W)
                   "meter": {"stijl": "balk", "max_w": 8000, "net": True, "accu": True, "gas": True, "water": True, "gas_max": 5, "water_max": 500}},

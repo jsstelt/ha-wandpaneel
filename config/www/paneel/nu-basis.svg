@@ -215,10 +215,10 @@
   <rect x="340" y="278" width="10" height="14" fill="url(#ruit)"/>
   <rect x="352" y="300" width="2" height="9" rx="1" fill="#e7e9ec"/>
   <rect x="330" y="331" width="30" height="2" fill="#5b616b"/>
-  <!-- up- en downlighter naast de deur (licht zet het paneel erover) -->
-  <rect x="321.6" y="285" width="5.8" height="13" rx="1.4" fill="#2b2f36"/>
-  <rect x="321.6" y="285" width="5.8" height="1.4" rx=".6" fill="#4a505a"/><rect x="321.6" y="296.6" width="5.8" height="1.4" rx=".6" fill="#4a505a"/>
-  <rect x="323.6" y="290" width="1.8" height="3" rx=".5" fill="#3b4049"/>
+  <!-- up- en downlighter rechts naast de deur (licht zet het paneel erover) -->
+  <rect x="360.6" y="285" width="5.8" height="13" rx="1.4" fill="#2b2f36"/>
+  <rect x="360.6" y="285" width="5.8" height="1.4" rx=".6" fill="#4a505a"/><rect x="360.6" y="296.6" width="5.8" height="1.4" rx=".6" fill="#4a505a"/>
+  <rect x="362.6" y="290" width="1.8" height="3" rx=".5" fill="#3b4049"/>
   <!-- brievenbus -->
   <path d="M374 318V334" stroke="#5b616b" stroke-width="2.5"/>
   <rect x="367" y="310" width="14" height="9" rx="2" fill="#2c3038"/>
@@ -325,6 +325,7 @@
   <rect x="623.4" y="313.5" width="8.6" height="3" rx="1" fill="#c4473a"/>
   <path d="M623.8 316.5H631.6L633 323.5H622.2Z" fill="#d9b35a"/>
   <path d="M625 317V323M627.4 317V323.4M629.8 317V323.4M632 317.4L632.6 323" stroke="#a9853a" stroke-width=".6"/>
+  <!-- ACCU-BEGIN (het paneel laat dit weg zonder thuisaccu) -->
   <!-- thuisaccu: thuisbatterij (boven) op een extra accu (onder), platte blokken met lichtbalk -->
   <ellipse cx="597" cy="328.5" rx="20" ry="2.5" fill="#000" opacity=".25"/>
   <rect x="581" y="326" width="4" height="2.5" rx=".8" fill="#14161a"/><rect x="609" y="326" width="4" height="2.5" rx=".8" fill="#14161a"/>
@@ -339,6 +340,7 @@
   <rect x="585.5" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/><rect x="591.3" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/>
   <rect x="597.1" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/><rect x="602.9" y="298.4" width="5" height="1.8" rx=".9" fill="#2d3238"/>
   <path d="M582 295.5V306" stroke="#fff" stroke-opacity=".12" stroke-width="2" stroke-linecap="round"/>
+  <!-- ACCU-EIND -->
   <!-- buitenmuur, plat dak en vloer van de berging -->
   <path d="M638 266V332" stroke="#3d424d" stroke-width="8"/>
   <rect x="564" y="261" width="80" height="9" rx="1.5" fill="#2c3038"/>
@@ -357,7 +359,9 @@
 
   <!-- vaste lijnen panelen → knooppunt en accu (gedimd) -->
   <path d="M440 246V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
+  <!-- ACCU-BEGIN -->
   <path d="M597 289V276H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- ACCU-EIND -->
 
   <!-- knooppunt -->
   <circle cx="440" cy="280" r="16" fill="#141618" stroke="#3ddc4a" stroke-width="2.5"/>

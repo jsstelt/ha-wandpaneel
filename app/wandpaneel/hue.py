@@ -69,7 +69,8 @@ class Hue(Bron):
             s = l.get("state", {})
             return {"id": i, "naam": l.get("name", i), "aan": bool(s.get("on")), "bri": s.get("bri"),
                     "bereikbaar": s.get("reachable", True), "modus": s.get("colormode"),
-                    "xy": s.get("xy"), "ct": s.get("ct"), "dimbaar": "bri" in s}
+                    "xy": s.get("xy"), "ct": s.get("ct"), "dimbaar": "bri" in s,
+                    "stekker": "plug" in (l.get("type") or "").lower() or "plug" in (l.get("productname") or "").lower()}
         alle = {i: lamp(i, l) for i, l in lampen.items()}
         kamers, gebruikt = [], set()
         for gid, g in sorted(groepen.items(), key=lambda x: x[1].get("name", "")):

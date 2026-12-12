@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.35.0">
-<link rel="stylesheet" href="/static/style.css?v=0.35.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.36.0">
+<link rel="stylesheet" href="/static/style.css?v=0.36.0">
 </head>
 <body>
 <div class="admin">
@@ -61,6 +61,9 @@
       <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
       <div class="rij"><span>Regen en sneeuw op de tekening<br><small class="sub">Als het nu regent of sneeuwt (Buienradar)</small></span><input type="checkbox" class="schakel" id="neerslag"></div>
       <div class="rij"><label for="grafiek">Grafieken</label><select id="grafiek"><option value="24u">Laatste 24 uur</option><option value="vandaag">Vandaag (vanaf 0:00)</option></select></div>
+      <div class="rij"><span>Auto met laadpaal op de tekening<br><small class="sub">Automatisch: als er een kWh-meter van de soort laadpaal is</small></span><select id="tk-auto"><option value="auto">Automatisch</option><option value="aan">Tonen</option><option value="uit">Verbergen</option></select></div>
+      <div class="rij"><span>Thuisaccu op de tekening<br><small class="sub">Automatisch: als er een accu gekoppeld is</small></span><select id="tk-accu"><option value="auto">Automatisch</option><option value="aan">Tonen</option><option value="uit">Verbergen</option></select></div>
+      <div class="rij"><span>Buitenunit tegen de gevel<br><small class="sub">Automatisch: als er een meter van de soort airco of warmtepomp is. De ventilator draait en de lijn loopt als hij stroom gebruikt.</small></span><select id="tk-buiten"><option value="auto">Automatisch</option><option value="airco">Airco</option><option value="warmtepomp">Warmtepomp</option><option value="uit">Verbergen</option></select></div>
       <div class="rij"><span>Lamp woonkamer volgt Hue<br><small class="sub">Aan/uit, kleur en helderheid van deze Hue-kamer</small></span><select id="hk-woon"></select></div>
       <div class="rij"><span>Lamp slaapkamer volgt Hue</span><select id="hk-slaap"></select></div>
       <div class="rij"><span>Buitenlamp bij de deur volgt Hue</span><select id="hk-buiten"></select></div>
@@ -82,6 +85,7 @@
       <div class="rij"><label for="meter-max">Maximaal vermogen (W)</label><input type="number" id="meter-max" min="500" step="100"></div>
       <div class="rij mc"><span>Verbruik / teruglevering<br><small class="sub">Paars bij verbruik, groen bij teruglevering</small></span><input type="checkbox" class="schakel" id="mc-net"></div>
       <div class="rij mc"><span>Accu<br><small class="sub">Blauw · cirkel: accu %, balk: stroom uit de accu</small></span><input type="checkbox" class="schakel" id="mc-accu"></div>
+      <div class="rij mc"><span>Zelfvoorzienend<br><small class="sub">Geel · deel van je verbruik van nu dat niet van het net komt</small></span><input type="checkbox" class="schakel" id="mc-zelf"></div>
       <div class="rij mc"><span>Gas vandaag<br><small class="sub">Rood</small></span><input type="checkbox" class="schakel" id="mc-gas"></div>
       <div class="rij mc"><label for="meter-gas">Gas vol bij (m³ per dag)</label><input type="number" id="meter-gas" min="0.5" step="0.5"></div>
       <div class="rij mc"><span>Water vandaag<br><small class="sub">Lichtblauw</small></span><input type="checkbox" class="schakel" id="mc-water"></div>
@@ -244,7 +248,7 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.35.0"></script>
-<script src="/static/admin.js?v=0.35.0"></script>
+<script src="/static/i18n.js?v=0.36.0"></script>
+<script src="/static/admin.js?v=0.36.0"></script>
 </body>
 </html>

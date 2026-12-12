@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.35.0"
+VERSIE = "0.36.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -60,6 +60,20 @@ def eis_admin(request: Request):
 @app.get("/")
 def dashboard():
     return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+_ACCU_BLOK = re.compile(r"<!-- ACCU-BEGIN.*?ACCU-EIND -->\s*", re.S)
+
+
+@app.get("/scene/{naam}")
+def tekening(naam: str, accu: int = 1):
+    """Tekening voor het dashboard; met accu=0 zonder thuisaccu (en de lijn ernaartoe)."""
+    if not re.fullmatch(r"(nu-basis|nu-nacht|woning)(-en)?\.svg", naam):
+        raise HTTPException(404, "Onbekende tekening")
+    svg = (STATIC / "scene" / naam).read_text(encoding="utf-8")
+    if not accu:
+        svg = _ACCU_BLOK.sub("", svg)
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/admin")
@@ -396,11 +410,23 @@ async def jablotron_schakelen(sid: str, request: Request):
     b = verzamelaar.bronnen.get("jablotron")
     if not b:
         raise HTTPException(404, "Jablotron staat uit")
+    body = await request.json()
     try:
-        await b.schakelen(verzamelaar.sessie, sid, bool((await request.json()).get("aan")))
+        if "stand" in body:                     # alarmsectie: ARM / PARTIAL_ARM / DISARM (uit alleen met ingetikte code)
+            code = str(body.get("code") or "")
+            if code and not code.isdigit():
+                raise HTTPException(400, "De code bestaat uit cijfers")
+            await b.alarm(verzamelaar.sessie, sid, str(body["stand"]), code or None)
+        else:
+            await b.schakelen(verzamelaar.sessie, sid, bool(body.get("aan")))
+    except HTTPException:
+        raise
     except KeyError:
         raise HTTPException(404, "Onbekende schakelaar")
+    except PermissionError as e:
+        raise HTTPException(403, f"Jablotron: {e}")
     except Exception as e:                      # noqa: BLE001
+        logging.getLogger("wandpaneel.jablotron").warning("schakelen %s: %s", sid, e)
         raise HTTPException(502, f"Jablotron: {e}")
     return {"ok": True}
 

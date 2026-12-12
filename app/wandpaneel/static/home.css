@@ -453,3 +453,27 @@ body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b,bod
 .vpijlen span{position:static;padding:0;background:#0a84ff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:28px;line-height:1;font-weight:700;
   background:#0a84ff;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.ordenen [data-vl]>[data-vk]{animation:none}}
+
+/* tekening: buitenunit (draait als de airco/warmtepomp stroom gebruikt), zonder accu geen accu-labels */
+.scene .buitenlaag{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter 1s}
+.scene.nacht .buitenlaag{filter:brightness(.55) saturate(.75)}
+.bu-fan{transform-box:fill-box;transform-origin:center}
+.scene.bu-aan .bu-fan{animation:bu-draai 1.2s linear infinite}
+@keyframes bu-draai{to{transform:rotate(360deg)}}
+.scene.zonderaccu [data-v=soc],.scene.zonderaccu [data-v=accu],.scene.zonderaccu .ei-accu{display:none}
+.vm-lijn.zelf .vm-w{color:#ffd60a}.vm-zelf{background-color:#ffd60a}
+body.licht .ring[data-r=zelf] .ring-tekst b,body.licht .ring[data-r=zelf] .ring-tekst span,body.licht .vm-lijn.zelf .vm-w{color:#b88a00}
+/* Hue-stekker (smart plug) in de lampenlijst: stekker-icoon in plaats van een kleurstip */
+.lampstip.stekker{border:0;background:none;box-shadow:none;display:inline-flex;align-items:center;justify-content:center}
+.lampstip.stekker{width:22px;height:22px}.lampstip.stekker .ic{width:22px;height:22px;border-radius:0;background:none;box-shadow:none}.lampstip.stekker .ic svg{width:18px;height:18px;stroke:var(--kleur)}
+/* Jablotron-alarm: knoppen per sectie en codeklavier */
+.jbknoppen{display:flex;gap:8px;margin-top:12px}
+.jbknop{flex:1;border:0;border-radius:12px;padding:12px 8px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.jbknop.actief{background:#0a84ff;color:#fff}.jbknop:disabled{opacity:.35;cursor:default}
+#codeklavier{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:center;backdrop-filter:blur(6px)}
+.kp-doos{background:#1c1c1e;color:#fff;border-radius:22px;padding:22px;width:300px;text-align:center}
+.kp-code{font-size:30px;letter-spacing:8px;margin:12px 0 16px;min-height:40px}
+.kp-toetsen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kp-toetsen button{height:62px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:24px;cursor:pointer}
+.kp-toetsen button[data-kp=ok]{background:#ff453a;font-size:18px;font-weight:700}
+.kp-annuleer{margin-top:14px;border:0;background:none;color:#8ab4ff;font:inherit;font-size:16px;cursor:pointer}

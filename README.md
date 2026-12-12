@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.36.0: Jablotron-alarm in- en uitschakelen (uit alleen met code op het paneel) en minder onterechte foutmeldingen bij schakelen; tekening: auto, thuisaccu en buitenunit (airco/warmtepomp) automatisch, tonen of verbergen; op/neer-lamp rechts naast de deur; cirkel en lijn zelfvoorzienend; Hue-stekkers met stekker-icoon.
 - v0.35.0: volgorde-pijltjes bij de camera's op de goede plek; op de Hue-pagina heet Indelen nu **Volgorde**; tik op het gras linksvoor op de tekening voor het konijn (overdag) of de uil (nacht).
 - v0.34.0: eenheden in de cirkels (W, %, m³, L) vetgedrukt, groter en in de kleur van de cirkel.
 - v0.33.0: nieuwe plugin **Jablotron** (schakelaars/PG-uitgangen via de MyJABLOTRON-cloud, eigen tabblad); knop **Volgorde** op elke dashboardpagina om kaarten te verschuiven (de volgorde van de muziekspelers geldt ook op de homepagina); instelling **Grafieken**: laatste 24 uur of vandaag (vanaf 0:00).

@@ -97,9 +97,59 @@ class Jablotron(Bron):
                 cid = g.get("cloud-component-id")
                 uit.append({"id": f"{dienst['id']}:{cid}", "naam": g.get("name") or cid, "systeem": dienst["naam"],
                             "aan": stand.get(cid) == "ON", "kan": bool(g.get("can-control"))})
+        secties = []
+        for dienst in self.diensten:
+            try:
+                d = await self._api(sessie, f"{dienst['type']}/sectionsGet.json",
+                                    {"connect-device": True, "list-type": "FULL", "service-id": dienst["id"],
+                                     "service-states": True})
+            except RuntimeError as e:
+                log.info("jablotron %s secties: %s", dienst["naam"], e)
+                continue
+            stand = {s.get("cloud-component-id"): s.get("state") for s in d.get("states") or []}
+            for s in d.get("sections") or []:
+                cid = s.get("cloud-component-id")
+                secties.append({"id": f"{dienst['id']}:{cid}", "naam": s.get("name") or cid, "systeem": dienst["naam"],
+                                "stand": stand.get(cid) or "?", "kan": bool(s.get("can-control")),
+                                "deels": bool(s.get("partial-arm-enabled"))})
         if not self.diensten:
             raise RuntimeError("geen Jablotron-centrale gevonden op dit account")
-        return {"schakelaars": uit}
+        return {"schakelaars": uit, "secties": secties}
+
+    async def alarm(self, sessie, sid, stand, code=None):
+        """Sectie inschakelen (ARM / PARTIAL_ARM) of uitschakelen (DISARM). Uitschakelen alleen met een op het
+        paneel ingetikte code: wie voor het paneel staat, kan het alarm niet zonder code uitzetten."""
+        if stand not in ("ARM", "PARTIAL_ARM", "DISARM"):
+            raise ValueError("onbekende stand")
+        dienst_id, _, cid = sid.partition(":")
+        dienst = next((d for d in self.diensten if str(d["id"]) == dienst_id), None)
+        sec = next((s for s in self.waarden.get("secties", []) if s["id"] == sid), None)
+        if not dienst or not sec:
+            raise KeyError(sid)
+        if not sec["kan"]:
+            raise PermissionError("deze sectie mag je account niet bedienen")
+        if stand == "DISARM" and not code:
+            raise PermissionError("tik de code in om uit te schakelen")
+        pin = str(code or self.cfg.get("pin") or "")
+        if not pin:
+            raise PermissionError("vul de code van de centrale in (Instellingen → Jablotron)")
+        try:
+            d = await self._api(sessie, f"{dienst['type']}/controlComponent.json", {
+                "service-id": dienst["id"], "authorization": {"authorization-code": pin},
+                "control-components": [{"actions": {"action": "CONTROL-SECTION", "value": stand}, "component-id": cid, "force": False}]})
+        except RuntimeError as e:
+            if any(c in str(e) for c in ("HTTP 502", "HTTP 503", "HTTP 504")):
+                log.info("jablotron: %s bij %s van %s – uitkomst onbekend", e, stand, sec["naam"])
+                return
+            raise
+        gelukt = any(s.get("component-id") == cid and s.get("state") == stand for s in d.get("states") or [])
+        for f in d.get("control-errors") or []:
+            log.warning("jablotron: %s bij %s van %s (%s)", f.get("control-error"), stand, sec["naam"], "toch gelukt" if gelukt else "mislukt")
+            if f.get("control-error") == "WRONG-CODE":
+                raise PermissionError("de code klopt niet")
+            if not gelukt:
+                raise RuntimeError(f"alarm bedienen mislukt ({f.get('control-error')})")
+        sec["stand"] = stand
 
     async def schakelen(self, sessie, sid, aan):
         dienst_id, _, cid = sid.partition(":")
@@ -112,11 +162,23 @@ class Jablotron(Bron):
         if not self.cfg.get("pin"):
             raise PermissionError("vul de code van de centrale in (Instellingen → Jablotron)")
         waarde = "ON" if aan else "OFF"
-        d = await self._api(sessie, f"{dienst['type']}/controlComponent.json", {
-            "service-id": dienst["id"], "authorization": {"authorization-code": str(self.cfg["pin"])},
-            "control-components": [{"actions": {"action": "CONTROL-PG", "value": waarde}, "component-id": cid, "force": False}]})
+        try:
+            d = await self._api(sessie, f"{dienst['type']}/controlComponent.json", {
+                "service-id": dienst["id"], "authorization": {"authorization-code": str(self.cfg["pin"])},
+                "control-components": [{"actions": {"action": "CONTROL-PG", "value": waarde}, "component-id": cid, "force": False}]})
+        except RuntimeError as e:
+            # Jablotron geeft bij schakelen vaak HTTP 502/504 terwijl de opdracht wel aankomt (ook in hun eigen app):
+            # dan geen fout tonen; de volgende ronde haalt de echte stand op
+            if any(c in str(e) for c in ("HTTP 502", "HTTP 503", "HTTP 504")):
+                log.info("jablotron: %s bij schakelen van %s – uitkomst onbekend, waarschijnlijk gelukt", e, pg["naam"])
+                pg["aan"] = bool(aan)
+                return
+            raise
+        gelukt = any(s.get("component-id") == cid and s.get("state") == waarde for s in d.get("states") or [])
         for f in d.get("control-errors") or []:
+            log.warning("jablotron: %s bij schakelen van %s (%s)", f.get("control-error"), pg["naam"], "toch gelukt" if gelukt else "mislukt")
             if f.get("control-error") == "WRONG-CODE":
                 raise PermissionError("de code van de centrale klopt niet")
-            raise RuntimeError(f"schakelen mislukt ({f.get('control-error')})")
+            if not gelukt:
+                raise RuntimeError(f"schakelen mislukt ({f.get('control-error')})")
         pg["aan"] = bool(aan)                    # meteen tonen; de volgende ronde haalt de echte stand op
