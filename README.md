@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.34.0: eenheden in de cirkels (W, %, m³, L) vetgedrukt, groter en in de kleur van de cirkel.
 - v0.33.0: nieuwe plugin **Jablotron** (schakelaars/PG-uitgangen via de MyJABLOTRON-cloud, eigen tabblad); knop **Volgorde** op elke dashboardpagina om kaarten te verschuiven (de volgorde van de muziekspelers geldt ook op de homepagina); instelling **Grafieken**: laatste 24 uur of vandaag (vanaf 0:00).
 - v0.32.0: verbruiksmeter als **balk** heeft nu een eigen lijn voor stroom, gas en water (aan/uit met dezelfde vinkjes als de cirkels); grotere getallen in de **cirkels**; de vaste lichtgele lijn van de zon naar de panelen is weg (de bewegende lijn verschijnt alleen bij opwek).
 - v0.31.0: losse HomeWizard-**watermeter** (verbruik nu, vandaag, stand en grafiek; ook in de cirkel Water vandaag); nieuwe plugin **WiiM** (WiiM Amp e.a., lokaal) samen met Sonos in het tabblad **Muziek**; camera-plugin heet nu **ONVIF**; nieuwe plugin **Hikvision** (losse camera's en recorders via ISAPI).

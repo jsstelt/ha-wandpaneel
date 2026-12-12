@@ -428,7 +428,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 @keyframes ring-gloed{50%{filter:drop-shadow(0 0 9px var(--kl))}}
 .ring-tekst{position:absolute;top:0;left:0;right:0;aspect-ratio:1;max-width:120px;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .ring-tekst b{font-size:clamp(26px,3.4vw,36px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--kl);letter-spacing:-.02em}
-.ring-tekst span{font-size:13px;opacity:.7;margin-top:4px}
+.ring-tekst span{font-size:16px;font-weight:700;color:var(--kl);margin-top:4px}
 .ring-naam{font-size:13px;opacity:.75;margin-top:6px;text-align:center}
 .vmeter.lijnen{display:flex;flex-direction:column;gap:6px;padding:10px 14px}
 .vm-lijn .vm-kop{margin-bottom:3px}
@@ -439,7 +439,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .vm-gas{background-color:#ff453a}.vm-water{background-color:#64d2ff}
 .vmeter.lijnen .vm-baan{height:11px}
 /* overdag (licht thema): lichtblauw water donkerder, anders onleesbaar op een lichte achtergrond */
-body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b{color:#0a84c6}
+body.licht .vm-lijn.water .vm-w,body.licht .ring[data-r=water] .ring-tekst b,body.licht .ring[data-r=water] .ring-tekst span{color:#0a84c6}
 @media (prefers-reduced-motion:reduce){.vm-baan i,.ring .boog{animation:none}}
 /* volgorde aanpassen (knop Volgorde op een pagina): pijltjes op elke kaart */
 #ordenknop{float:right;margin:2px 0 0 10px;padding:7px 14px;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:600;
