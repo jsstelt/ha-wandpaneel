@@ -146,17 +146,18 @@ function autoLichten(soort) {
     <circle class="rem" cx="${ax}" cy="${ay}" r="7" fill="url(#gl-rood)"/></g>
   <rect class="autoklik" x="${x0}" y="${y0.toFixed(1)}" width="${b}" height="${h.toFixed(1)}" fill="transparent"/>`;
 }
-// percentage van de auto-accu boven het dak van de auto (Skoda / Volkswagen)
+// percentage van de auto-accu op de portieren (Skoda / Volkswagen); plek als fractie van de afbeelding per model
+const AUTODEUR = {enyaq: [.47, .56], tiguan: [.47, .6], transporter: [.52, .56], idbuzz: [.5, .62]};
 function autoAccuBadge(soort) {
-  const [b, v] = AUTOFOTO[soort], h = b / v, cx = 245 - b / 2, y = 344 - h - 13;
-  return `<g class="ei-autoaccu" style="display:none" transform="translate(${cx.toFixed(1)} ${y.toFixed(1)}) scale(1.35)">
-    <rect x="-21" y="-7.5" width="42" height="15" rx="7.5" fill="#0b1220" opacity=".72"/>
-    <rect x="-15.5" y="-3.2" width="10" height="6.4" rx="1.2" fill="none" stroke="#fff" stroke-width=".9"/><rect x="-5.3" y="-1.4" width="1.2" height="2.8" rx=".4" fill="#fff"/>
-    <rect class="vul" x="-14.5" y="-2.2" width="8" height="4.4" rx=".6" fill="#fff"/>
-    <path class="flits" d="M-9.6 -2.6L-11.6 .4H-10L-10.8 2.8L-8.6 -.6H-10.2Z" fill="#0b1220"/>
-    <text class="tekst" x="-1.5" y="3.3" font-size="9" font-weight="600" fill="#fff"></text></g>`;
-}
-// knooppunt (bliksem) nog eens boven de bewegende bolletjes, zodat die er niet overheen lopen
+  const [b, v] = AUTOFOTO[soort], h = b / v, [fx, fy] = AUTODEUR[soort] || [.48, .58];
+  const cx = 245 - b + fx * b, cy = 344 - h + fy * h;
+  return `<g class="ei-autoaccu" style="display:none" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">
+    <rect x="-17" y="-6" width="34" height="12" rx="6" fill="#0b1220" opacity=".62"/>
+    <rect x="-13" y="-2.6" width="8.4" height="5.2" rx="1" fill="none" stroke="#fff" stroke-width=".8"/><rect x="-4.4" y="-1.1" width="1" height="2.2" rx=".3" fill="#fff"/>
+    <rect class="vul" x="-12.2" y="-1.8" width="6.8" height="3.6" rx=".5" fill="#fff"/>
+    <path class="flits" d="M-8.2 -2.2L-9.9 .3H-8.6L-9.3 2.3L-7.4 -.5H-8.7Z" fill="#0b1220"/>
+    <text class="tekst" x="5.6" y="2.6" font-size="7.4" font-weight="600" fill="#fff" text-anchor="middle"></text></g>`;
+}// knooppunt (bliksem) nog eens boven de bewegende bolletjes, zodat die er niet overheen lopen
 const KNOOP = '<circle cx="440" cy="280" r="16" style="fill:#141618;stroke:#3ddc4a;stroke-width:2.5;animation:none"/><path d="M443.5 269l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" style="fill:#3ddc4a;stroke:none;animation:none"/>';
 const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M514 235h20v26h-20Z'], ['droog', 'M535.5 235h20v26h-20Z'],
   ...(heeftAccu() ? [['accu', 'M579 294h36v33h-36Z']] : []), ...(buitenUnit() ? [['airco', 'M380 296h44v36h-44Z']] : [])];
@@ -470,7 +471,7 @@ function autoBadge(s) {
   const e = document.querySelector('.eieren .ei-autoaccu'); if (!e) return;
   const v = autoHoofd(s); e.style.display = v && v.soc != null ? '' : 'none'; if (!v || v.soc == null) return;
   e.querySelector('.tekst').textContent = Math.round(v.soc) + ' %';
-  const vul = e.querySelector('.vul'); vul.setAttribute('width', (8 * Math.max(0, Math.min(100, v.soc)) / 100).toFixed(1));
+  const vul = e.querySelector('.vul'); vul.setAttribute('width', (6.8 * Math.max(0, Math.min(100, v.soc)) / 100).toFixed(1));
   vul.setAttribute('fill', v.laadt ? '#30d158' : v.soc < 20 ? '#ff453a' : '#fff');
   e.classList.toggle('laadt', !!v.laadt);
 }

@@ -359,7 +359,21 @@ function volgUpdate() {
     } catch (e) { /* app herstart: even geduld */ }
   }, 5000);
 }
-start();
+// laden mislukt (bv. server start net opnieuw na bijwerken): melding tonen en vanzelf opnieuw proberen
+async function opstarten() {
+  let el = document.getElementById('laadfout');
+  try {
+    await start();
+    if (el) el.remove();
+  } catch (e) {
+    if (!el) { el = document.createElement('div'); el.id = 'laadfout'; el.className = 'voet';
+      el.style.cssText = 'margin:12px auto;max-width:640px;padding:10px 14px;border-radius:12px;background:rgba(255,69,58,.12);color:#c9302c';
+      document.body.insertBefore(el, document.body.firstChild); }
+    el.textContent = 'Gegevens laden lukt niet (' + (e && e.message || e) + '). Opnieuw proberen…';
+    setTimeout(opstarten, 3000);
+  }
+}
+opstarten();
 
 // ── losse meters ──
 const METERSOORT = {auto: 'Laadpaal / auto', airco: 'Airco', warmtepomp: 'Warmtepomp', stekker: 'Stekker / overig'};
