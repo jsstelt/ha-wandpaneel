@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.42.0">
-<link rel="stylesheet" href="/static/style.css?v=0.42.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.43.0">
+<link rel="stylesheet" href="/static/style.css?v=0.43.0">
 </head>
 <body>
 <div class="admin">
@@ -218,6 +218,20 @@
     <p class="voet">Via de cloud van de MyJABLOTRON-app; Jablotron heeft geen officiële koppeling, dus dit kan stoppen als Jablotron hun dienst verandert. Vul je MyJABLOTRON-account in en de code waarmee je op het bedieningspaneel bedient; die code is nodig om de schakelaars (PG-uitgangen) aan en uit te zetten. Alles staat alleen op de server. Je ziet alleen de uitgangen die je account in de app mag bedienen.</p>
     </section>
 
+    <section data-plugin="roborock">
+    <h2>Roborock</h2>
+    <div class="card">
+      <div class="rij"><label for="rr-email">E-mail</label><input type="email" id="rr-email" autocomplete="off" placeholder="Roborock-account"></div>
+      <div class="rij"><span id="rr-gekoppeld" class="sub">–</span><button type="button" class="knop klein" id="rr-codeknop">Stuur code</button></div>
+      <div class="rij" id="rr-coderij" style="display:none"><label for="rr-code">Code uit de e-mail</label><input type="text" id="rr-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><button type="button" class="knop klein" id="rr-login">Inloggen</button></div>
+      <div id="rr-melding" class="voet"></div>
+      <div class="rij"><label for="rr-int">Verversen</label>
+        <select id="rr-int"><option value="15">Elke 15 seconden</option><option value="30">Elke 30 seconden</option><option value="60">Elke minuut</option></select></div>
+      <div id="st-rr"></div>
+    </div>
+    <p class="voet">Vul het e-mailadres van je Roborock-account in (de Roborock-app, niet Mi Home) en klik op <b>Stuur code</b>. Roborock mailt je een code; vul die in en klik op <b>Inloggen</b>. Het paneel bewaart alleen de sessie op de server, geen wachtwoord. De stofzuigers staan daarna op de pagina Stofzuiger, met start, pauze, terug naar het dock, zoeken en de kaart.</p>
+    </section>
+
     <section data-plugin="tado">
     <h2>tado°</h2>
     <div class="card">
@@ -264,7 +278,7 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.42.0"></script>
-<script src="/static/admin.js?v=0.42.0"></script>
+<script src="/static/i18n.js?v=0.43.0"></script>
+<script src="/static/admin.js?v=0.43.0"></script>
 </body>
 </html>

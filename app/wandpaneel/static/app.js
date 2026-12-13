@@ -21,6 +21,7 @@ const ICO = {
   schild: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   thermo: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
+  robot: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.5"/><path d="M6.5 16.5h11"/>',
   camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
@@ -422,10 +423,11 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2', toon: s => s.hue && s.hue.status !== 'uit'},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'cameras', naam: "Camera's", ico: 'camera', kleur: '#64d2ff', toon: s => s.cameras && s.cameras.status !== 'uit'},
-  {id: 'jablotron', naam: 'Jablotron', ico: 'schild', kleur: '#30d158', toon: s => s.jablotron && s.jablotron.status !== 'uit'},
+  {id: 'stofzuiger', naam: 'Stofzuiger', ico: 'robot', kleur: '#5e5ce6', toon: s => s.roborock && s.roborock.status !== 'uit'},
+  {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit')},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
+if (PAGINA === 'cameras' || PAGINA === 'jablotron') PAGINA = 'beveiliging';   // vroeger twee losse pagina's
 if (!PAGINAS.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
 let pgHtml = '', tabsHtml = '', druk = false, LAATST = null;
 function tabsTekenen(s) {
@@ -859,10 +861,10 @@ function camVernieuw(img, id) {
   n.src = `/api/camera/${encodeURIComponent(id)}/beeld?t=${Date.now()}`;
 }
 setInterval(() => {
-  if (PAGINA === 'cameras') camIndelen();
+  if (PAGINA === 'beveiliging') camIndelen();
   if (document.hidden || DEMO) return;
   if (CAMGROOT) { const g = document.querySelector('#camgroot img'); if (g) camVernieuw(g, CAMGROOT); return; }
-  if (PAGINA !== 'cameras' && !(PAGINA === 'overzicht' && HOOFDCAM)) return;
+  if (PAGINA !== 'beveiliging' && !(PAGINA === 'overzicht' && HOOFDCAM)) return;
 
   const nu = Date.now();
   document.querySelectorAll('img[data-cam]').forEach(i => { if (!i._t || nu - i._t > 2900) { i._t = nu; camVernieuw(i, i.dataset.cam); } });
@@ -913,7 +915,28 @@ function codeKlavier(sid) {
     toon();
   });
 }
-const PAGINAHTML = {jablotron: jablotronPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina, cameras: camerasPagina};
+// beveiliging: camera's en Jablotron samen op één pagina
+function beveiligingPagina(s) {
+  const cam = s.cameras && s.cameras.status !== 'uit', jb = s.jablotron && s.jablotron.status !== 'uit';
+  return (cam ? (jb ? "<h2>Camera's</h2>" : '') + camerasPagina(s) : '') + (jb ? jablotronPagina(s) : '');
+}
+
+// ── stofzuiger (Roborock) ──
+function stofzuigerPagina(s) {
+  const r = s.roborock || {status: 'uit'}, lijst = volgordeToepassen('stofzuigers', r.stofzuigers || []);
+  if (!lijst.length) return leeg('Roborock: ' + esc(r.fout || 'nog geen stofzuigers gevonden'));
+  return (r.status === 'fout' ? leeg('Roborock: ' + esc(r.fout)) : '') + `<div class="kaarten" data-vl="stofzuigers">${lijst.map(v => {
+    const kleur = v.fout ? '#ff453a' : v.actief ? '#5e5ce6' : v.laadt ? '#30d158' : '#8e8e93';
+    const knop = (a, t, aan) => `<button type="button" class="jbknop${aan ? ' actief' : ''}" data-rr="${esc(v.id)}" data-ra="${a}" ${v.online === false ? 'disabled' : ''}>${t}</button>`;
+    return `<div class="kaart" data-vk="${esc(v.id)}"><div class="kaartrij">${icoon('robot', kleur)}
+        <div><b>${esc(v.naam)}</b><div class="sub">${esc(v.toestand || (v.online ? '–' : 'Offline'))}${v.fout ? ' · ' + esc(v.fout) : ''}</div></div></div>
+      ${v.accu != null ? `<div class="grootgetal">${pct(v.accu)}</div><div class="balk"><i style="width:${v.accu}%"></i></div>` : ''}
+      <div class="stats">${v.oppervlak != null ? stat('Laatste beurt', getal(v.oppervlak, 1) + ' m²', v.tijd != null ? v.tijd + ' min' : '') : ''}${v.zuigkracht ? stat('Zuigkracht', esc(v.zuigkracht)) : ''}${stat('Verbinding', v.online === false ? 'Offline' : v.lokaal ? 'Lokaal' : 'Cloud')}</div>
+      ${v.kaart ? `<img class="rrkaart" src="/api/roborock/${encodeURIComponent(v.id)}/kaart.png?t=${v.kaart}" alt="Kaart" onerror="this.remove()">` : ''}
+      <div class="jbknoppen">${v.actief ? knop('pauze', 'Pauze', false) : knop('start', 'Start', false)}${knop('dock', 'Naar dock', v.code === 'returning_home')}${knop('zoek', 'Zoek', false)}</div></div>`;
+  }).join('')}</div>`;
+}
+const PAGINAHTML = {beveiliging: beveiligingPagina, stofzuiger: stofzuigerPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina};
 // ── volgorde van kaarten per lijst (muziek, kWh-meters, stekkers, omvormers, tado, adax, camera's, jablotron) ──
 // opgeslagen op de server (cfg.volgorde), dus gelijk op alle schermen; muziek bepaalt ook de volgorde op de homepagina
 let VOLGORDE = {}, ORDENEN = false;
@@ -948,7 +971,7 @@ function paginaTekenen(s) {
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
   let html = PAGINAHTML[PAGINA](s);
   if (html.includes('data-vl=')) html = `<button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button>` + html;
-  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; ordenPijlen(el); if (PAGINA === 'cameras') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
+  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; ordenPijlen(el); if (PAGINA === 'beveiliging') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
 }
 async function post(url, body) {
   bezig = Date.now();
@@ -970,6 +993,7 @@ $('#inhoud').addEventListener('click', e => {
   if (DEMO) return;
   if (b.dataset.tz) tadoKlik(b);
   else if (b.dataset.ax) adaxKlik(b);
+  else if (b.dataset.rr) { b.classList.add('actief'); post(`/api/roborock/${encodeURIComponent(b.dataset.rr)}`, {actie: b.dataset.ra}); }
   else if (b.dataset.ja) { if (b.dataset.st === 'DISARM') codeKlavier(b.dataset.ja); else post(`/api/jablotron/${encodeURIComponent(b.dataset.ja)}`, {stand: b.dataset.st}); }
   else if (b.dataset.jb) { b.classList.toggle('aan'); post(`/api/jablotron/${encodeURIComponent(b.dataset.jb)}`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }

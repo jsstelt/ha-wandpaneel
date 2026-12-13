@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.42.0"
+VERSIE = "0.43.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -165,6 +165,13 @@ def _tado():
     return {"status": "ok" if b.ok else "fout", "fout": b.fout, "leeftijd": b.status()["leeftijd"], **b.waarden}
 
 
+def _roborock():
+    b = verzamelaar.bronnen.get("roborock")
+    if not b:
+        return {"status": "uit"}
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
+
+
 def _adax():
     b = verzamelaar.bronnen.get("adax")
     if not b:
@@ -200,6 +207,7 @@ def state():
         "p1": (_bronwaarden("homewizard") or {}).get("p1"),
         "anker": _bronwaarden("anker"),
         "prijzen": _bronwaarden("prijzen"),
+        "roborock": _roborock(),
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
         "tado": _tado(),
@@ -542,6 +550,85 @@ async def adax_bedienen(kid: str, request: Request):
         raise HTTPException(404, "Onbekende kamer")
     except (TypeError, ValueError):
         raise HTTPException(400, "Ongeldige temperatuur")
+    return {"ok": True}
+
+
+@app.post("/api/roborock/{duid}")
+async def roborock_bedienen(duid: str, request: Request):
+    """Start, pauze, stop, terug naar het dock of zoeken (de robot laat een geluid horen)."""
+    b = verzamelaar.bronnen.get("roborock")
+    if not b:
+        raise HTTPException(404, "Roborock staat uit")
+    actie = str((await request.json()).get("actie", ""))
+    try:
+        await b.bedienen(duid, actie)
+    except KeyError:
+        raise HTTPException(404, "Onbekende stofzuiger")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:                      # noqa: BLE001
+        logging.getLogger("wandpaneel.roborock").warning("%s %s: %s", duid, actie, e)
+        raise HTTPException(502, f"Roborock: {e}")
+    asyncio.create_task(_roborock_verversen(b))
+    return {"ok": True}
+
+
+async def _roborock_verversen(b):
+    await asyncio.sleep(3)                      # de robot heeft even nodig om van toestand te wisselen
+    try:
+        b.gelukt(await b.ophalen(verzamelaar.sessie))
+    except Exception:                           # noqa: BLE001
+        pass
+
+
+@app.get("/api/roborock/{duid}/kaart.png")
+def roborock_kaart(duid: str):
+    b = verzamelaar.bronnen.get("roborock")
+    png = b.kaart(duid) if b else None
+    if not png:
+        raise HTTPException(404, "Geen kaart")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+ROBOROCK_KOPPEL = {}
+
+
+@app.post("/api/admin/roborock/code")
+async def roborock_code(request: Request):
+    """Stap 1: Roborock stuurt een inlogcode naar het e-mailadres van het account."""
+    eis_admin(request)
+    from . import roborock
+    email = str((await request.json()).get("email", "")).strip()
+    if "@" not in email:
+        raise HTTPException(400, "Vul het e-mailadres van je Roborock-account in.")
+    try:
+        ROBOROCK_KOPPEL.clear()
+        ROBOROCK_KOPPEL.update(client=await roborock.code_aanvragen(email), email=email)
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Roborock: {e}")
+    return {"ok": True}
+
+
+@app.post("/api/admin/roborock/login")
+async def roborock_login(request: Request):
+    """Stap 2: inloggen met de code uit de e-mail; alleen de sessie wordt bewaard."""
+    eis_admin(request)
+    from . import roborock
+    code = str((await request.json()).get("code", "")).strip()
+    if not ROBOROCK_KOPPEL.get("client"):
+        raise HTTPException(400, "Vraag eerst een code aan.")
+    if not code.isdigit():
+        raise HTTPException(400, "De code bestaat uit cijfers.")
+    try:
+        sessie, base_url = await roborock.inloggen(ROBOROCK_KOPPEL["client"], code)
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(400, f"Inloggen mislukt: {e}")
+    r = cfg["bronnen"].setdefault("roborock", {})
+    r.update(aan=True, email=ROBOROCK_KOPPEL["email"], sessie=sessie, base_url=base_url or "")
+    r.setdefault("interval", 30)
+    ROBOROCK_KOPPEL.clear()
+    config.opslaan(cfg)
+    await verzamelaar.starten(cfg)
     return {"ok": True}
 
 

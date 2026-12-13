@@ -17,6 +17,7 @@ const PLUGINS = [
   ['adax', 'Adax WiFi', 'Elektrische radiatoren · cloud'],
   ['cameras', 'ONVIF', "IP-camera's (Safire, Dahua, Reolink e.a.) · lokaal"],
   ['hikvision', 'Hikvision', "Camera's en recorders via ISAPI · lokaal"],
+  ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
   ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
 ];
@@ -211,6 +212,7 @@ async function laden() {
   $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
   hueTekenen(d.bronnen.hue);
   tadoTekenen(d.bronnen.tado);
+  roborockTekenen(d.bronnen.roborock);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -253,6 +255,7 @@ $('#opslaan').onclick = async () => {
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
+      roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30},
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
       prijzen: {aan: $('#pr-aan').checked, leverancier: $('#pr-lev').value || 'anders', opslag_stroom: +$('#pr-os').value || 0, opslag_gas: +$('#pr-og').value || 0,
         vast_stroom: +$('#pr-vs').value || 0, vast_gas: +$('#pr-vg').value || 0, btw: $('#pr-btw').value === '' ? 21 : +$('#pr-btw').value},
@@ -585,6 +588,29 @@ $('#cam-zoek').onclick = async e => {
   } catch (err) { $('#cam-melding').textContent = 'Zoeken lukt nu niet.'; }
   e.target.textContent = 'Zoek camera\'s'; e.target.disabled = false;
 };
+// ── Roborock: inloggen met een code per e-mail ──
+function roborockTekenen(st) {
+  const r = cfg.bronnen.roborock || {};
+  $('#rr-email').value = r.email || ''; $('#rr-int').value = String(r.interval || 30);
+  $('#rr-gekoppeld').innerHTML = r.sessie ? '<span class="stip ok"></span>Ingelogd' : 'Nog niet ingelogd';
+  $('#st-rr').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {stofzuigers: (st.waarden.stofzuigers || []).map(v => v.naam + ' · ' + (v.toestand || '–'))} : {}}) : '';
+}
+$('#rr-codeknop').onclick = async () => {
+  try {
+    await api('/api/admin/roborock/code', {method: 'POST', body: JSON.stringify({email: $('#rr-email').value.trim()})});
+    $('#rr-coderij').style.display = ''; $('#rr-code').focus();
+    $('#rr-melding').textContent = 'Code verstuurd. Kijk in je e-mail (ook bij spam).';
+  } catch (err) { $('#rr-melding').textContent = err.message; }
+};
+$('#rr-login').onclick = async () => {
+  try {
+    $('#rr-melding').textContent = 'Bezig met inloggen…';
+    await api('/api/admin/roborock/login', {method: 'POST', body: JSON.stringify({code: $('#rr-code').value.trim()})});
+    $('#rr-melding').textContent = 'Ingelogd! De stofzuigers staan op de pagina Stofzuiger.';
+    $('#rr-coderij').style.display = 'none'; setTimeout(laden, 4000);
+  } catch (err) { $('#rr-melding').textContent = err.message; }
+};
+
 // ── tado° ──
 function tadoTekenen(st) {
   const t = cfg.bronnen.tado || {};

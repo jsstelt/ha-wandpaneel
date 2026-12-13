@@ -232,6 +232,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "hue":
         from .hue import Hue
         return Hue(bcfg)
+    if naam == "roborock":
+        from .roborock import Roborock
+        return Roborock(bcfg)
     if naam == "prijzen":
         from .prijzen import Prijzen
         return Prijzen(bcfg)
@@ -264,6 +267,11 @@ class Verzamelaar:
         for b in self.bronnen.values():                 # bv. Adax: opdracht die nog verstuurd moest worden
             if getattr(b, "taak", None):
                 b.taak.cancel()
+            if hasattr(b, "sluiten"):                   # bv. Roborock: verbinding met de robots netjes sluiten
+                try:
+                    await b.sluiten()
+                except Exception:                       # noqa: BLE001
+                    pass
         self.taken, self.bronnen = [], {}
         if self.sessie:
             await self.sessie.close()

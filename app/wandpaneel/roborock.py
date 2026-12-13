@@ -1,0 +1,153 @@
+"""Roborock-stofzuigers via het Roborock-account (python-roborock).
+
+Inloggen gaat met een code die Roborock naar je e-mail stuurt (Instellingen → Roborock). Het paneel bewaart daarna
+alleen de sessie van het account (op de server), geen wachtwoord. De bibliotheek praat waar het kan lokaal met de
+robot en anders via de Roborock-cloud (MQTT).
+Config (bronnen.roborock): {"aan", "email", "sessie": UserData als dict, "base_url", "interval"}.
+"""
+import asyncio
+import inspect
+import logging
+import time
+
+from .bronnen import Bron
+
+log = logging.getLogger("wandpaneel.roborock")
+
+TOESTAND = {
+    "starting": "Start", "charger_disconnected": "Losgekoppeld", "idle": "Klaar", "remote_control_active": "Op afstand",
+    "cleaning": "Zuigt", "returning_home": "Terug naar dock", "manual_mode": "Handmatig", "charging": "Laadt",
+    "charging_problem": "Probleem met laden", "paused": "Gepauzeerd", "spot_cleaning": "Plekreiniging",
+    "error": "Fout", "shutting_down": "Schakelt uit", "updating": "Update", "docking": "Dockt",
+    "going_to_target": "Onderweg", "zoned_cleaning": "Zone reinigen", "segment_cleaning": "Kamer reinigen",
+    "emptying_the_bin": "Leegt de bak", "washing_the_mop": "Wast de dweil", "going_to_wash_the_mop": "Naar het wassen",
+    "charging_complete": "Opgeladen", "device_offline": "Offline", "in_call": "In gesprek", "mapping": "Maakt kaart",
+    "egg_attack": "Bezig", "patrol": "Patrouille", "air_drying_stopping": "Droogt",
+}
+OPDRACHT = {"start": "APP_START", "pauze": "APP_PAUSE", "stop": "APP_STOP", "dock": "APP_CHARGE", "zoek": "FIND_ME"}
+
+
+async def _waarde(v):
+    return await v if inspect.isawaitable(v) else v
+
+
+# ── inloggen (instellingen): code aanvragen en daarmee inloggen ──
+async def code_aanvragen(email):
+    from roborock.web_api import RoborockApiClient
+    client = RoborockApiClient(username=email)
+    try:
+        await client.request_code_v4()
+    except Exception:                                    # noqa: BLE001 – oudere accounts: oude route
+        await client.request_code()
+    return client
+
+
+async def inloggen(client, code):
+    try:
+        ud = await client.code_login_v4(code)
+    except Exception:                                    # noqa: BLE001
+        ud = await client.code_login(code)
+    return ud.as_dict(), await _waarde(client.base_url)
+
+
+class Roborock(Bron):
+    naam = "roborock"
+
+    def __init__(self, cfg):
+        super().__init__()
+        self.cfg = cfg
+        self.interval = max(15, int(cfg.get("interval") or 30))
+        self.beheer = None
+        self.apparaten = {}                              # duid → RoborockDevice
+        self.kaarten = {}                                # duid → (tijd, png-bytes)
+        self.slot = asyncio.Lock()
+
+    async def _verbinden(self):
+        if self.beheer:
+            return
+        if not self.cfg.get("sessie"):
+            raise RuntimeError("nog niet ingelogd: vraag een code aan bij Instellingen → Roborock")
+        from roborock.data import UserData
+        from roborock.devices.device_manager import UserParams, create_device_manager
+        params = UserParams(username=self.cfg.get("email", ""), user_data=UserData.from_dict(self.cfg["sessie"]),
+                            base_url=self.cfg.get("base_url") or None)
+        self.beheer = await create_device_manager(params)
+        self.apparaten = {d.duid: d for d in await self.beheer.get_devices()}
+
+    async def sluiten(self):
+        if self.beheer:
+            try:
+                await self.beheer.close()
+            except Exception:                            # noqa: BLE001
+                pass
+        self.beheer, self.apparaten = None, {}
+
+    async def _kaart(self, duid, props, actief):
+        """Kaart als PNG: tijdens het zuigen elke minuut, anders elke 10 minuten."""
+        oud = self.kaarten.get(duid)
+        if oud and time.time() - oud[0] < (60 if actief else 600):
+            return
+        mc = getattr(props, "map_content", None)
+        if not mc:
+            return
+        try:
+            await mc.refresh()
+            png = getattr(mc, "image_content", None)
+            if png:
+                self.kaarten[duid] = (time.time(), png)
+        except Exception as e:                           # noqa: BLE001 – kaart is bijzaak
+            log.info("roborock kaart %s: %s", duid, e)
+            self.kaarten[duid] = (time.time(), oud[1] if oud else None)
+
+    async def ophalen(self, sessie):
+        async with self.slot:
+            try:
+                await self._verbinden()
+            except Exception:
+                await self.sluiten()
+                raise
+            lijst = []
+            for duid, d in self.apparaten.items():
+                props = d.v1_properties
+                item = {"id": duid, "naam": d.name, "online": bool(d.is_connected),
+                        "lokaal": bool(getattr(d, "is_local_connected", False))}
+                if not props:
+                    item["fout"] = "dit model wordt nog niet ondersteund"
+                    lijst.append(item)
+                    continue
+                st = props.status
+                try:
+                    await st.refresh()
+                except Exception as e:                   # noqa: BLE001
+                    item["fout"] = str(e)[:120]
+                    lijst.append(item)
+                    continue
+                naam = (st.state_name or "").lower()
+                actief = bool(st.in_cleaning) or naam in ("cleaning", "segment_cleaning", "zoned_cleaning",
+                                                          "spot_cleaning", "returning_home")
+                fout = st.error_code_name if st.error_code else None
+                item.update(toestand=TOESTAND.get(naam, naam.replace("_", " ").capitalize() or "–"), code=naam,
+                            accu=st.battery, actief=actief, laadt=bool(st.is_battery_charging),
+                            oppervlak=st.square_meter_clean_area, tijd=round((st.clean_time or 0) / 60),
+                            zuigkracht=(st.fan_speed_name or "").replace("_", " ") or None,
+                            fout=str(fout).replace("_", " ") if fout else None)
+                await self._kaart(duid, props, actief)
+                k = self.kaarten.get(duid)
+                item["kaart"] = int(k[0]) if k and k[1] else None
+                lijst.append(item)
+        return {"stofzuigers": lijst}
+
+    async def bedienen(self, duid, actie):
+        if actie not in OPDRACHT:
+            raise ValueError("onbekende opdracht")
+        from roborock.roborock_typing import RoborockCommand
+        async with self.slot:
+            await self._verbinden()
+            d = self.apparaten.get(duid)
+            if not d or not d.v1_properties:
+                raise KeyError(duid)
+            await d.v1_properties.command.send(getattr(RoborockCommand, OPDRACHT[actie]))
+
+    def kaart(self, duid):
+        k = self.kaarten.get(duid)
+        return k[1] if k else None

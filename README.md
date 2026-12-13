@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.43.0: Roborock-stofzuigers (inloggen met e-mailcode; status, accu, kaart, start/pauze/dock/zoek) op een nieuwe pagina Stofzuiger; camera's en Jablotron samen onder Beveiliging.
 - v0.42.0: energieprijzen per kwartier (EnergyZero) als grafiek op Zon en accu, met goedkoopste uur en gasprijs; energieleverancier met opslag of vast tarief in de instellingen.
 - v0.41.0: kleuren van de verbruiksmeter zelf kiezen (standaard zelfvoorzienend oranje, gas roze); zelfvoorzienend nu, vandaag, deze week, maand of jaar (dagelijkse meterstanden in standen.json).
 - v0.40.0: Anker: fout 'strptime() argument 1 must be str, not None' opgelost (ontbrekend tijdstempel van Anker); verbruik in huis klopt ook met een AC-gekoppelde accu (Solarbank Max AC).
