@@ -116,6 +116,18 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .klok .tijd{font-size:46px;font-weight:600;letter-spacing:-1px;line-height:1}
 .klok .sub{margin-top:4px}
 .wi{fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* weer en meldingen in hetzelfde vak: overvloeien, de kaart blijft even hoog */
+.weer .wisselvak{display:grid}
+.weer .wisselvak>#weer,.weer .wisselvak>#meldingen{grid-area:1/1;transition:opacity .6s,transform .6s}
+.weer #meldingen{opacity:0;visibility:hidden;transform:translateY(6px);display:flex;flex-direction:column;gap:6px;align-self:center}
+.weer.toon-meldingen #meldingen{opacity:1;visibility:visible;transform:none}
+.weer.toon-meldingen #weer{opacity:0;visibility:hidden;transform:translateY(-6px)}
+.weer .mld{display:flex;align-items:center;gap:10px;cursor:pointer}
+.weer .mld .ic{width:34px;height:34px;min-width:34px;flex:none;background:var(--kleur)}.weer .mld .ic svg{stroke:#fff}
+.weer .mld b{font-size:16px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weer .mld .sub{font-size:12px}
+.weer .mld .mld-t{flex:1;min-width:0}
+.weer .mld-x{color:var(--sub);font-size:13px;padding:4px}
 .weer .nu{display:flex;align-items:center;gap:14px}
 .weer .temp{font-size:40px;font-weight:600;letter-spacing:-1px;line-height:1}
 .weer .dagen{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;text-align:center;font-size:13px}
@@ -474,6 +486,7 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 #belmelding .bm-golf{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(255,159,10,.85);
   animation:belgolf 1.8s ease-out infinite;pointer-events:none}
 #belmelding .bm-golf.twee{animation-delay:.9s}
+#belmelding .bm-foto img.bm-cam{animation:none}
 #belmelding .bm-foto img ~ .bm-golf{opacity:.0;animation:none}
 #belmelding .bm-tekst{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#ff9f0a,#ff6b35);color:#fff}
 #belmelding .bm-tekst b{display:block;font-size:20px}

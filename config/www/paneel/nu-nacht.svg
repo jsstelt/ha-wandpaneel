@@ -280,9 +280,9 @@
   <rect x="536.9" y="236.3" width="17.2" height="3.4" rx=".6" fill="#2b3038"/>
   <rect x="537.8" y="237.2" width="6.4" height="1.6" rx=".3" fill="#ff9f0a" opacity=".85"/>
   <circle cx="552.1" cy="238" r="1.1" fill="#c9d0d8"/>
-  <circle cx="545.5" cy="249.5" r="6.6" fill="#59636f" stroke="#ffffff" stroke-width="1"/>
-  <circle cx="545.5" cy="249.5" r="5" fill="#1e2329"/>
-  <path d="M542.5 246.6Q544.2 245 546.4 245.2" fill="none" stroke="#ffffff" stroke-width=".55" opacity=".45"/>
+  <circle cx="545.5" cy="249" r="7.6" fill="#59636f" stroke="#ffffff" stroke-width="1"/>
+  <circle cx="545.5" cy="249" r="6" fill="#1e2329"/>
+  <path d="M541.8 245.6Q543.8 243.7 546.6 243.9" fill="none" stroke="#ffffff" stroke-width=".55" opacity=".45"/>
   <path d="M538 258H553M538 259.4H553" stroke="#aeb7c1" stroke-width=".5"/>
   <!-- woonkamer (licht van de staande lamp zet het paneel erover, volgens Hue) -->
   <path d="M470 302V328M463 328h14" stroke="#6f665b" stroke-width="2.5"/>

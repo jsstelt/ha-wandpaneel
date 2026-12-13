@@ -23,6 +23,8 @@ const ICO = {
   lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
   robot: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.5"/><path d="M6.5 16.5h11"/>',
   bel: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  wasm: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13.5" r="5"/><path d="M7 6h2M14.5 6h2.5"/>',
+  vaat: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16M8 6v0M8 11v7M12 11v7M16 11v7"/>',
   camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
@@ -178,11 +180,16 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   </defs>
   <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
   <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
-  <clipPath id="ei-trommel-w"><circle cx="524" cy="249.5" r="4.9"/></clipPath><clipPath id="ei-trommel-d"><circle cx="545.5" cy="249.5" r="4.9"/></clipPath>
-  ${[['was', 524, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6']], ['droog', 545.5, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6']]].map(([k, cx, tint, kl]) => `<g class="ei-${k}">
-    <g clip-path="url(#ei-trommel-${k[0]})"><circle cx="${cx}" cy="249.5" r="5" fill="${tint}" opacity=".35"/>
-      <g class="trommel" style="transform-origin:${cx}px 249.5px"><circle cx="${cx - 2}" cy="251.6" r="2" fill="${kl[0]}"/><circle cx="${cx + 2.2}" cy="251" r="1.7" fill="${kl[1]}"/><circle cx="${cx + .3}" cy="246.6" r="1.6" fill="${kl[2]}"/>
-        <path d="M${cx - 4.9} 249.5H${cx + 4.9}M${cx} 244.6V254.4" stroke="#c9d6e2" stroke-width=".45" opacity=".6"/></g></g>
+  <clipPath id="ei-trommel-w"><circle cx="524" cy="249.5" r="4.9"/></clipPath><clipPath id="ei-trommel-d"><circle cx="545.5" cy="249" r="5.9"/></clipPath>
+  ${[['was', 524, 249.5, 4.9, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6', '#4a8fe0']], ['droog', 545.5, 249, 5.9, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6', '#ff8fb1']]].map(([k, cx, cy, R, tint, kl]) => `<g class="ei-${k}">
+    <g clip-path="url(#ei-trommel-${k[0]})"><circle cx="${cx}" cy="${cy}" r="${R + .1}" fill="${tint}" opacity=".3"/>
+      <g class="trommel" style="transform-origin:${cx}px ${cy}px"><g transform="translate(${cx} ${cy}) scale(${(R / 5).toFixed(3)})" stroke="rgba(0,0,0,.28)" stroke-width=".22" stroke-linejoin="round">
+        <circle r="4.9" fill="none" stroke="#c9d6e2" stroke-width=".3" stroke-dasharray=".3 1.2" opacity=".7"/>
+        <path transform="translate(-1.5 1.9) rotate(-18)" d="M-1.8-1.2l.75-.5h.6q.45.55.9 0h.6l.75.5-.5.85-.42-.22V1.4h-2.1V-.07l-.42.22z" fill="${kl[0]}"/>
+        <path transform="translate(2.1 1.3) rotate(28)" d="M-.55-1.9h1.1v1.9l1.05.8a.8.8 0 0 1-.6 1.35l-1.55-1.2z" fill="${kl[1]}"/>
+        <g transform="translate(.5 -2.3) rotate(14)"><rect x="-1.7" y="-1" width="3.4" height="2" rx=".45" fill="${kl[2]}"/><path d="M-1.7-.35h3.4M-1.7.35h3.4" stroke="${kl[3]}" stroke-width=".3"/></g>
+        <path transform="translate(-2.6 -1) rotate(60)" d="M-1.2-.5q1.2-.6 2.4 0v1q-1.2.6-2.4 0z" fill="${kl[3]}"/></g></g>
+      <path d="M${cx - R * .62} ${cy - R * .3}Q${cx - R * .3} ${cy - R * .72} ${cx + R * .15} ${cy - R * .72}" fill="none" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".55"/></g>
     <circle cx="${cx + 6.6}" cy="238" r=".8" fill="#3ddc4a" class="lampje"/></g>`).join('')}
   <g class="ei-licht">
     <path class="donker woon" d="M456 267H566V329H456Z" fill="#070b16"/>
@@ -318,7 +325,7 @@ const datumTekst = d => I18N.taal === 'en' ? d.toLocaleDateString('en-GB', {week
 
 const RECHTS = {
   klok: () => `<div class="kaart klok"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div></div>`,
-  weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div id="weer"><div class="sub">Laden…</div></div></div>`,
+  weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div class="wisselvak"><div id="weer"><div class="sub">Laden…</div></div><div id="meldingen"></div></div></div>`,
   sonos: () => `<div class="kaart sonos"><div class="kaartkop">Muziek</div><div class="kamers" id="kamers"></div>
       <div class="media"><div class="hoes" id="hoes">${knop('noot')}</div>
         <div class="titels"><b id="s-titel">–</b><span id="s-artiest"></span></div></div>
@@ -918,10 +925,26 @@ function deurbelHtml(s) {
     ${e.status === 'fout' ? leeg('EZVIZ: ' + esc(e.fout)) : ''}`;
 }
 // ── aanbellen: foto schuift over de klok en het weer heen (of midden in beeld op andere pagina's) ──
-let BEL_GEZIEN = localStorage.getItem('belGezien') || '', BEL_TIMER = null;
+let BEL_GEZIEN = localStorage.getItem('belGezien') || '', BEL_TIMER = null, BEL_CAM = null;
+// camera bij de voordeur: gekozen bij Instellingen → EZVIZ, anders de camera met "voordeur" in de naam
+function voordeurCamera(s) {
+  const keuze = (s.ezviz || {}).camera || '', c = s.cameras || {}, lijst = (c.status !== 'uit' && c.lijst) || [];
+  if (keuze === 'geen') return null;
+  if (keuze) return lijst.find(x => x.id === keuze) || null;
+  return lijst.find(x => /voordeur|front ?door/i.test(x.naam || '')) || lijst.find(x => /voor|deur|front/i.test(x.naam || '')) || null;
+}
 function belControle(s) {
   const b = s.ezviz && s.ezviz.bel;
-  if (!b || b.id === BEL_GEZIEN) return;
+  if (!b) return;
+  if (b.id === BEL_GEZIEN) {                                 // de foto komt vaak later binnen: vervangen in de open melding
+    const vak = document.querySelector('#belmelding .bm-foto'), img = vak && vak.querySelector('img');
+    if (vak && b.foto && (!img || img.dataset.v !== String(b.v || 0))) {
+      const nieuw = new Image(); nieuw.alt = ''; nieuw.dataset.v = String(b.v || 0);
+      nieuw.src = `/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}&v=${b.v || 0}`;
+      nieuw.onload = () => { clearInterval(BEL_CAM); vak.querySelector('img')?.remove(); vak.prepend(nieuw); };
+    }
+    return;
+  }
   BEL_GEZIEN = b.id; localStorage.setItem('belGezien', b.id);
   if (Date.now() / 1000 - b.tijd > 120) return;            // oude melding (bv. na herladen): niet tonen
   belTonen(b);
@@ -935,11 +958,23 @@ function belTonen(b) {
     Object.assign(el.style, {left: l + 'px', top: t + 'px', width: (r - l) + 'px', height: (o - t) + 'px'});
   } else el.classList.add('midden');
   const tijd = new Date(b.tijd * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
-  el.innerHTML = `<div class="bm-foto">${b.foto ? `<img src="/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}" alt="">` : ''}<i class="bm-golf"></i><i class="bm-golf twee"></i></div>
+  el.innerHTML = `<div class="bm-foto">${b.foto ? `<img data-v="${b.v || 0}" src="/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}&v=${b.v || 0}" alt="">` : ''}<i class="bm-golf"></i><i class="bm-golf twee"></i></div>
     <div class="bm-tekst"><span class="bm-bel">${icoon('bel', '#ff9f0a')}</span><div><b>${I18N.t ? I18N.t('Er wordt aangebeld') : 'Er wordt aangebeld'}</b><span>${esc(b.naam)} · ${tijd}</span></div></div>`;
-  el.onclick = () => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
+  el.onclick = () => { clearInterval(BEL_CAM); el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
   document.body.appendChild(el);
-  BEL_TIMER = setTimeout(() => el.onclick(), 60000);
+  // nog geen foto van de deurbel: beeld van de camera bij de voordeur tonen (ververst elke 2 s) tot de foto er is
+  clearInterval(BEL_CAM);
+  const cam = !b.foto && LAATST ? voordeurCamera(LAATST) : null;
+  if (cam) {
+    const vak = el.querySelector('.bm-foto');
+    const laad = () => {
+      const img = new Image(); img.alt = ''; img.className = 'bm-cam';
+      img.onload = () => { if (vak.querySelector('img:not(.bm-cam)')) return; vak.querySelector('img.bm-cam')?.remove(); vak.prepend(img); };
+      img.src = `/api/camera/${encodeURIComponent(cam.id)}/beeld?t=${Date.now()}`;
+    };
+    laad(); BEL_CAM = setInterval(laad, 2000);
+  }
+  BEL_TIMER = setTimeout(() => el.onclick(), 25000);
 }
 
 // ── stofzuiger (Roborock) ──
@@ -1107,7 +1142,7 @@ function sonosTekenen() {
 
 // ── weer en klok ──
 function weerTekenen(wd) {
-  const kop = $('#weerkop'); if (kop) kop.textContent = PLAATS ? 'Weer · ' + PLAATS : 'Weer';
+  const kop = $('#weerkop'); if (kop && !kop.closest('.toon-meldingen')) kop.textContent = weerKop();
   const el = $('#weer'); if (!el) return;
   if (!wd) { el.innerHTML = '<div class="sub">Geen weergegevens</div>'; return; }
   const [, tekst] = weerSoort(wd.code, wd.dag);
@@ -1115,6 +1150,64 @@ function weerTekenen(wd) {
       <div class="sub">${tekst} · wind ${wd.bft} Bft</div></div></div>
     <div class="dagen">${wd.dagen.map(d => `<div><span>${(I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[new Date(d.datum).getDay()]}</span>${weerIcoon(d.code, true, 26)}
       <b>${Math.round(d.max)}°</b><span>${Math.round(d.min)}°</span></div>`).join('')}</div>`;
+}
+const weerKop = () => PLAATS ? 'Weer · ' + PLAATS : 'Weer';
+
+// ── meldingen: wisselen elke 10 s af met het weer; zonder meldingen staat altijd het weer er ──
+// wasmachine, droger en vaatwasser klaar (2 uur, zoals het vinkje), auto opgeladen (zolang de stekker erin zit, max 12 uur)
+const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]'));
+const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
+let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null;
+function meldingenZoeken(s) {
+  const uit = [], nu = Date.now();
+  const toestel = {was: ['Wasmachine klaar', 'wasm'], droog: ['Droger klaar', 'wasm'], vaat: ['Vaatwasser klaar', 'vaat']};
+  for (const k of Object.keys(toestel)) {
+    const m = wasMeter(k, s.meters), p = m && PROG[m.id];
+    if (!m || !p || !p.klaar || !programmaStand(m).net) continue;
+    uit.push({id: k + ':' + p.klaar, ico: toestel[k][1], kleur: '#30d158', tekst: toestel[k][0], sub: 'om ' + klokTijd(p.klaar)});
+  }
+  for (const v of autoLijst(s)) {
+    const vast = v.stekker && !/disconnect|unplug|los/i.test(v.stekker), id = v.id || v.naam || 'auto';
+    const vol = v.soc != null && v.soc >= (v.doel || 100) - 1, gestopt = AUTO_LAADDE[id] && !v.laadt;
+    if (v.laadt) AUTO_LAADDE[id] = true;
+    if (vast && !v.laadt && (vol || gestopt || /complete|full|reached/i.test(v.laden || ''))) { if (!AUTO_VOL[id]) AUTO_VOL[id] = nu; }
+    else if (!vast || v.laadt) { delete AUTO_VOL[id]; if (!vast) delete AUTO_LAADDE[id]; }
+    if (AUTO_VOL[id] && nu - AUTO_VOL[id] < 12 * 3600000)
+      uit.push({id: 'auto:' + id + ':' + Math.round(AUTO_VOL[id] / 60000), ico: 'auto', kleur: '#0a84ff', tekst: (v.naam || 'Auto') + ' is opgeladen',
+        sub: (v.soc != null ? Math.round(v.soc) + ' %' : '') + (v.bereik != null ? ' · ' + Math.round(v.bereik) + ' km' : '')});
+  }
+  // stofzuigers: klaar met zuigen (2 uur) of vastgelopen / fout (zolang de fout er is)
+  for (const r of ((s.roborock || {}).stofzuigers || [])) {
+    if (!r.code) continue;
+    if (r.actief) { RR_BEZIG[r.id] = true; delete RR_KLAAR[r.id]; }
+    else if (RR_BEZIG[r.id]) { delete RR_BEZIG[r.id]; RR_KLAAR[r.id] = nu; }
+    localStorage.setItem('rrKlaar', JSON.stringify(RR_KLAAR));
+    if (r.fout || r.code === 'error')
+      uit.push({id: 'rrfout:' + r.id + ':' + (r.fout || ''), ico: 'robot', kleur: '#ff453a', tekst: r.naam + ' zit vast', sub: r.fout || r.toestand || ''});
+    else if (RR_KLAAR[r.id] && nu - RR_KLAAR[r.id] < 2 * 3600000)
+      uit.push({id: 'rr:' + r.id + ':' + RR_KLAAR[r.id], ico: 'robot', kleur: '#30d158', tekst: r.naam + ' klaar', sub: 'om ' + klokTijd(RR_KLAAR[r.id]) + (r.oppervlak ? ' · ' + Math.round(r.oppervlak) + ' m²' : '')});
+  }
+  return uit.filter(m => !MELDING_WEG.has(m.id));
+}
+function meldingenTekenen(s) {
+  MELDINGEN = meldingenZoeken(s);
+  const el = $('#meldingen'); if (!el) return;
+  el.innerHTML = MELDINGEN.slice(0, 3).map(m => `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${esc(m.sub || '')}</div></div><span class="mld-x">✕</span></div>`).join('')
+    + (MELDINGEN.length > 3 ? `<div class="sub">+${MELDINGEN.length - 3}</div>` : '');
+  el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg
+    ev.stopPropagation(); MELDING_WEG.add(r.dataset.id);
+    localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));
+    meldingenTekenen(LAATST || {});
+  });
+  if (!MELDINGEN.length && MELDING_STAND) meldingWissel(false);
+  if (MELDINGEN.length && !MELDING_TIMER) MELDING_TIMER = setInterval(() => meldingWissel(!MELDING_STAND), 10000);
+  if (!MELDINGEN.length) { clearInterval(MELDING_TIMER); MELDING_TIMER = null; }
+}
+function meldingWissel(aan) {
+  MELDING_STAND = aan && MELDINGEN.length > 0;
+  const k = document.querySelector('.kaart.weer'); if (!k) return;
+  k.classList.toggle('toon-meldingen', MELDING_STAND);
+  const kop = $('#weerkop'); if (kop) kop.textContent = MELDING_STAND ? (I18N.t ? I18N.t('Meldingen') : 'Meldingen') : weerKop();
 }
 function klokTekenen() {
   const d = new Date(), k = $('#klok'); if (!k) return;
@@ -1167,8 +1260,8 @@ function lichtTekenen(s) {
 // ── lampjes op de thuisaccu: 1 per 25 %, bij laden knippert het volgende lampje ──
 // ── programma van wasmachine en droger: bezig sinds / klaar om, uit het verbruik van de stekker ──
 // klaar = minstens 5 minuten onder de drempel na een periode erboven (korte pauzes tijdens het programma tellen niet)
-const WASNAAM = {was: /was|washer|washing/i, droog: /droger|droog|dryer/i};
-const wasMeter = (k, meters) => (meters || []).find(m => WASNAAM[k].test(m.naam || '') && !/vaat/i.test(m.naam || ''));
+const WASNAAM = {was: /was|washer|washing/i, droog: /droger|droog|dryer/i, vaat: /vaat|dish/i};
+const wasMeter = (k, meters) => (meters || []).find(m => WASNAAM[k].test(m.naam || '') && (k === 'vaat' || !/vaat|dish/i.test(m.naam || '')));
 const PROG = {}, PAUZE = 5 * 60000;
 function histProgramma(m) {
   const r = HIST && HIST.reeks['m:' + m.id]; if (!r || !r.length) return null;
@@ -1349,6 +1442,7 @@ function bijwerken(s) {
   programmaBijwerken(s.meters || []);
   { const e = document.querySelector('.eieren'); if (e) for (const k of Object.keys(WASNAAM)) { const m = wasMeter(k, s.meters); const ps = m ? programmaStand(m) : {}; e.classList.toggle(k + '-klaar', !!ps.net); e.classList.toggle(k + '-bezig', !!ps.bezig); } }
   if (INFO) { const el = document.getElementById('infopop'); if (el) el.innerHTML = infoHtml(INFO); }
+  meldingenTekenen(s);
   histHalen();
   autoBadge(s);
   meterTekenen(s);

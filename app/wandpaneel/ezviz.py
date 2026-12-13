@@ -42,6 +42,8 @@ class Ezviz(Bron):
         self.wekker = asyncio.Event()                     # push-melding → meteen opnieuw ophalen
         self.vorige = {}                                   # serienummer → tijd van de laatste gebeurtenis
         self.fotos = {}                                    # serienummer → jpg-bytes van de laatste gebeurtenis
+        self.pics = {}                                     # serienummer → URL van de laatst opgehaalde foto
+        self.fotoversie = {}                               # serienummer → teller, telt op bij elke nieuwe foto
         self.bel = None                                    # laatste keer aanbellen
         self.teller = 0
         self.soorten = []                                  # laatst geziene soorten gebeurtenissen (om af te stemmen)
@@ -115,11 +117,16 @@ class Ezviz(Bron):
                 nieuw = tijd and self.vorige.get(serie) != tijd
                 eerste = serie not in self.vorige
                 self.vorige[serie] = tijd
-                if nieuw and pic:
+                # de foto komt vaak pas seconden na de melding: ook ophalen als alleen de foto-URL veranderd is
+                nieuwe_pic = pic and self.pics.get(serie) != pic
+                self.pics[serie] = pic
+                versie_voor = self.fotoversie.get(serie, 0)
+                if nieuwe_pic:
                     try:
                         data, fout = self._foto(pic)
                         if data:
                             self.fotos[serie] = data
+                            self.fotoversie[serie] = self.fotoversie.get(serie, 0) + 1
                         item["fotofout"] = fout
                         item["foto"] = serie in self.fotos
                     except Exception as e:                 # noqa: BLE001
@@ -127,7 +134,11 @@ class Ezviz(Bron):
                 if nieuw and not eerste and item["bel"]:
                     self.teller += 1
                     self.bel = {"id": f"{serie}-{self.teller}-{int(time.time())}", "serie": serie,
-                                "naam": item["naam"], "tijd": int(time.time()), "foto": serie in self.fotos}
+                                "naam": item["naam"], "tijd": int(time.time()), "v0": versie_voor}
+                if self.bel and self.bel["serie"] == serie and "v0" in self.bel:
+                    # alleen een foto die na het aanbellen binnenkwam hoort bij de bezoeker (geen oude foto van beweging)
+                    v = self.fotoversie.get(serie, 0)
+                    self.bel = {**self.bel, "foto": v > self.bel["v0"], "v": v}
                 apparaten.append(item)
         return {"apparaten": apparaten, "bel": self.bel, "push": self.push is not None,
                 "push_fout": self.push_fout, "soorten": [f"{s} ({c})" for s, c in self.soorten]}
@@ -135,7 +146,11 @@ class Ezviz(Bron):
     async def ophalen(self, sessie):
         self.lus = asyncio.get_running_loop()
         try:
-            return await asyncio.to_thread(self._lees)
+            uit = await asyncio.to_thread(self._lees)
+            # vlak na aanbellen elke 4 s kijken, zodat de foto van de bezoeker snel binnen is
+            if self.bel and time.time() - self.bel["tijd"] < 45:
+                self.lus.call_later(4, self.wekker.set)
+            return uit
         except Exception:
             await self.sluiten()
             raise

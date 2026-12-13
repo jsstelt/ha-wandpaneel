@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.63.0"
+VERSIE = "0.64.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -172,7 +172,8 @@ def _ezviz():
     b = verzamelaar.bronnen.get("ezviz")
     if not b:
         return {"status": "uit"}
-    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden,
+            "camera": cfg["bronnen"].get("ezviz", {}).get("camera", "")}
 
 
 def _roborock():

@@ -259,7 +259,7 @@ $('#opslaan').onclick = async () => {
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
-      ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__'},
+      ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
         email: $('#au-email').value.trim(), password: $('#au-pw').value || '__ingevuld__', merk: $('#au-merk').value},
       roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30,
@@ -621,6 +621,10 @@ function ezvizTekenen(st) {
   const e = cfg.bronnen.ezviz || {};
   $('#ez-email').value = e.email || ''; $('#ez-pw').value = ''; $('#ez-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
   $('#ez-vcode').value = ''; $('#ez-vcode').placeholder = e.verificatiecode ? 'ingevuld' : "alleen bij versleutelde foto's";
+  const cams = (cfg.bronnen.cameras && cfg.bronnen.cameras.lijst) || [];
+  $('#ez-camera').innerHTML = `<option value="">Automatisch (camera met "voordeur" in de naam)</option><option value="geen">Geen</option>`
+    + cams.map(c => `<option value="${esc(c.id)}">${esc(c.naam || c.id)}</option>`).join('');
+  $('#ez-camera').value = e.camera || '';
   $('#ez-gekoppeld').innerHTML = e.token ? '<span class="stip ok"></span>Ingelogd' : 'Nog niet ingelogd';
   $('#st-ez').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {apparaten: (st.waarden.apparaten || []).map(a => a.naam + (a.online ? '' : ' (offline)')), push: st.waarden.push ? 'aan' : 'uit ' + (st.waarden.push_fout || ''), soorten: st.waarden.soorten} : {}}) : '';
 }
