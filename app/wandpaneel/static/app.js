@@ -36,9 +36,10 @@ const icoon = (k, kleur) => `<div class="ic" style="--kleur:${kleur || '#ffcc00'
 function watt(v) {
   if (v === null || v === undefined || isNaN(v)) return '–';
   return Math.abs(v) >= 1000 ? (v / 1000).toLocaleString(I18N.locale(), {maximumFractionDigits: 1}) + ' kW'
-                             : Math.round(v).toLocaleString(I18N.locale()) + ' W';
+                             : (Math.round(v) + 0).toLocaleString(I18N.locale()) + ' W';   // + 0: nooit "-0 W"
 }
-const getal = (v, d = 1) => v === null || v === undefined ? '–' : Number(v).toLocaleString(I18N.locale(), {maximumFractionDigits: d});
+// eerst afronden, + 0 maakt van -0 gewoon 0 (bijv. -0,04 met 1 decimaal)
+const getal = (v, d = 1) => v === null || v === undefined ? '–' : (Math.round(Number(v) * 10 ** d) / 10 ** d + 0).toLocaleString(I18N.locale(), {maximumFractionDigits: d});
 const pct = v => v == null ? '–' : Math.round(v) + '%';
 
 function tegel(id, ico, kleur, naam) {
@@ -104,7 +105,14 @@ let TEK = {};
 // vanaf dit vermogen telt een meter als aan (instelbaar per meter; laadpaal standaard 50 W, dus niet bij een lampje)
 const drempel = m => m.drempel ?? (m.soort === 'auto' ? 50 : 5);
 const heeftLader = () => TEK.auto === 'aan' || (TEK.auto !== 'uit' && METERS.some(m => m.soort === 'auto'));
-const heeftAccu = () => TEK.accu === 'aan' || (TEK.accu !== 'uit' && LAATST && LAATST.waarden && LAATST.waarden.accu_soc != null);
+// automatisch: eenmaal een accu gezien, dan blijft hij in de tekening (ook als Anker even niet antwoordt)
+let ACCU_GEZIEN = localStorage.getItem('accuGezien') === '1';
+const heeftAccu = () => {
+  if (TEK.accu === 'aan') return true;
+  if (TEK.accu === 'uit') return false;
+  if (LAATST && LAATST.waarden && LAATST.waarden.accu_soc != null && !ACCU_GEZIEN) { ACCU_GEZIEN = true; localStorage.setItem('accuGezien', '1'); }
+  return ACCU_GEZIEN;
+};
 const buitenUnit = () => TEK.buiten === 'airco' || TEK.buiten === 'warmtepomp' ? TEK.buiten : TEK.buiten === 'uit' ? ''
   : METERS.some(m => m.soort === 'warmtepomp') ? 'warmtepomp' : METERS.some(m => m.soort === 'airco') ? 'airco' : '';
 // buitenunit van airco of warmtepomp op de grond tegen de lange gevel, met een vaste (gedimde) lijn naar het knooppunt
