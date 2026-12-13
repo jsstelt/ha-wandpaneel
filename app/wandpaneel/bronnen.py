@@ -232,6 +232,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "hue":
         from .hue import Hue
         return Hue(bcfg)
+    if naam == "prijzen":
+        from .prijzen import Prijzen
+        return Prijzen(bcfg)
     if naam == "weer":
         from .weer import Weer
         return Weer(bcfg, cfg["locatie"])

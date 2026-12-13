@@ -98,6 +98,10 @@ $('#taal').onclick = e => {
   melding('#opslaan-melding', I18N.t('Druk op Bewaar om het dashboard ook in deze taal te zetten.'), true);
 };
 // verbruiksmeter: balk, cirkels of uit; maximum en welke cirkels
+// energieleverancier: velden voor dynamisch (opslag) of vast contract (eigen tarief)
+function prSoort() { const o = $('#pr-lev').selectedOptions[0], vast = o && o.dataset.soort === 'vast';
+  document.querySelectorAll('.pr-dyn').forEach(r => r.style.display = vast ? 'none' : ''); document.querySelectorAll('.pr-vast').forEach(r => r.style.display = vast ? '' : 'none'); }
+$('#pr-lev').onchange = prSoort;
 const MKLEUR_STD = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', zelf: '#ff9f0a', gas: '#ff5eb8', water: '#64d2ff'};
 const METER_STD = {stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, zelf: false, zelf_periode: 'nu', kleuren: {}, gas_max: 5, water_max: 500};
 function meterInstTekenen() {
@@ -182,6 +186,14 @@ async function laden() {
   hueKamersVullen();
   sceneTekenen();
   autoTekenen();
+  const pr = {aan: true, leverancier: 'anders', opslag_stroom: 0.02, opslag_gas: 0.06, vast_stroom: 0, vast_gas: 0, btw: 21, ...(cfg.bronnen.prijzen || {})};
+  api('/api/admin/leveranciers').then(lijst => {
+    $('#pr-lev').innerHTML = lijst.map(l => `<option value="${l.id}" data-soort="${l.soort}">${esc(l.naam)}</option>`).join('');
+    $('#pr-lev').value = pr.leverancier; prSoort();
+  }).catch(() => {});
+  $('#pr-os').value = pr.opslag_stroom; $('#pr-og').value = pr.opslag_gas; $('#pr-vs').value = pr.vast_stroom || ''; $('#pr-vg').value = pr.vast_gas || '';
+  $('#pr-btw').value = pr.btw; $('#pr-aan').checked = pr.aan !== false;
+  { const sp = d.bronnen.prijzen, w = sp && sp.waarden; $('#st-prijzen').innerHTML = statusHtml(sp && {...sp, waarden: w && w.stroom ? {stroom_nu: w.nu, gas_vandaag: w.gas, kwartieren: w.stroom.length} : w}); }
   const hw = cfg.bronnen.homewizard, an = cfg.bronnen.anker;
   $('#hw-host').value = hw.host; $('#hw-water').value = hw.water || '';
   const se = cfg.bronnen.solaredge || {};
@@ -242,6 +254,8 @@ $('#opslaan').onclick = async () => {
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
+      prijzen: {aan: $('#pr-aan').checked, leverancier: $('#pr-lev').value || 'anders', opslag_stroom: +$('#pr-os').value || 0, opslag_gas: +$('#pr-og').value || 0,
+        vast_stroom: +$('#pr-vs').value || 0, vast_gas: +$('#pr-vg').value || 0, btw: $('#pr-btw').value === '' ? 21 : +$('#pr-btw').value},
       solaredge: {aan: PLUGIN_AAN.solaredge, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
       meters: {aan: PLUGIN_AAN.meters, lijst: meters.filter(m => m.host.trim())},
       sonos: {aan: PLUGIN_AAN.sonos, spelers: spelers.filter(m => m.host.trim())},

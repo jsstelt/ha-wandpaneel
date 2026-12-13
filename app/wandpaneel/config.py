@@ -24,6 +24,9 @@ STANDAARD = {
         # losse HomeWizard kWh-meters/stekkers: [{"id", "naam", "host", "soort": auto|airco|stekker|warmtepomp}]
         "meters": {"aan": False, "lijst": []},
         "weer": {"aan": True},                   # Open-Meteo, op de locatie hierboven
+        # energieprijzen (EnergyZero): opslag = inkoopvergoeding van je leverancier per kWh / m³, excl. btw
+        "prijzen": {"aan": True, "leverancier": "anders", "opslag_stroom": 0.02, "opslag_gas": 0.06,
+                    "vast_stroom": 0, "vast_gas": 0, "btw": 21},
         "sonos": {"aan": False, "spelers": []},  # [{"id", "naam", "host"}]
         "wiim": {"aan": False, "spelers": []},   # WiiM/LinkPlay, lokaal: [{"id", "naam", "host"}]
         "hue": {"aan": False, "host": "", "sleutel": ""},   # Hue-bridge; sleutel via "Koppelen" in de instellingen

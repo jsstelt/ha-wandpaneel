@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.41.0"
+VERSIE = "0.42.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -77,6 +77,13 @@ def tekening(naam: str, accu: int = 1):
     if not accu:
         svg = _ACCU_BLOK.sub("", _SCHUUR_BLOK.sub("", svg))     # zonder accu ook geen berging
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/api/admin/leveranciers")
+def leveranciers(request: Request):
+    eis_admin(request)
+    from .prijzen import LEVERANCIERS
+    return [{"id": k, "naam": n, "soort": s} for k, (n, s) in LEVERANCIERS.items()]
 
 
 @app.get("/admin")
@@ -192,6 +199,7 @@ def state():
         # details voor de pagina's HomeWizard, Energie en Hue
         "p1": (_bronwaarden("homewizard") or {}).get("p1"),
         "anker": _bronwaarden("anker"),
+        "prijzen": _bronwaarden("prijzen"),
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
         "tado": _tado(),

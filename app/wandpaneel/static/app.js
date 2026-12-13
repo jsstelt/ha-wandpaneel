@@ -567,9 +567,51 @@ function energiePagina(s) {
         ${vandaagKwh('se:' + o.host) != null ? stat('Vandaag', kwh(vandaagKwh('se:' + o.host))) : ''}</div></div>`).join('')}
       ${(se.fouten || []).map(f => `<div class="kaart"><div class="sub">${esc(f)}</div></div>`).join('')}</div>`;
   }
+  h += prijsKaart(s.prijzen);
   return h || leeg('Geen accu of omvormers ingesteld.');
 }
 
+// ── energieprijzen: staafjes per kwartier (vandaag en, vanaf de middag, morgen), kleur van goedkoop naar duur ──
+const euro = (v, d = 3) => v == null ? '–' : '€ ' + getal(v, d);
+const uurTekst = t => new Date(t * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
+function prijsKaart(p) {
+  if (!p || !(p.stroom || []).length) return '';
+  const r = p.stroom, nu = Date.now() / 1000, waarden = r.map(x => x[1]);
+  const min = Math.min(...waarden), max = Math.max(...waarden), sorted = [...waarden].sort((a, b) => a - b);
+  const kw = q => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+  const [q1, q2, q3] = [kw(.25), kw(.5), kw(.75)];
+  const kleur = v => v <= q1 ? '#30d158' : v <= q2 ? '#a3d93f' : v <= q3 ? '#ff9f0a' : '#ff453a';
+  // goedkoopste aaneengesloten uur vanaf nu (4 kwartieren): handig om de auto of de vaatwasser te laten lopen
+  let best = null;
+  for (let i = 0; i + 3 < r.length; i++) {
+    if (r[i][0] + 900 < nu) continue;
+    const gem = (r[i][1] + r[i + 1][1] + r[i + 2][1] + r[i + 3][1]) / 4;
+    if (!best || gem < best[1]) best = [r[i][0], gem];
+  }
+  const W = 960, H = 170, top = 10, onder = 22, bw = W / r.length, bodem = min < 0 ? min : Math.max(0, min - (max - min) * .5), schaal = v => (v - bodem) / ((max - bodem) || 1);
+  const morgen = new Date(); morgen.setHours(24, 0, 0, 0);
+  const tMorgen = morgen.getTime() / 1000;
+  const staven = r.map(([t, v], i) => {
+    const h = Math.max(1.5, schaal(v) * (H - top - onder)), x = i * bw, nuIs = t <= nu && nu < t + 900;
+    return `<rect x="${(x + .4).toFixed(1)}" y="${(H - onder - h).toFixed(1)}" width="${Math.max(.8, bw - .8).toFixed(1)}" height="${h.toFixed(1)}" rx="1"
+      fill="${kleur(v)}" opacity="${t + 900 < nu ? .35 : 1}"${nuIs ? ' stroke="#fff" stroke-width="1.5"' : ''}><title>${uurTekst(t)} · ${euro(v)}</title></rect>`;
+  }).join('');
+  const labels = r.map(([t], i) => { const u = new Date(t * 1000); return u.getMinutes() === 0 && u.getHours() % 3 === 0
+    ? `<text x="${(i * bw).toFixed(1)}" y="${H - 6}" font-size="11" fill="currentColor" opacity=".6">${u.getHours() === 0 && t >= tMorgen ? 'Morgen' : String(u.getHours()).padStart(2, '0') + ':00'}</text>` : ''; }).join('');
+  const iNu = r.findIndex(([t]) => t <= nu && nu < t + 900);
+  const nuLijn = iNu < 0 ? '' : `<line x1="${((iNu + .5) * bw).toFixed(1)}" x2="${((iNu + .5) * bw).toFixed(1)}" y1="${top}" y2="${H - onder}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/>`;
+  const vandaag = r.filter(([t]) => t < tMorgen).map(x => x[1]), heeftMorgen = r.some(([t]) => t >= tMorgen);
+  const gem = vandaag.length ? vandaag.reduce((a, b) => a + b, 0) / vandaag.length : null;
+  const laag = r.filter(([t]) => t < tMorgen).reduce((a, b) => b[1] < a[1] ? b : a, r[0]);
+  const hoog = r.filter(([t]) => t < tMorgen).reduce((a, b) => b[1] > a[1] ? b : a, r[0]);
+  return `<h2>Energieprijzen</h2><div class="kaart prijskaart"><div class="kaartrij">${icoon('stekker', p.nu != null ? kleur(p.nu) : '#8e8e93')}
+      <div><b>${esc(p.leverancier || '')}</b><div class="sub">${p.soort === 'vast' ? 'Vast tarief · staafjes: beursprijs' : 'Dynamisch · per kwartier'} · incl. ${p.btw} % btw${heeftMorgen ? ' · morgen bekend' : ''}</div></div></div>
+    <div class="grootgetal">${euro(p.nu)}<small> per kWh</small></div>
+    <div class="stats">${stat('Laagste vandaag', euro(laag[1]), uurTekst(laag[0]))}${stat('Hoogste vandaag', euro(hoog[1]), uurTekst(hoog[0]))}${stat('Gemiddeld vandaag', euro(gem))}
+      ${best ? stat('Goedkoopste uur', uurTekst(best[0]) + '–' + uurTekst(best[0] + 3600), euro(best[1])) : ''}
+      ${p.gas != null ? stat('Gas vandaag', euro(p.gas, 2) + ' /m³', p.gas_morgen != null ? 'morgen ' + euro(p.gas_morgen, 2) : '') : ''}</div>
+    <svg class="prijsgrafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stroomprijs per kwartier">${staven}${nuLijn}${labels}</svg></div>`;
+}
 function sonosPagina() {
   return `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">
     <div class="kaartkop">${p.speelt ? '<i class="eq"><i></i><i></i><i></i></i> ' : ''}${esc(p.naam)}</div>

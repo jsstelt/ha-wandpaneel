@@ -477,3 +477,6 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 .kp-toetsen button{height:62px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:24px;cursor:pointer}
 .kp-toetsen button[data-kp=ok]{background:#ff453a;font-size:18px;font-weight:700}
 .kp-annuleer{margin-top:14px;border:0;background:none;color:#8ab4ff;font:inherit;font-size:16px;cursor:pointer}
+/* energieprijzen */
+.prijskaart .grootgetal small{font-size:15px;font-weight:500;opacity:.6;margin-left:6px}
+.prijsgrafiek{display:block;width:100%;height:190px;margin-top:10px}
