@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.72.0">
-<link rel="stylesheet" href="/static/style.css?v=0.72.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.73.0">
+<link rel="stylesheet" href="/static/style.css?v=0.73.0">
 </head>
 <body>
 <div class="admin">
@@ -45,12 +45,12 @@
       <div class="rij"><span translate="no">Taal / Language</span>
         <div class="segment" id="taal" translate="no"><button type="button" data-v="nl">NL</button><button type="button" data-v="en">EN</button></div></div>
       <div class="rij"><label for="naam">Naam</label><input type="text" id="naam"></div>
-      <div class="rij"><label for="plaats">Plaats</label><input type="text" id="plaats" placeholder="bv. Utrecht" autocomplete="off"><button type="button" class="knop grijs klein" id="plaats-zoek">Zoek</button></div>
+      <div class="rij"><label for="plaats">Plaats</label><input type="text" id="plaats" placeholder="bv. Utrecht of Straat 12, Plaats" autocomplete="off"><button type="button" class="knop grijs klein" id="plaats-zoek">Zoek</button></div>
       <div id="plaatsen"></div>
-      <div class="rij"><label for="lat">Breedtegraad</label><input type="number" step="0.01" id="lat"></div>
-      <div class="rij"><label for="lon">Lengtegraad</label><input type="number" step="0.01" id="lon"></div>
+      <div class="rij"><label for="lat">Breedtegraad</label><input type="number" step="any" id="lat"></div>
+      <div class="rij"><label for="lon">Lengtegraad</label><input type="number" step="any" id="lon"></div>
     </div>
-    <p class="voet">De naam staat bovenaan het dashboard. Typ je plaats en tik op <b>Zoek</b>; de ligging wordt dan ingevuld. Die gebruikt het paneel voor het weer en voor zonsopkomst en -ondergang.</p>
+    <p class="voet">De naam staat bovenaan het dashboard. Typ je plaats, of je adres met huisnummer, en tik op <b>Zoek</b>; de ligging wordt dan ingevuld (met een adres tot op de meter, dan herkent het paneel ook of de auto thuis staat). Die gebruikt het paneel voor het weer en voor zonsopkomst en -ondergang.</p>
 
     <h2>Uiterlijk</h2>
     <div class="card">
@@ -326,8 +326,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.72.0"></script>
-<script src="/static/admin.js?v=0.72.0"></script>
-<script src="/static/automatisering.js?v=0.72.0"></script>
+<script src="/static/i18n.js?v=0.73.0"></script>
+<script src="/static/admin.js?v=0.73.0"></script>
+<script src="/static/automatisering.js?v=0.73.0"></script>
 </body>
 </html>

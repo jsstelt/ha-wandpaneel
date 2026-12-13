@@ -728,7 +728,7 @@ async function plaatsZoeken() {
     const d = await (await fetch('/api/admin/plaats?q=' + encodeURIComponent(q))).json();
     const p = d.plaatsen || [];
     l.innerHTML = !p.length ? '<div class="rij sub">Niets gevonden</div>' : p.map((x, i) =>
-      `<button type="button" class="rij plaats-keuze" data-i="${i}"><span>${esc(x.naam)}</span><span class="sub">${esc([x.regio, x.land].filter(Boolean).join(', '))}</span></button>`).join('');
+      `<button type="button" class="rij plaats-keuze" data-i="${i}"><span>${esc(x.adres ? x.adres + ', ' + x.naam : x.naam)}</span><span class="sub">${esc([x.regio, x.land].filter(Boolean).join(', '))}</span></button>`).join('');
     l.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
       const x = p[+b.dataset.i];
       $('#plaats').value = x.naam; $('#lat').value = x.lat; $('#lon').value = x.lon; l.innerHTML = '';

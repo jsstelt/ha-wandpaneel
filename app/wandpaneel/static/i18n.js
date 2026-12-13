@@ -72,7 +72,7 @@
     'Wachten op de updater…': 'Waiting for the updater…', 'Nieuwe versie ophalen': 'Fetching the new version',
     'Nieuwe versie bouwen (enkele minuten)': 'Building the new version (a few minutes)', 'Herstarten': 'Restarting',
     // algemeen
-    'Plaats': 'Place', 'bv. Utrecht': 'e.g. Utrecht', 'Zoek': 'Search', 'Breedtegraad': 'Latitude', 'Lengtegraad': 'Longitude',
+    'Plaats': 'Place', 'bv. Utrecht of Straat 12, Plaats': 'e.g. Utrecht or Street 12, Town', 'Zoek': 'Search', 'Breedtegraad': 'Latitude', 'Lengtegraad': 'Longitude',
     'Niets gevonden': 'Nothing found', 'Zoeken lukt nu niet': 'Search is not possible right now', 'Zoeken lukt nu niet.': 'Search is not possible right now.',
     // uiterlijk
     'Weergave': 'Display', 'Automatisch': 'Automatic', 'Licht': 'Light', 'Donker': 'Dark', 'Foto vervagen': 'Blur photo',
@@ -195,8 +195,8 @@
       'The meter is on the dashboard below the drawing. The maximum is the capacity of your main fuse: at 35 A that is about 8000 W (35 A × 230 V). With <b>Bar</b> every part that is on gets its own line, with <b>Circles</b> its own circle. Tap a colour swatch to choose the colour. Parts without data (for example no battery or water meter) are left out. Self-sufficiency over a week, month or year counts from the day the panel started keeping meter readings (from version 0.41.0); until that period is complete, the circle shows "since".',
     'Zet aan wat je gebruikt en druk op <b>Bewaar</b>. Wat uit staat, haalt het paneel niet op en verdwijnt van het dashboard en uit Plugin-instellingen. Je gegevens blijven bewaard, dus later weer aanzetten kan zonder alles opnieuw in te vullen.':
       'Turn on what you use and press <b>Save</b>. What is off is not fetched by the panel and disappears from the dashboard and from Plugin settings. Your details are kept, so you can turn it on again later without filling everything in again.',
-    'De naam staat bovenaan het dashboard. Typ je plaats en tik op <b>Zoek</b>; de ligging wordt dan ingevuld. Die gebruikt het paneel voor het weer en voor zonsopkomst en -ondergang.':
-      'The name is shown at the top of the dashboard. Type your place and tap <b>Search</b>; the location is then filled in. The panel uses it for the weather and for sunrise and sunset.',
+    'De naam staat bovenaan het dashboard. Typ je plaats, of je adres met huisnummer, en tik op <b>Zoek</b>; de ligging wordt dan ingevuld (met een adres tot op de meter, dan herkent het paneel ook of de auto thuis staat). Die gebruikt het paneel voor het weer en voor zonsopkomst en -ondergang.':
+      'The name is shown at the top of the dashboard. Type your place, or your address with house number, and tap <b>Search</b>; the location is then filled in (with an address to the metre, so the panel also knows whether the car is home). The panel uses it for the weather and for sunrise and sunset.',
     'Automatisch = licht overdag, donker na zonsondergang. Tik op <b>+</b> voor een eigen foto (JPEG, PNG of WebP, max. 10 MB).':
       'Automatic = light during the day, dark after sunset. Tap <b>+</b> for your own photo (JPEG, PNG or WebP, max. 10 MB).',
     'Er staan nog geen plugins aan. Zet ze aan bij het tabblad <b>Plugins</b>; hun instellingen verschijnen dan hier.':

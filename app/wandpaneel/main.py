@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.72.0"
+VERSIE = "0.73.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -946,6 +946,24 @@ async def plaats_zoeken(request: Request, q: str = ""):
     if len(q) < 2:
         return {"plaatsen": []}
     import aiohttp
+    if any(c.isdigit() for c in q):                # met huisnummer: een adres (OpenStreetMap), tot op de meter
+        try:
+            async with verzamelaar.sessie.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={"q": q, "format": "jsonv2", "addressdetails": 1, "limit": 6, "accept-language": "nl"},
+                    headers={"User-Agent": "wandpaneel/" + VERSIE},
+                    timeout=aiohttp.ClientTimeout(total=8)) as r:
+                d = await r.json()
+        except Exception:                       # noqa: BLE001
+            raise HTTPException(502, "Zoeken lukt nu niet")
+        uit = []
+        for p in d or []:
+            a = p.get("address") or {}
+            stad = a.get("city") or a.get("town") or a.get("village") or a.get("municipality") or ""
+            straat = " ".join(x for x in (a.get("road"), a.get("house_number")) if x)
+            uit.append({"naam": stad or straat, "adres": straat, "regio": a.get("state") or "", "land": a.get("country") or "",
+                        "lat": round(float(p["lat"]), 5), "lon": round(float(p["lon"]), 5)})
+        return {"plaatsen": uit}
     try:
         async with verzamelaar.sessie.get("https://geocoding-api.open-meteo.com/v1/search",
                                           params={"name": q, "count": 8, "language": "nl", "format": "json"},
