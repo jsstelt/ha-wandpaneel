@@ -55,8 +55,8 @@ function zet(id, status, aan) {
 const STROMEN = {
   klassiek: {
     'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-    'accu-uit': ['M597 289V276H456', '#35a7ff'],
-    'accu-in':  ['M456 276H597V289', '#35a7ff'],
+    'accu-uit': ['M597 284V276H456', '#35a7ff'],
+    'accu-in':  ['M456 276H597V284', '#35a7ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
     'auto':     ['M440 296V343Q440 355 428 355H264Q252 355 252 343V337', '#2ee6c8'],
@@ -171,14 +171,14 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <linearGradient id="ei-bo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
     <linearGradient id="ei-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
   </defs>
-  <g class="ei-accu">${[591.8, 594.9, 598, 601.1].map((x, i) => `<rect class="led l${i}" x="${x}" y="291.3" width="2.4" height="3.4" rx=".5" fill="#3ddc4a"/>`).join('')}</g>
+  <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="288.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
   <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
-  <clipPath id="ei-trommel-w"><circle cx="533.5" cy="246.5" r="4.6"/></clipPath><clipPath id="ei-trommel-d"><circle cx="553" cy="246.5" r="4.6"/></clipPath>
-  ${[['was', 533.5, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6']], ['droog', 553, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6']]].map(([k, cx, tint, kl]) => `<g class="ei-${k}">
-    <g clip-path="url(#ei-trommel-${k[0]})"><circle cx="${cx}" cy="246.5" r="4.8" fill="${tint}" opacity=".35"/>
-      <g class="trommel" style="transform-origin:${cx}px 246.5px"><circle cx="${cx - 2}" cy="248.6" r="2" fill="${kl[0]}"/><circle cx="${cx + 2.2}" cy="248" r="1.7" fill="${kl[1]}"/><circle cx="${cx + .4}" cy="243.6" r="1.6" fill="${kl[2]}"/>
-        <path d="M${cx - 4.6} 246.5H${cx + 4.6}M${cx} 241.9V251.1" stroke="#c9d6e2" stroke-width=".5" opacity=".6"/></g></g>
-    <circle cx="${cx + 4.6}" cy="233" r=".8" fill="#3ddc4a" class="lampje"/></g>`).join('')}
+  <clipPath id="ei-trommel-w"><circle cx="532" cy="249.5" r="4.1"/></clipPath><clipPath id="ei-trommel-d"><circle cx="549" cy="249.5" r="4.1"/></clipPath>
+  ${[['was', 532, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6']], ['droog', 549, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6']]].map(([k, cx, tint, kl]) => `<g class="ei-${k}">
+    <g clip-path="url(#ei-trommel-${k[0]})"><circle cx="${cx}" cy="249.5" r="4.2" fill="${tint}" opacity=".35"/>
+      <g class="trommel" style="transform-origin:${cx}px 249.5px"><circle cx="${cx - 1.7}" cy="251.3" r="1.7" fill="${kl[0]}"/><circle cx="${cx + 1.9}" cy="250.8" r="1.45" fill="${kl[1]}"/><circle cx="${cx + .3}" cy="247.1" r="1.35" fill="${kl[2]}"/>
+        <path d="M${cx - 4.1} 249.5H${cx + 4.1}M${cx} 245.4V253.6" stroke="#c9d6e2" stroke-width=".45" opacity=".6"/></g></g>
+    <circle cx="${cx + 4.7}" cy="238" r=".75" fill="#3ddc4a" class="lampje"/></g>`).join('')}
   <g class="ei-licht">
     <path class="donker woon" d="M456 267H566V329H456Z" fill="#070b16"/>
     <path class="donker slaap" d="M456 261V241L512 175L566 241V261Z" fill="#070b16"/>

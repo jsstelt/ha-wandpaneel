@@ -240,41 +240,48 @@
   <path d="M452 238L512 168L570 238V332H452Z" fill="url(#binnen)"/>
   <path d="M452 238L512 168L570 238V332H452Z" fill="url(#schaduwbinnen)"/>
   <!-- daglicht door de lichtstraat in de nok, op het bed -->
-  <path d="M504 185H520L528 261H482Z" fill="#fffbe6" opacity=".35"/>
+  <path d="M504 185H519.5L520 261H482Z" fill="#fffbe6" opacity=".35"/>
   <!-- verdieping: slaapkamer -->
   <path d="M456 264H566" stroke="#3d424d" stroke-width="6"/>
-  <rect x="478" y="248" width="40" height="9" rx="2" fill="#f4f4f2"/>
-  <rect x="487" y="246" width="31" height="8" rx="2" fill="#7fa7c9"/>
-  <rect x="474" y="241" width="5" height="17" rx="1" fill="#8b6f52"/>
-  <rect x="480" y="244" width="8" height="5" rx="2" fill="#ffffff" stroke="#d9d4cc" stroke-width=".8"/>
+  <!-- bed op de vloer, nachtkastje er direct naast -->
+  <rect x="477" y="259" width="2" height="2" fill="#6f5640"/><rect x="513" y="259" width="2" height="2" fill="#6f5640"/>
+  <rect x="475" y="250.5" width="42" height="8.8" rx="2" fill="#f4f4f2"/>
+  <rect x="486" y="248.5" width="31" height="8" rx="2" fill="#7fa7c9"/>
+  <rect x="471.8" y="242" width="5" height="19" rx="1" fill="#8b6f52"/>
+  <rect x="478" y="246.5" width="8" height="5" rx="2" fill="#ffffff" stroke="#d9d4cc" stroke-width=".8"/>
   <!-- nachtkastje met lampje (het licht zet het paneel erover, volgens Hue) -->
   <rect x="459" y="250" width="12.5" height="11" rx="1" fill="#8b6f52"/>
   <rect x="459" y="250" width="12.5" height="1.6" fill="#a3876a"/>
   <path d="M460.5 255.5h9.5" stroke="#6f5640" stroke-width=".7"/><circle cx="465.2" cy="257.6" r=".6" fill="#d9c4a3"/>
   <path d="M463.6 250V247.6h3.2V250Z" fill="#7d7468"/><path d="M465.2 247.6V244.8" stroke="#7d7468" stroke-width=".9"/>
   <path d="M461.9 240.3h6.6l1.3 4.6h-9.2z" fill="#efe6d2" stroke="#cfc3ac" stroke-width=".6"/>
-  <!-- aparte wasruimte op de verdieping -->
-  <path d="M521 207V264" stroke="#d3dce8" stroke-width="2.2"/>
-  <path d="M524 210H565V261H524Z" fill="#eaf2fa" opacity=".58"/>
-  <path d="M525 225H562" stroke="#9caec2" stroke-width="1.2" opacity=".8"/>
+  <!-- wasruimte: eigen muur tot aan het dak, ruimte volgt de dakhelling -->
+  <path d="M523 261V187L565.8 239V261Z" fill="#eaf2fa" opacity=".55"/>
+  <path d="M523 261V187L565.8 239" fill="none" stroke="#3d424d" stroke-width=".8" opacity=".5"/>
+  <path d="M521 186V261" stroke="#3d424d" stroke-width="3"/>
   <!-- plank met wasmiddel en handdoeken -->
-  <rect x="529" y="221" width="31" height="2.2" rx=".6" fill="#a8b8c9"/>
-  <rect x="531" y="215" width="5" height="6" rx="1" fill="#8db8d8"/>
-  <rect x="532" y="213.5" width="3" height="2" rx=".5" fill="#d8e6f4"/>
-  <rect x="539" y="217" width="9" height="4" rx="1" fill="#ffffff"/>
-  <!-- wasmachine -->
-  <rect x="525" y="229" width="17" height="31" rx="1.8" fill="#f2f4f6" stroke="#9da8b4" stroke-width=".8"/>
-  <rect x="527" y="231" width="13" height="4" rx=".8" fill="#dfe5eb"/>
-  <circle cx="533.5" cy="246.5" r="7" fill="#6d7b8b" stroke="#f7f8fa" stroke-width="1.2"/>
-  <circle cx="533.5" cy="246.5" r="4.8" fill="#26394d" stroke="#a9b8c7" stroke-width=".7"/>
-  <path d="M529.5 243.5Q533 240.5 537 244" fill="none" stroke="#b9d5e8" stroke-width=".8"/>
-  <!-- droger -->
-  <rect x="544" y="229" width="18" height="31" rx="1.8" fill="#f2f4f6" stroke="#9da8b4" stroke-width=".8"/>
-  <rect x="546" y="231" width="14" height="4" rx=".8" fill="#dfe5eb"/>
-  <circle cx="553" cy="246.5" r="7" fill="#6d7b8b" stroke="#f7f8fa" stroke-width="1.2"/>
-  <circle cx="553" cy="246.5" r="4.8" fill="#26394d" stroke="#a9b8c7" stroke-width=".7"/>
-  <path d="M549 243.5Q553 240.5 557 244" fill="none" stroke="#b9d5e8" stroke-width=".8"/>
-  <path d="M524 261H564" stroke="#aab8c7" stroke-width="2"/>
+  <rect x="525" y="224" width="15" height="1.8" rx=".5" fill="#a8b8c9"/>
+  <rect x="526.5" y="218.5" width="4.2" height="5.5" rx="1" fill="#8db8d8"/><rect x="527.5" y="217.2" width="2.2" height="1.6" rx=".4" fill="#d8e6f4"/>
+  <rect x="532" y="220.2" width="7" height="3.8" rx="1" fill="#ffffff"/><path d="M532 222.1h7" stroke="#b9c7d6" stroke-width=".4"/>
+  <!-- wasmachine: wit, wasmiddellade, druppel, blauw water achter de deur -->
+  <rect x="524.5" y="235" width="15" height="26" rx="1.6" fill="#f4f6f8" stroke="#9da8b4" stroke-width=".7"/>
+  <rect x="525.8" y="236.3" width="12.4" height="3.4" rx=".6" fill="#e1e7ed"/>
+  <rect x="526.5" y="236.9" width="4.2" height="2.2" rx=".4" fill="#c3cdd8"/>
+  <path d="M533 236.7Q534.2 238.2 533 239.1Q531.8 238.2 533 236.7Z" fill="#4aa3e6"/>
+  <circle cx="536.7" cy="238" r="1.05" fill="#aab6c2"/>
+  <circle cx="532" cy="249.5" r="5.6" fill="#8a97a5" stroke="#ffffff" stroke-width=".9"/>
+  <circle cx="532" cy="249.5" r="4.2" fill="#2f5f8a"/>
+  <path d="M528.1 250.6Q530 249.2 532 250.6T535.9 250.6" fill="none" stroke="#8fc4ea" stroke-width=".6"/>
+  <path d="M529.6 247.2Q531 245.8 532.8 246" fill="none" stroke="#ffffff" stroke-width=".5" opacity=".6"/>
+  <!-- droger: grijzer, donker display, donkere trommel, ventilatierooster -->
+  <rect x="541.5" y="235" width="15" height="26" rx="1.6" fill="#e2e6eb" stroke="#9da8b4" stroke-width=".7"/>
+  <rect x="542.8" y="236.3" width="12.4" height="3.4" rx=".6" fill="#2b3038"/>
+  <rect x="543.7" y="237.2" width="5.2" height="1.6" rx=".3" fill="#ff9f0a" opacity=".85"/>
+  <circle cx="553.4" cy="238" r="1.05" fill="#c9d0d8"/>
+  <circle cx="549" cy="249.5" r="5.6" fill="#59636f" stroke="#ffffff" stroke-width=".9"/>
+  <circle cx="549" cy="249.5" r="4.2" fill="#1e2329"/>
+  <path d="M546.6 247.2Q548 245.8 549.8 246" fill="none" stroke="#ffffff" stroke-width=".5" opacity=".45"/>
+  <path d="M543.5 257.6H554.5M543.5 259H554.5" stroke="#aeb7c1" stroke-width=".5"/>
   <!-- woonkamer (licht van de staande lamp zet het paneel erover, volgens Hue) -->
   <path d="M470 302V328M463 328h14" stroke="#6f665b" stroke-width="2.5"/>
   <path d="M462 291h16l-3 11h-10z" fill="#fbf6ea" stroke="#c9bfae" stroke-width="1"/>
@@ -340,18 +347,19 @@
   <rect x="623.4" y="313.5" width="8.6" height="3" rx="1" fill="#c4473a"/>
   <path d="M623.8 316.5H631.6L633 323.5H622.2Z" fill="#d9b35a"/>
   <path d="M625 317V323M627.4 317V323.4M629.8 317V323.4M632 317.4L632.6 323" stroke="#a9853a" stroke-width=".6"/>
-  <!-- ACCU-BEGIN (het paneel laat dit weg zonder thuisaccu; Anker SOLIX X1-achtige thuisbatterij) -->
-  <ellipse cx="597" cy="328.5" rx="18" ry="2.2" fill="#000" opacity=".22"/>
-  <rect x="583" y="285" width="29" height="42" rx="3.5" fill="#252a32" stroke="#7c8793" stroke-width=".9"/>
-  <!-- geribbelde donkere zijkanten en metalen front -->
-  <path d="M585 289V323M588 288V324M607 288V324M610 289V323" stroke="#11151b" stroke-width="1.2" opacity=".9"/>
-  <rect x="589" y="288" width="17" height="37" rx="2" fill="#aeb7c1" stroke="#e0e5ea" stroke-width=".6"/>
-  <rect x="590.5" y="289.5" width="14" height="7" rx="1.2" fill="#343b45"/>
-  <rect x="592" y="292" width="11" height="1.2" rx=".6" fill="#d5e0e8" opacity=".65"/>
-  <rect x="592" y="300" width="11" height="1.6" rx=".8" fill="#35c95d"/>
-  <path d="M590 306H605M590 309H605M590 312H605M590 315H605M590 318H605" stroke="#87919d" stroke-width=".7" opacity=".8"/>
-  <path d="M590 289V324" stroke="#fff" stroke-opacity=".3" stroke-width=".8"/>
-  <rect x="586" y="326.5" width="4" height="2" rx=".7" fill="#20252c"/><rect x="605" y="326.5" width="4" height="2" rx=".7" fill="#20252c"/>
+  <!-- ACCU-BEGIN (het paneel laat dit weg zonder thuisaccu; thuisbatterij van losse, gestapelde modules) -->
+  <ellipse cx="597" cy="328.6" rx="20" ry="2.3" fill="#000" opacity=".25"/>
+  <rect x="582" y="326" width="4" height="2.4" rx=".7" fill="#181b20"/><rect x="608" y="326" width="4" height="2.4" rx=".7" fill="#181b20"/>
+  <rect x="579.5" y="322.4" width="35" height="4" rx="1.2" fill="#181b20"/>
+  <rect x="579.5" y="296.2" width="35" height="8.6" rx="1.8" fill="#2b3038"/><path d="M581.5 296.8H612.5" stroke="#ffffff" stroke-opacity=".14" stroke-width=".6" stroke-linecap="round"/><rect x="582" y="299.8" width="5" height="1.3" rx=".6" fill="#6b7480"/><path d="M604 300.5H611" stroke="#000" stroke-opacity=".3" stroke-width=".6"/>
+  <rect x="579.5" y="305" width="35" height="8.6" rx="1.8" fill="#2b3038"/><path d="M581.5 305.6H612.5" stroke="#ffffff" stroke-opacity=".14" stroke-width=".6" stroke-linecap="round"/><rect x="582" y="308.6" width="5" height="1.3" rx=".6" fill="#6b7480"/><path d="M604 309.3H611" stroke="#000" stroke-opacity=".3" stroke-width=".6"/>
+  <rect x="579.5" y="313.8" width="35" height="8.6" rx="1.8" fill="#2b3038"/><path d="M581.5 314.4H612.5" stroke="#ffffff" stroke-opacity=".14" stroke-width=".6" stroke-linecap="round"/><rect x="582" y="317.4" width="5" height="1.3" rx=".6" fill="#6b7480"/><path d="M604 318.1H611" stroke="#000" stroke-opacity=".3" stroke-width=".6"/>
+  <!-- bovenste module (omvormer) met lichtbalk: het paneel zet de lampjes erover volgens het accupercentage -->
+  <rect x="579" y="284" width="36" height="11.4" rx="2.6" fill="#3a414b"/>
+  <path d="M581.6 284.6H612.4" stroke="#ffffff" stroke-opacity=".18" stroke-width=".8" stroke-linecap="round"/>
+  <rect x="585" y="288" width="24" height="3.2" rx="1.6" fill="#0f1114" stroke="#4b525d" stroke-width=".5"/>
+  <rect x="586" y="288.8" width="4.6" height="1.6" rx=".8" fill="#2d3238"/><rect x="592" y="288.8" width="4.6" height="1.6" rx=".8" fill="#2d3238"/>
+  <rect x="598" y="288.8" width="4.6" height="1.6" rx=".8" fill="#2d3238"/><rect x="604" y="288.8" width="4.6" height="1.6" rx=".8" fill="#2d3238"/>
   <!-- ACCU-EIND -->
   <!-- buitenmuur, plat dak en vloer van de berging -->
   <path d="M638 266V332" stroke="#3d424d" stroke-width="8"/>
@@ -373,7 +381,7 @@
   <!-- vaste lijnen panelen → knooppunt en accu (gedimd) -->
   <path d="M440 246V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
   <!-- ACCU-BEGIN -->
-  <path d="M597 289V276H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M597 284V276H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- ACCU-EIND -->
 
   <!-- knooppunt -->
