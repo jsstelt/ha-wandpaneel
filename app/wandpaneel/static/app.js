@@ -1408,17 +1408,23 @@ function meldingenZoeken(s) {
   localStorage.setItem('meldingBewaar', JSON.stringify(MELDING_BEWAAR));
   return Object.values(MELDING_BEWAAR).filter(m => mag(meldingSoort(m.id))).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
 }
-// van een andere dag: datum erbij ('om 14:18' wordt '12 dec 14:18')
+// elk product een eigen kleur voor het bolletje
+const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
+  was: '#64d2ff', droog: '#bf5af2', vaat: '#ffd60a', automatisering: '#5e5ce6'};
+// tweede regel: eerst de tijd (van een andere dag met datum: '12 dec 14:18'), daarna de rest
 function meldingSub(m) {
-  const sub = m.sub || '';
-  if (!m.t || new Date(m.t).toDateString() === new Date().toDateString()) return sub;
-  const d = new Date(m.t).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'});
-  return sub.replace(/om (\d\d?:\d\d)/, d + ' $1');
+  const rest = String(m.sub || '').split(' · ').filter(x => x && !/^om \d\d?:\d\d$/.test(x)).join(' · ');
+  if (!m.t) return {tijd: '', rest};
+  let tijd = klokTijd(m.t);
+  if (new Date(m.t).toDateString() !== new Date().toDateString())
+    tijd = new Date(m.t).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'}) + ' ' + tijd;
+  return {tijd, rest};
 }
 function meldingenTekenen(s) {
   MELDINGEN = meldingenZoeken(s);
   const el = $('#meldingen'); if (!el) return;
-  el.innerHTML = MELDINGEN.slice(0, 5).map(m => `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${esc(meldingSub(m))}</div></div><span class="mld-x">✕</span></div>`).join('')
+  el.innerHTML = MELDINGEN.slice(0, 5).map(m => { const o = meldingSub(m);
+    return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; }).join('')
     + (MELDINGEN.length > 5 ? `<div class="sub">+${MELDINGEN.length - 5}</div>` : '');
   el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg
     ev.stopPropagation(); MELDING_WEG.add(r.dataset.id);
