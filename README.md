@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.51.0: instellingen Sonos en WiiM: kruisje staat weer naast de regel (overbodig veld "Aan vanaf" weg).
 - v0.50.0: tekening aangepast: wasruimte met wasmachine en droger (trommel draait als de HomeWizard-stekker stroom meet), nieuwe thuisaccu, kastje en brievenbus naast de deur weg; zelfvoorzienend standaard groen; konijn en uil verwijderd.
 - v0.49.0: per Roborock-stofzuiger kiezen of hij op het dashboard staat; Jablotron: bij "te veel aanvragen" (HTTP 429) 5 minuten wachten met de laatste stand in beeld, en de centrale minder vaak live bevragen.
 - v0.48.0: EZVIZ: fout "Channel-99 host feature code changed" opgelost (de installatie-ID uit de login wordt hergebruikt).
