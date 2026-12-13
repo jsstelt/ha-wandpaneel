@@ -16,6 +16,28 @@ from .bronnen import Bron
 log = logging.getLogger("wandpaneel.roborock")
 KAARTMAP = Path("/data")
 
+
+def _bijsnijden(png):
+    """Lege rand rond de kaart weg (de kleur van de hoek) en die achtergrond doorzichtig: alle kaarten even groot."""
+    try:
+        import io
+        from PIL import Image, ImageChops
+        im = Image.open(io.BytesIO(png)).convert("RGBA")
+        achter = im.getpixel((0, 0))
+        verschil = ImageChops.difference(im, Image.new("RGBA", im.size, achter)).convert("L").point(lambda v: 255 if v > 8 else 0)
+        vak = verschil.getbbox()
+        if not vak:
+            return png
+        rand = 6
+        vak = (max(0, vak[0] - rand), max(0, vak[1] - rand), min(im.width, vak[2] + rand), min(im.height, vak[3] + rand))
+        im.putalpha(ImageChops.multiply(im.getchannel("A"), verschil))
+        uit = io.BytesIO()
+        im.crop(vak).save(uit, "PNG", optimize=True)
+        return uit.getvalue()
+    except Exception as e:                               # noqa: BLE001 – dan de kaart zoals hij is
+        log.info("roborock kaart bijsnijden: %s", e)
+        return png
+
 TOESTAND = {
     "starting": "Start", "charger_disconnected": "Losgekoppeld", "idle": "Klaar", "remote_control_active": "Op afstand",
     "cleaning": "Zuigt", "returning_home": "Terug naar dock", "manual_mode": "Handmatig", "charging": "Laadt",
@@ -66,7 +88,7 @@ class Roborock(Bron):
         # laatst bekende kaarten van schijf: na een herstart staat de kaart er meteen weer
         for p in KAARTMAP.glob("roborock-kaart-*.png"):
             try:
-                self.kaarten[p.stem.removeprefix("roborock-kaart-")] = (p.stat().st_mtime, p.read_bytes())
+                self.kaarten[p.stem.removeprefix("roborock-kaart-")] = (p.stat().st_mtime, _bijsnijden(p.read_bytes()))
             except OSError:
                 pass
         self.slot = asyncio.Lock()
@@ -104,6 +126,7 @@ class Roborock(Bron):
             await mc.refresh()
             png = getattr(mc, "image_content", None)
             if png:
+                png = _bijsnijden(png)
                 self.kaarten[duid] = (time.time(), png)
                 try:
                     (KAARTMAP / f"roborock-kaart-{duid}.png").write_bytes(png)

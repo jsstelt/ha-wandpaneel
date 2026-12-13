@@ -942,6 +942,15 @@ function belTonen(b) {
 }
 
 // ── stofzuiger (Roborock) ──
+// kaart een kwartslag draaien als hij zo groter in de kaart past (bv. een lange, smalle verdieping)
+function rrDraai(img) {
+  if (img.dataset.gedraaid) return;
+  const w = img.naturalWidth, h = img.naturalHeight, B = img.clientWidth || 300, H = 340;
+  if (!w || !h || Math.min(B / h, H / w) <= Math.min(B / w, H / h) * 1.15) return;
+  const c = document.createElement('canvas'); c.width = h; c.height = w;
+  const g = c.getContext('2d'); g.translate(h, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0);
+  img.dataset.gedraaid = '1'; img.src = c.toDataURL('image/png');
+}
 function stofzuigerPagina(s) {
   const r = s.roborock || {status: 'uit'}, lijst = volgordeToepassen('stofzuigers', r.stofzuigers || []);
   if (!lijst.length) return leeg('Roborock: ' + esc(r.fout || 'nog geen stofzuigers gevonden'));
@@ -952,7 +961,7 @@ function stofzuigerPagina(s) {
         <div><b>${esc(v.naam)}</b><div class="sub">${esc(v.toestand || (v.online ? '–' : 'Offline'))}${v.fout ? ' · ' + esc(v.fout) : ''}</div></div></div>
       ${v.accu != null ? `<div class="grootgetal">${pct(v.accu)}</div><div class="balk"><i style="width:${v.accu}%"></i></div>` : ''}
       <div class="stats">${v.oppervlak != null ? stat('Laatste beurt', getal(v.oppervlak, 1) + ' m²', v.tijd != null ? v.tijd + ' min' : '') : ''}${v.zuigkracht ? stat('Zuigkracht', esc(v.zuigkracht)) : ''}${stat('Verbinding', v.online === false ? 'Offline' : v.lokaal ? 'Lokaal' : 'Cloud')}</div>
-      ${v.kaart ? `<img class="rrkaart" src="/api/roborock/${encodeURIComponent(v.id)}/kaart.png?t=${v.kaart}" alt="Kaart" onerror="this.remove()">` : ''}
+      ${v.kaart ? `<img class="rrkaart" src="/api/roborock/${encodeURIComponent(v.id)}/kaart.png?t=${v.kaart}" alt="Kaart" onload="rrDraai(this)" onerror="this.remove()">` : ''}
       <div class="jbknoppen">${v.actief ? knop('pauze', 'Pauze', false) : knop('start', 'Start', false)}${knop('dock', 'Naar dock', v.code === 'returning_home')}${knop('zoek', 'Zoek', false)}</div></div>`;
   }).join('')}</div>`;
 }
