@@ -3,3 +3,5 @@ uvicorn[standard]>=0.32,<1
 aiohttp>=3.10,<4
 python-roborock>=7.40,<8
 pyezvizapi>=2.9,<3
+carconnectivity-connector-skoda>=0.13,<1
+carconnectivity-connector-volkswagen>=0.10,<1

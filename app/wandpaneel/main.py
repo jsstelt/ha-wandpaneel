@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.51.0"
+VERSIE = "0.52.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -189,6 +189,13 @@ def _adax():
     return {"status": "ok" if b.ok else "fout", "fout": b.fout, "leeftijd": b.status()["leeftijd"], **b.waarden}
 
 
+def _adax_achtig(naam):
+    b = verzamelaar.bronnen.get(naam)
+    if not b:
+        return {"status": "uit"}
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
+
+
 def _net(request):
     h = request.url.hostname or ""
     return ".".join(h.split(".")[:3]) if h.count(".") == 3 and h[0].isdigit() else "192.168.2"
@@ -218,6 +225,7 @@ def state():
         "anker": _bronwaarden("anker"),
         "prijzen": _bronwaarden("prijzen"),
         "roborock": _roborock(),
+        "auto": _adax_achtig("auto"),
         "ezviz": _ezviz(),
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),

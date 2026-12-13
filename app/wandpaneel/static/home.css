@@ -500,3 +500,6 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 @keyframes trommel{to{transform:rotate(360deg)}}
 .eieren .ei-was .lampje,.eieren .ei-droog .lampje{animation:knipperlamp 1.6s ease-in-out infinite}
 @keyframes knipperlamp{50%{opacity:.25}}
+.eieren .ei-autoaccu .flits{display:none}
+.eieren .ei-autoaccu.laadt .flits{display:inline}
+.eieren .ei-autoaccu.laadt .vul{animation:knipperlamp 2s ease-in-out infinite}

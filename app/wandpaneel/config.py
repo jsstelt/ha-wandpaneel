@@ -10,7 +10,7 @@ DATA = Path(os.environ.get("WANDPANEEL_DATA", "/data"))
 FILE = DATA / "config.json"
 
 # Velden die nooit naar de browser gaan (alleen "is ingevuld" of niet).
-GEHEIM = {"password", "token", "api_token", "app_key", "sleutel", "pin", "sessie", "verificatiecode"}
+GEHEIM = {"password", "token", "api_token", "api_key", "app_key", "sleutel", "pin", "sessie", "verificatiecode"}
 
 STANDAARD = {
     "naam": "Thuis",
@@ -38,6 +38,8 @@ STANDAARD = {
         "tado": {"aan": False, "sleutel": "", "interval": 900},
         # EZVIZ-cloud (deurbel/camera's): token via inloggen in de instellingen, verificatiecode voor versleutelde foto's
         "ezviz": {"aan": False, "email": "", "password": "", "token": {}, "url": "apiieu.ezvizlife.com", "verificatiecode": "", "interval": 20},
+        # accu van de auto: Skoda (API-sleutel uit de MyŠkoda-app + VIN) en/of Volkswagen (Volkswagen ID-account)
+        "auto": {"aan": False, "api_key": "", "vins": "", "email": "", "password": ""},
         "roborock": {"aan": False, "email": "", "sessie": {}, "base_url": "", "interval": 30},   # sessie via e-mailcode
         "adax": {"aan": False, "account": "", "password": "", "interval": 60},   # Adax WiFi (cloud, Remote API)   # tado° (cloud); sleutel via "Koppelen", 900 s = binnen de daglimiet
     },

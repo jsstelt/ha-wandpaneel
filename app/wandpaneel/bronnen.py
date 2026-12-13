@@ -236,6 +236,9 @@ def _maak(naam, bcfg, cfg):
         from . import config
         from .ezviz import Ezviz
         return Ezviz(bcfg, lambda: config.opslaan(cfg))
+    if naam == "auto":
+        from .auto import Auto
+        return Auto(bcfg)
     if naam == "roborock":
         from .roborock import Roborock
         return Roborock(bcfg)

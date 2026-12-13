@@ -146,6 +146,16 @@ function autoLichten(soort) {
     <circle class="rem" cx="${ax}" cy="${ay}" r="7" fill="url(#gl-rood)"/></g>
   <rect class="autoklik" x="${x0}" y="${y0.toFixed(1)}" width="${b}" height="${h.toFixed(1)}" fill="transparent"/>`;
 }
+// percentage van de auto-accu boven het dak van de auto (Skoda / Volkswagen)
+function autoAccuBadge(soort) {
+  const [b, v] = AUTOFOTO[soort], h = b / v, cx = 245 - b / 2, y = 344 - h - 13;
+  return `<g class="ei-autoaccu" style="display:none" transform="translate(${cx.toFixed(1)} ${y.toFixed(1)}) scale(1.35)">
+    <rect x="-21" y="-7.5" width="42" height="15" rx="7.5" fill="#0b1220" opacity=".72"/>
+    <rect x="-15.5" y="-3.2" width="10" height="6.4" rx="1.2" fill="none" stroke="#fff" stroke-width=".9"/><rect x="-5.3" y="-1.4" width="1.2" height="2.8" rx=".4" fill="#fff"/>
+    <rect class="vul" x="-14.5" y="-2.2" width="8" height="4.4" rx=".6" fill="#fff"/>
+    <path class="flits" d="M-9.6 -2.6L-11.6 .4H-10L-10.8 2.8L-8.6 -.6H-10.2Z" fill="#0b1220"/>
+    <text class="tekst" x="-1.5" y="3.3" font-size="9" font-weight="600" fill="#fff"></text></g>`;
+}
 const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan'; const u = new Date().getHours(); return u >= 18 && u < 23; };
 setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
 const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 800 450" aria-hidden="true">
@@ -195,7 +205,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <rect x="504" y="281.5" width="32" height="19" rx="1.2" fill="#121418"/>
     <rect class="scherm" x="505.3" y="282.8" width="29.4" height="16.4" fill="url(#ei-tvbeeld)"/>
     <path d="M505.3 282.8h29.4l-13 16.4h-16.4z" fill="#ffffff" opacity=".07"/></g>
-  ${heeftLader() ? autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') : ''}
+  ${heeftLader() ? autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') + autoAccuBadge(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') : ''}
   <clipPath id="buitenmaan"><path clip-rule="evenodd" d="M0 0H800V450H0ZM148 90a27 27 0 1 0 54 0a27 27 0 1 0-54 0Z"/></clipPath>
   <g clip-path="url(#buitenmaan)">
     <g class="ei-shuttle"><path d="M-8.6 2.9Q-8.4 1.3 -5.5 1.2H6.8Q7.8 1.2 7.8 2.9Q7.8 4.6 6.8 4.6H-5.5Q-8.4 4.5 -8.6 2.9Z" fill="#e8772e"/><path d="M-5.5 4.6H6.8Q7.8 4.6 7.8 2.9" fill="none" stroke="#a8501a" stroke-width=".5"/><path d="M5 1.5L9 4.2H6Z" fill="#e8e8ea"/><path class="vlam" d="M7.2 -.5Q11.5 0 7.2 .5Z" fill="#ffb347"/>
@@ -352,7 +362,7 @@ function opbouwen(tegels) {
 // ── pagina's (knoppen bovenaan) ──
 const PAGINAS = [
   {id: 'overzicht', naam: 'Overzicht', ico: 'huis', kleur: '#0a84ff'},
-  {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
+  {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length || (s.auto && s.auto.status !== 'uit')},
   {id: 'energie', naam: 'Zon en accu', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
@@ -433,10 +443,32 @@ function grafiek(sl, kleur, fmt = watt) {
       ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}</svg>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
 }
+// ── auto (Skoda / Volkswagen): accu, bereik en laden ──
+const autoLijst = s => ((s && s.auto && s.auto.autos) || []).filter(v => v.soc != null || v.bereik != null);
+const autoHoofd = s => { const l = autoLijst(s); return l.find(v => v.laadt) || l[0] || null; };
+function autoKaarten(s) {
+  const au = s.auto; if (!au || au.status === 'uit') return '';
+  if (au.status === 'fout') return '<h2>Auto</h2>' + leeg('Auto: ' + esc(au.fout));
+  const l = autoLijst(s); if (!l.length) return au.wacht ? '<h2>Auto</h2>' + leeg('Gegevens van de auto worden opgehaald…') : '';
+  return '<h2>Auto</h2><div class="kaarten">' + l.map(v => { const kl = v.laadt ? '#30d158' : v.soc != null && v.soc < 20 ? '#ff453a' : '#0a84ff';
+    const klaar = v.laadt && v.klaar ? new Date(v.klaar).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'}) : '';
+    return `<div class="kaart"><div class="kaartrij">${icoon('auto', kl)}<div><b>${esc(v.naam || 'Auto')}</b><div class="sub">${esc([v.laden_tekst, ({skoda: 'Škoda', volkswagen: 'Volkswagen'})[String(v.merk || '').toLowerCase()] || v.merk].filter(Boolean).join(' · '))}</div></div></div>
+      <div class="grootgetal">${v.soc != null ? Math.round(v.soc) : '–'}<small> %</small></div>
+      ${v.soc != null ? `<div class="balk"><i style="width:${Math.max(0, Math.min(100, v.soc))}%;background:${kl}"></i></div>` : ''}
+      <div class="stats">${v.bereik != null ? stat('Bereik', Math.round(v.bereik) + ' km') : ''}${v.doel != null ? stat('Laaddoel', Math.round(v.doel) + ' %') : ''}${v.laadt && v.vermogen ? stat('Laadvermogen', getal(v.vermogen, 1) + ' kW') : ''}${klaar ? stat('Vol om', klaar) : ''}${v.km != null ? stat('Kilometerstand', getal(v.km, 0) + ' km') : ''}</div></div>`; }).join('') + '</div>';
+}
+function autoBadge(s) {
+  const e = document.querySelector('.eieren .ei-autoaccu'); if (!e) return;
+  const v = autoHoofd(s); e.style.display = v && v.soc != null ? '' : 'none'; if (!v || v.soc == null) return;
+  e.querySelector('.tekst').textContent = Math.round(v.soc) + ' %';
+  const vul = e.querySelector('.vul'); vul.setAttribute('width', (8 * Math.max(0, Math.min(100, v.soc)) / 100).toFixed(1));
+  vul.setAttribute('fill', v.laadt ? '#30d158' : v.soc < 20 ? '#ff453a' : '#fff');
+  e.classList.toggle('laadt', !!v.laadt);
+}
 function hwPagina(s) {
   histHalen();
   const p = s.p1, socks = volgordeToepassen('stekkers', METERS.filter(m => m.type === 'HWE-SKT')), kwhm = volgordeToepassen('kwh', METERS.filter(m => m.type !== 'HWE-SKT'));
-  let h = '';
+  let h = autoKaarten(s);
   if (p) {
     const fasen = [1, 2, 3].filter(i => p[`active_power_l${i}_w`] != null);
     const water = (p.extern || []).find(x => x.type === 'water_meter');
@@ -1209,6 +1241,7 @@ function bijwerken(s) {
   lichtTekenen(s);
   accuLampjes(s.waarden || {});
   wasDraait(s.meters || []);
+  autoBadge(s);
   meterTekenen(s);
 }
 

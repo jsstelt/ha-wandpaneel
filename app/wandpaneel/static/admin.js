@@ -19,6 +19,7 @@ const PLUGINS = [
   ['hikvision', 'Hikvision', "Camera's en recorders via ISAPI · lokaal"],
   ['ezviz', 'EZVIZ', 'Deurbel en camera\'s: aanbelmelding met foto · cloud'],
   ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
+  ['auto', 'Skoda en Volkswagen', 'Accu en bereik van de auto · cloud'],
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
   ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
 ];
@@ -214,6 +215,7 @@ async function laden() {
   hueTekenen(d.bronnen.hue);
   tadoTekenen(d.bronnen.tado);
   roborockTekenen(d.bronnen.roborock);
+  autoTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
@@ -258,6 +260,8 @@ $('#opslaan').onclick = async () => {
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__'},
+      auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
+        email: $('#au-email').value.trim(), password: $('#au-pw').value || '__ingevuld__'},
       roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30,
         verborgen: [...document.querySelectorAll('#rr-lijst input[data-rr]')].filter(i => !i.checked).map(i => i.dataset.rr)},
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
@@ -616,6 +620,15 @@ $('#ez-test').onclick = async () => {
   try { await api('/api/admin/ezviz/test', {method: 'POST', body: '{}'}); $('#ez-melding').textContent = 'Testmelding verstuurd: kijk op het dashboard.'; }
   catch (err) { $('#ez-melding').textContent = err.message; }
 };
+
+// ── Skoda / Volkswagen: accu van de auto ──
+function autoTekenen(st) {
+  const a = cfg.bronnen.auto || {};
+  $('#au-vin').value = a.vins || ''; $('#au-email').value = a.email || '';
+  $('#au-key').value = ''; $('#au-key').placeholder = a.api_key ? 'ingevuld – leeg laten = niet wijzigen' : 'uit de MyŠkoda-app';
+  $('#au-pw').value = ''; $('#au-pw').placeholder = a.password ? 'ingevuld – leeg laten = niet wijzigen' : 'Volkswagen ID';
+  $('#st-auto').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {autos: (st.waarden.autos || []).map(v => v.naam + (v.soc != null ? ' · ' + v.soc + ' %' : ''))} : {}}) : '';
+}
 
 // ── Roborock: inloggen met een code per e-mail ──
 function roborockTekenen(st) {
