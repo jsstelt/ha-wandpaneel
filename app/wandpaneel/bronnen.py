@@ -232,6 +232,10 @@ def _maak(naam, bcfg, cfg):
     if naam == "hue":
         from .hue import Hue
         return Hue(bcfg)
+    if naam == "ezviz":
+        from . import config
+        from .ezviz import Ezviz
+        return Ezviz(bcfg, lambda: config.opslaan(cfg))
     if naam == "roborock":
         from .roborock import Roborock
         return Roborock(bcfg)
@@ -290,7 +294,15 @@ class Verzamelaar:
                 if isinstance(bron, Anker):
                     bron.api = None                      # volgende keer opnieuw inloggen
                 wacht = min(300, wacht * 2)
-            await asyncio.sleep(wacht)
+            wekker = getattr(bron, "wekker", None)        # bv. EZVIZ: pushmelding → meteen opnieuw ophalen
+            if wekker is None:
+                await asyncio.sleep(wacht)
+            else:
+                try:
+                    await asyncio.wait_for(wekker.wait(), wacht)
+                except TimeoutError:
+                    pass
+                wekker.clear()
 
     def meters(self, cfg):
         """Lijst voor de tegels 'Apparaten': naam, soort, vermogen (W) en meterstand (kWh)."""

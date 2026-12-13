@@ -17,6 +17,7 @@ const PLUGINS = [
   ['adax', 'Adax WiFi', 'Elektrische radiatoren · cloud'],
   ['cameras', 'ONVIF', "IP-camera's (Safire, Dahua, Reolink e.a.) · lokaal"],
   ['hikvision', 'Hikvision', "Camera's en recorders via ISAPI · lokaal"],
+  ['ezviz', 'EZVIZ', 'Deurbel en camera\'s: aanbelmelding met foto · cloud'],
   ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
   ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
@@ -213,6 +214,7 @@ async function laden() {
   hueTekenen(d.bronnen.hue);
   tadoTekenen(d.bronnen.tado);
   roborockTekenen(d.bronnen.roborock);
+  ezvizTekenen(d.bronnen.ezviz);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -255,6 +257,7 @@ $('#opslaan').onclick = async () => {
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
+      ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__'},
       roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30},
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
       prijzen: {aan: $('#pr-aan').checked, leverancier: $('#pr-lev').value || 'anders', opslag_stroom: +$('#pr-os').value || 0, opslag_gas: +$('#pr-og').value || 0,
@@ -588,6 +591,33 @@ $('#cam-zoek').onclick = async e => {
   } catch (err) { $('#cam-melding').textContent = 'Zoeken lukt nu niet.'; }
   e.target.textContent = 'Zoek camera\'s'; e.target.disabled = false;
 };
+// ── EZVIZ: inloggen in stappen (wachtwoord → eventueel plaatje → eventueel code) ──
+function ezvizTekenen(st) {
+  const e = cfg.bronnen.ezviz || {};
+  $('#ez-email').value = e.email || ''; $('#ez-pw').value = ''; $('#ez-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
+  $('#ez-vcode').value = ''; $('#ez-vcode').placeholder = e.verificatiecode ? 'ingevuld' : "alleen bij versleutelde foto's";
+  $('#ez-gekoppeld').innerHTML = e.token ? '<span class="stip ok"></span>Ingelogd' : 'Nog niet ingelogd';
+  $('#st-ez').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {apparaten: (st.waarden.apparaten || []).map(a => a.naam + (a.online ? '' : ' (offline)')), push: st.waarden.push ? 'aan' : 'uit ' + (st.waarden.push_fout || ''), soorten: st.waarden.soorten} : {}}) : '';
+}
+async function ezStap(body) {
+  try {
+    $('#ez-melding').textContent = 'Bezig…';
+    const d = await api('/api/admin/ezviz/login', {method: 'POST', body: JSON.stringify(body)});
+    $('#ez-captcharij').style.display = d.stap === 'captcha' ? '' : 'none';
+    $('#ez-coderij').style.display = d.stap === 'code' ? '' : 'none';
+    if (d.stap === 'captcha') { $('#ez-captcha').src = d.afbeelding; $('#ez-captchatekst').value = ''; $('#ez-captchatekst').focus(); $('#ez-melding').textContent = 'EZVIZ vraagt om de tekens uit het plaatje.'; }
+    else if (d.stap === 'code') { $('#ez-code').value = ''; $('#ez-code').focus(); $('#ez-melding').textContent = 'EZVIZ heeft een code gestuurd (sms of e-mail). Vul die in.'; }
+    else { $('#ez-melding').textContent = 'Ingelogd! De deurbel staat op de pagina Beveiliging.'; setTimeout(laden, 4000); }
+  } catch (err) { $('#ez-melding').textContent = err.message; }
+}
+$('#ez-login').onclick = () => ezStap({email: $('#ez-email').value.trim(), password: $('#ez-pw').value});
+$('#ez-captchaknop').onclick = () => ezStap({captcha: $('#ez-captchatekst').value.trim()});
+$('#ez-codeknop').onclick = () => ezStap({code: $('#ez-code').value.trim()});
+$('#ez-test').onclick = async () => {
+  try { await api('/api/admin/ezviz/test', {method: 'POST', body: '{}'}); $('#ez-melding').textContent = 'Testmelding verstuurd: kijk op het dashboard.'; }
+  catch (err) { $('#ez-melding').textContent = err.message; }
+};
+
 // ── Roborock: inloggen met een code per e-mail ──
 function roborockTekenen(st) {
   const r = cfg.bronnen.roborock || {};

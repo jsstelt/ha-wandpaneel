@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.44.0">
-<link rel="stylesheet" href="/static/style.css?v=0.44.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.45.0">
+<link rel="stylesheet" href="/static/style.css?v=0.45.0">
 </head>
 <body>
 <div class="admin">
@@ -218,6 +218,22 @@
     <p class="voet">Via de cloud van de MyJABLOTRON-app; Jablotron heeft geen officiële koppeling, dus dit kan stoppen als Jablotron hun dienst verandert. Vul je MyJABLOTRON-account in en de code waarmee je op het bedieningspaneel bedient; die code is nodig om de schakelaars (PG-uitgangen) aan en uit te zetten. Alles staat alleen op de server. Je ziet alleen de uitgangen die je account in de app mag bedienen.</p>
     </section>
 
+    <section data-plugin="ezviz">
+    <h2>EZVIZ</h2>
+    <div class="card">
+      <div class="rij"><label for="ez-email">E-mail</label><input type="text" id="ez-email" autocomplete="off" placeholder="EZVIZ-account"></div>
+      <div class="rij"><label for="ez-pw">Wachtwoord</label><input type="password" id="ez-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij"><span id="ez-gekoppeld" class="sub">–</span><button type="button" class="knop klein" id="ez-login">Inloggen</button></div>
+      <div class="rij" id="ez-captcharij" style="display:none"><img id="ez-captcha" alt="Plaatje" style="height:44px;border-radius:6px;background:#fff"><input type="text" id="ez-captchatekst" autocomplete="off" placeholder="Tekens uit het plaatje"><button type="button" class="knop klein" id="ez-captchaknop">Verder</button></div>
+      <div class="rij" id="ez-coderij" style="display:none"><label for="ez-code">Code (sms of e-mail)</label><input type="text" id="ez-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><button type="button" class="knop klein" id="ez-codeknop">Verder</button></div>
+      <div id="ez-melding" class="voet"></div>
+      <div class="rij"><label for="ez-vcode">Verificatiecode deurbel</label><input type="password" id="ez-vcode" autocomplete="new-password" placeholder="alleen bij versleutelde foto's"></div>
+      <div class="rij"><span>Aanbelmelding</span><button type="button" class="knop klein" id="ez-test">Test op het dashboard</button></div>
+      <div id="st-ez"></div>
+    </div>
+    <p class="voet">Via de EZVIZ-cloud: accudeurbellen zoals de EP8 hebben geen lokale videostream, dus live meekijken kan niet. Wel krijg je op het dashboard een melding met de foto van wie er aanbelt; die schuift over de klok en het weer. Vraagt EZVIZ bij het inloggen om een plaatje, typ dan zelf de tekens over; daarna komt er meestal een code per sms of e-mail. De <b>verificatiecode</b> (6 hoofdletters op de sticker van de deurbel) is alleen nodig als beeldversleuteling aan staat in de EZVIZ-app. Alles staat alleen op de server.</p>
+    </section>
+
     <section data-plugin="roborock">
     <h2>Roborock</h2>
     <div class="card">
@@ -278,7 +294,7 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.44.0"></script>
-<script src="/static/admin.js?v=0.44.0"></script>
+<script src="/static/i18n.js?v=0.45.0"></script>
+<script src="/static/admin.js?v=0.45.0"></script>
 </body>
 </html>

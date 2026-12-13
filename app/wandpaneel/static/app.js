@@ -22,6 +22,7 @@ const ICO = {
   thermo: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
   robot: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.5"/><path d="M6.5 16.5h11"/>',
+  bel: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   warmtepomp: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9"/><path d="M17 8v8"/>',
@@ -424,7 +425,7 @@ const PAGINAS = [
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
   {id: 'stofzuiger', naam: 'Stofzuiger', ico: 'robot', kleur: '#5e5ce6', toon: s => s.roborock && s.roborock.status !== 'uit'},
-  {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
+  {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
 if (PAGINA === 'cameras' || PAGINA === 'jablotron') PAGINA = 'beveiliging';   // vroeger twee losse pagina's
@@ -921,10 +922,46 @@ function codeKlavier(sid) {
     toon();
   });
 }
-// beveiliging: camera's en Jablotron samen op één pagina
+// beveiliging: deurbel, camera's en Jablotron samen op één pagina
 function beveiligingPagina(s) {
-  const cam = s.cameras && s.cameras.status !== 'uit', jb = s.jablotron && s.jablotron.status !== 'uit';
-  return (cam ? (jb ? "<h2>Camera's</h2>" : '') + camerasPagina(s) : '') + (jb ? jablotronPagina(s) : '');
+  const cam = s.cameras && s.cameras.status !== 'uit', jb = s.jablotron && s.jablotron.status !== 'uit', ez = deurbelHtml(s);
+  return ez + (cam ? (jb || ez ? "<h2>Camera's</h2>" : '') + camerasPagina(s) : '') + (jb ? jablotronPagina(s) : '');
+}
+function deurbelHtml(s) {
+  const e = s.ezviz || {status: 'uit'};
+  if (e.status === 'uit') return '';
+  const lijst = volgordeToepassen('ezviz', e.apparaten || []);
+  if (!lijst.length) return leeg('EZVIZ: ' + esc(e.fout || 'nog geen apparaten'));
+  return `<h2>Deurbel</h2><div class="kaarten" data-vl="ezviz">${lijst.map(a => `<div class="kaart" data-vk="${esc(a.id)}"><div class="kaartrij">${icoon(a.deurbel ? 'bel' : 'camera', a.online ? '#ff9f0a' : '#8e8e93')}
+      <div><b>${esc(a.naam)}</b><div class="sub">${a.online ? 'Online' : 'Offline'}${a.accu != null ? ' · accu ' + a.accu + ' %' : ''}</div></div></div>
+    ${a.foto ? `<img class="belfoto" src="/api/ezviz/${encodeURIComponent(a.id)}/foto.jpg?t=${encodeURIComponent(a.laatste || '')}" alt="Laatste foto" onerror="this.remove()">` : ''}
+    <div class="stats">${stat('Laatste melding', esc(a.laatste || '–'), esc(a.bel ? 'aangebeld' : a.soort || ''))}</div>
+    ${a.fotofout ? `<div class="sub">${esc(a.fotofout)}</div>` : ''}</div>`).join('')}</div>
+    ${e.status === 'fout' ? leeg('EZVIZ: ' + esc(e.fout)) : ''}`;
+}
+// ── aanbellen: foto schuift over de klok en het weer heen (of midden in beeld op andere pagina's) ──
+let BEL_GEZIEN = localStorage.getItem('belGezien') || '', BEL_TIMER = null;
+function belControle(s) {
+  const b = s.ezviz && s.ezviz.bel;
+  if (!b || b.id === BEL_GEZIEN) return;
+  BEL_GEZIEN = b.id; localStorage.setItem('belGezien', b.id);
+  if (Date.now() / 1000 - b.tijd > 120) return;            // oude melding (bv. na herladen): niet tonen
+  belTonen(b);
+}
+function belTonen(b) {
+  document.getElementById('belmelding')?.remove(); clearTimeout(BEL_TIMER);
+  const el = document.createElement('div'); el.id = 'belmelding';
+  const doel = [...document.querySelectorAll('.kaart.klok, .kaart.weer')].map(k => k.getBoundingClientRect()).filter(r => r.width);
+  if (doel.length && PAGINA === 'overzicht') {
+    const l = Math.min(...doel.map(r => r.left)), t = Math.min(...doel.map(r => r.top)), r = Math.max(...doel.map(r => r.right)), o = Math.max(...doel.map(r => r.bottom));
+    Object.assign(el.style, {left: l + 'px', top: t + 'px', width: (r - l) + 'px', height: (o - t) + 'px'});
+  } else el.classList.add('midden');
+  const tijd = new Date(b.tijd * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
+  el.innerHTML = `<div class="bm-foto">${b.foto ? `<img src="/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}" alt="">` : ''}<i class="bm-golf"></i><i class="bm-golf twee"></i></div>
+    <div class="bm-tekst"><span class="bm-bel">${icoon('bel', '#ff9f0a')}</span><div><b>${I18N.t ? I18N.t('Er wordt aangebeld') : 'Er wordt aangebeld'}</b><span>${esc(b.naam)} · ${tijd}</span></div></div>`;
+  el.onclick = () => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
+  document.body.appendChild(el);
+  BEL_TIMER = setTimeout(() => el.onclick(), 60000);
 }
 
 // ── stofzuiger (Roborock) ──
@@ -1156,6 +1193,7 @@ function bijwerken(s) {
   PLAATS = s.plaats || '';
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
   TEK = (s.uiterlijk && s.uiterlijk.tekening) || {};
+  belControle(s);
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
   HOOFDCAM = s.uiterlijk && s.uiterlijk.camera_hoofd_aan === false ? null : hcl.find(c => c.id === hc) || null;
   WEER_AAN = !s.bronnen || 'weer' in s.bronnen;

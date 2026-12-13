@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.44.0"
+VERSIE = "0.45.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -165,6 +165,13 @@ def _tado():
     return {"status": "ok" if b.ok else "fout", "fout": b.fout, "leeftijd": b.status()["leeftijd"], **b.waarden}
 
 
+def _ezviz():
+    b = verzamelaar.bronnen.get("ezviz")
+    if not b:
+        return {"status": "uit"}
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
+
+
 def _roborock():
     b = verzamelaar.bronnen.get("roborock")
     if not b:
@@ -208,6 +215,7 @@ def state():
         "anker": _bronwaarden("anker"),
         "prijzen": _bronwaarden("prijzen"),
         "roborock": _roborock(),
+        "ezviz": _ezviz(),
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
         "tado": _tado(),
@@ -588,6 +596,80 @@ def roborock_kaart(duid: str):
     if not png:
         raise HTTPException(404, "Geen kaart")
     return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/ezviz/{serie}/foto.jpg")
+def ezviz_foto(serie: str):
+    """Foto van de laatste gebeurtenis (aanbellen of beweging) van een EZVIZ-apparaat."""
+    b = verzamelaar.bronnen.get("ezviz")
+    data = b.foto(serie) if b else None
+    if not data:
+        raise HTTPException(404, "Geen foto")
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/admin/ezviz/test")
+def ezviz_test(request: Request):
+    """Doet alsof er wordt aangebeld, om de melding op het dashboard te zien (met de laatste foto als die er is)."""
+    eis_admin(request)
+    b = verzamelaar.bronnen.get("ezviz")
+    if not b:
+        raise HTTPException(404, "Zet EZVIZ eerst aan en log in.")
+    import time as _t
+    serie = next(iter(b.fotos), None) or next(iter(b.vorige), "test")
+    naam = next((a["naam"] for a in b.waarden.get("apparaten", []) if a["id"] == serie), "Deurbel")
+    b.teller += 1
+    b.bel = {"id": f"test-{b.teller}-{int(_t.time())}", "serie": serie, "naam": naam, "tijd": int(_t.time()),
+             "foto": serie in b.fotos}
+    b.waarden = {**b.waarden, "bel": b.bel}
+    return {"ok": True}
+
+
+EZVIZ_KOPPEL = {}
+
+
+@app.post("/api/admin/ezviz/login")
+async def ezviz_login(request: Request):
+    """Inloggen in stappen: wachtwoord → eventueel plaatje (captcha, typ je zelf over) → eventueel code per sms/e-mail."""
+    eis_admin(request)
+    from . import ezviz
+    body = await request.json()
+    try:
+        if body.get("code"):
+            if not EZVIZ_KOPPEL.get("k"):
+                raise HTTPException(400, "Begin opnieuw met inloggen.")
+            uit = await asyncio.to_thread(EZVIZ_KOPPEL["k"].met_code, str(body["code"]).strip())
+        elif body.get("captcha"):
+            if not EZVIZ_KOPPEL.get("k"):
+                raise HTTPException(400, "Begin opnieuw met inloggen.")
+            uit = await asyncio.to_thread(EZVIZ_KOPPEL["k"].met_captcha, str(body["captcha"]).strip())
+        else:
+            e = cfg["bronnen"].get("ezviz", {})
+            email = str(body.get("email") or e.get("email") or "").strip()
+            pw = str(body.get("password") or "")
+            if pw == "__ingevuld__" or not pw:
+                pw = e.get("password", "")
+            if "@" not in email and not email.replace("+", "").isdigit():
+                raise HTTPException(400, "Vul het e-mailadres (of telefoonnummer) van je EZVIZ-account in.")
+            if not pw:
+                raise HTTPException(400, "Vul je EZVIZ-wachtwoord in.")
+            k = await asyncio.to_thread(ezviz.Koppelen, email, pw, e.get("url") or ezviz.URL)
+            EZVIZ_KOPPEL.clear()
+            EZVIZ_KOPPEL.update(k=k, email=email, pw=pw)
+            uit = await asyncio.to_thread(k.start)
+    except HTTPException:
+        raise
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(400, f"EZVIZ: {e}")
+    if uit["stap"] != "klaar":
+        return uit
+    e = cfg["bronnen"].setdefault("ezviz", {})
+    e.update(aan=True, email=EZVIZ_KOPPEL["email"], password=EZVIZ_KOPPEL["pw"], token=uit["token"])
+    e.setdefault("interval", 20)
+    EZVIZ_KOPPEL.clear()
+    config.opslaan(cfg)
+    await verzamelaar.starten(cfg)
+    return {"stap": "klaar"}
 
 
 ROBOROCK_KOPPEL = {}
