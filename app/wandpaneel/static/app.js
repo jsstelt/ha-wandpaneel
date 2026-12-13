@@ -533,7 +533,11 @@ document.addEventListener('click', async e => {
 let AUTO_THUIS = null;
 function autoThuis(s) {
   const sc = document.querySelector('.scene'); if (!sc) return;
-  const v = autoHoofd(s), thuis = !v || v.afstand == null || v.afstand <= .1;
+  const v = autoHoofd(s);
+  // even geen gegevens van de auto (bv. na een herstart van de koppeling): laatst bekende plek houden, niet heen en weer rijden
+  if ((!v || v.afstand == null) && AUTO_THUIS !== null) return;
+  const thuis = !v || v.afstand == null ? localStorage.getItem('autoThuis') !== '0' : v.afstand <= .1;
+  if (v && v.afstand != null) localStorage.setItem('autoThuis', thuis ? '1' : '0');
   if (thuis === AUTO_THUIS && sc.classList.contains('auto-weg') === !thuis) return;
   if (AUTO_THUIS === null || !sc.dataset.autoKlaar) { sc.classList.add('auto-direct'); requestAnimationFrame(() => requestAnimationFrame(() => sc.classList.remove('auto-direct'))); }
   sc.dataset.autoKlaar = '1';
@@ -1221,7 +1225,7 @@ function sonosTekenen() {
 
 // ── weer en klok ──
 function weerTekenen(wd) {
-  const kop = $('#weerkop'); if (kop && !kop.closest('.toon-meldingen')) kop.textContent = weerKop();
+  if (!document.querySelector('.kaart.weer.toon-meldingen')) kopZetten(false);
   const el = $('#weer'); if (!el) return;
   if (!wd) { el.innerHTML = '<div class="sub">Geen weergegevens</div>'; return; }
   const [, tekst] = weerSoort(wd.code, wd.dag);
@@ -1285,6 +1289,7 @@ function meldingenTekenen(s) {
     meldingenTekenen(LAATST || {});
   });
   if (!MELDINGEN.length && MELDING_STAND) meldingWissel(false);
+  if (!MELDING_STAND) kopZetten(false);
   if (MELDINGEN.length && !MELDING_TIMER) MELDING_TIMER = setInterval(() => meldingWissel(!MELDING_STAND), 10000);
   if (!MELDINGEN.length) { clearInterval(MELDING_TIMER); MELDING_TIMER = null; }
 }
@@ -1292,8 +1297,19 @@ function meldingWissel(aan) {
   MELDING_STAND = aan && MELDINGEN.length > 0;
   const k = document.querySelector('.kaart.weer'); if (!k) return;
   k.classList.toggle('toon-meldingen', MELDING_STAND);
-  const kop = $('#weerkop'); if (kop) kop.textContent = MELDING_STAND ? (I18N.t ? I18N.t('Meldingen') : 'Meldingen') : weerKop();
+  kopZetten(MELDING_STAND);
 }
+// kop van de weerkaart: bij het weer een tellertje met het aantal meldingen (tik op de kaart = meteen de meldingen)
+function kopZetten(meld) {
+  const kop = $('#weerkop'); if (!kop) return;
+  const n = MELDINGEN.length;
+  kop.innerHTML = meld ? esc(I18N.t ? I18N.t('Meldingen') : 'Meldingen') : esc(weerKop()) + (n ? `<span class="mld-teller">${icoon('bel', '#ff9f0a')}${n}</span>` : '');
+}
+document.addEventListener('click', e => {
+  const k = e.target.closest && e.target.closest('.kaart.weer'); if (!k || e.target.closest('.mld') || !MELDINGEN.length) return;
+  meldingWissel(!MELDING_STAND);
+  clearInterval(MELDING_TIMER); MELDING_TIMER = setInterval(() => meldingWissel(!MELDING_STAND), 10000);   // opnieuw 10 s vanaf de tik
+});
 function klokTekenen() {
   const d = new Date(), k = $('#klok'); if (!k) return;
   k.textContent = d.toTimeString().slice(0, 5);

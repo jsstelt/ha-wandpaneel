@@ -103,6 +103,14 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .ov-rij{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ov-rij .tegel.groot{min-height:0;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
 .ov-rechts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-content:start}
+/* staand tablet (bv. iPad mini): klok en weer naast elkaar, muziek en camera over de volle breedte */
+@media (min-width:560px) and (max-width:899px){
+  .ov-rechts{grid-template-columns:1fr 1fr}
+  .ov-rechts .sonos,.ov-rechts .hoofdcam,.ov-rechts:not(:has(.weer)) .klok,.ov-rechts:not(:has(.klok)) .weer{grid-column:1/-1}
+  .ov-rechts .klok{display:flex;flex-direction:column;justify-content:center}
+  .ov-rechts .klok .tijd{font-size:58px}
+  .ov-rechts .sonos .media{min-height:0}
+}
 @media (min-width:900px){
   .overzicht{grid-template-columns:2fr 1fr}
   .overzicht.zonder-scene{grid-template-columns:1fr}
@@ -131,6 +139,10 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .weer #meldingen{opacity:0;visibility:hidden;transform:translateY(6px);display:flex;flex-direction:column;gap:6px;align-self:center}
 .weer.toon-meldingen #meldingen{opacity:1;visibility:visible;transform:none}
 .weer.toon-meldingen #weer{opacity:0;visibility:hidden;transform:translateY(-6px)}
+.weer{cursor:default}
+#weerkop{display:flex;align-items:center;gap:8px}
+.mld-teller{display:inline-flex;align-items:center;gap:3px;margin-left:auto;padding:1px 8px 1px 2px;border-radius:10px;background:rgba(255,159,10,.18);color:#ff9f0a;font-weight:700;letter-spacing:0;cursor:pointer}
+.mld-teller .ic{width:18px;height:18px;min-width:18px;background:none}.mld-teller .ic svg{stroke:#ff9f0a;width:80%;height:80%}
 .weer .mld{display:flex;align-items:center;gap:10px;cursor:pointer}
 .weer .mld .ic{width:34px;height:34px;min-width:34px;flex:none;background:var(--kleur)}.weer .mld .ic svg{stroke:#fff}
 .weer .mld b{font-size:16px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

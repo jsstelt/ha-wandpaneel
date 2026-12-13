@@ -89,12 +89,26 @@ class Anker(Bron):
         self.interval = max(30, int(cfg.get("interval", 60)))
         self.api = None
         self.details_tijd = 0
+        self.login_na = 0                                # na een geweigerde login pas dan opnieuw (unix-tijd)
 
     async def ophalen(self, sessie):
         from anker_solix_api import api as solix   # pas laden als Anker aan staat
         if self.api is None:
+            if time.time() < self.login_na:
+                raise RuntimeError("Anker weigert tijdelijk het inloggen (te vaak ingelogd); nieuwe poging om "
+                                   + time.strftime("%H:%M", time.localtime(self.login_na)))
             self.api = solix.AnkerSolixApi(self.cfg["email"], self.cfg["password"],
                                            self.cfg.get("land", "NL"), sessie, log)
+            # de login (token) bewaren in /data: anders logt het paneel na elke update opnieuw in, en na te vaak
+            # inloggen weigert Anker een tijd lang (fout 26161)
+            try:
+                import hashlib
+                import os
+                map_ = os.environ.get("WANDPANEEL_DATA", "/data")
+                naam = hashlib.sha1(self.cfg["email"].lower().encode()).hexdigest()[:12]
+                self.api.apisession._authFile = os.path.join(map_, f"anker-login-{naam}.json")
+            except Exception:                            # noqa: BLE001 – dan de standaardplek van de bibliotheek
+                pass
             # inloggen gebeurt vanzelf bij de eerste update-aanroep
         if time.time() - self.details_tijd > 600:
             await self.api.update_sites()
@@ -299,7 +313,9 @@ class Verzamelaar:
             except Exception as e:                       # noqa: BLE001 – bron mag nooit de app stoppen
                 bron.mislukt(e)
                 if isinstance(bron, Anker):
-                    bron.api = None                      # volgende keer opnieuw inloggen
+                    if bron.api is not None and ("26161" in str(e) or "login" in str(e).lower()):
+                        bron.login_na = time.time() + 1800   # inloggen geweigerd: een half uur met rust laten
+                    bron.api = None                      # volgende keer opnieuw (met de bewaarde login als die er is)
                 wacht = min(300, wacht * 2)
             wekker = getattr(bron, "wekker", None)        # bv. EZVIZ: pushmelding → meteen opnieuw ophalen
             if wekker is None:

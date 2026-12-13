@@ -12,7 +12,7 @@ a{color:var(--acc);text-decoration:none}
 .terug::before{content:"";width:10px;height:10px;border-left:2.5px solid var(--acc);border-bottom:2.5px solid var(--acc);transform:rotate(45deg);margin-right:2px}
 h1{font-size:34px;font-weight:700;letter-spacing:.3px;margin:4px 4px 14px}
 /* groepkop en voetnoot */
-h2{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.2px;color:var(--sub);margin:26px 16px 7px}
+h2{font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--tekst);margin:30px 16px 8px}
 .voet{font-size:13px;color:var(--sub);margin:7px 16px 0;line-height:1.4}
 /* groep = afgeronde lijst */
 .card{background:var(--groep);border-radius:12px;overflow:hidden}
