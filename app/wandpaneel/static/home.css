@@ -167,6 +167,13 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .volume input::-moz-range-thumb{width:0;height:28px;border:0}
 .scene .autolaag{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter 1s}
 .scene.nacht .autolaag{filter:brightness(.55) saturate(.75)}
+/* auto weg: rijdt achteruit naar links weg (optrekken), komt vooruit van links aanrijden (afremmen) */
+.scene .autowagen{transition:transform 4s cubic-bezier(.2,.75,.35,1),opacity .6s 0s}
+.scene.auto-weg .autowagen{transform:translateX(-340px);opacity:0;transition:transform 4.5s cubic-bezier(.55,0,.85,.45),opacity .8s 3.7s;pointer-events:none}
+.scene.auto-weg .autowagen *{pointer-events:none!important}
+.scene .laadkabel{transition:opacity .6s 3.6s}
+.scene.auto-weg .laadkabel{opacity:0;transition:opacity .4s}
+.scene.auto-direct .autowagen,.scene.auto-direct .laadkabel{transition:none!important}
 
 /* ── paginaknoppen bovenaan ── */
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}

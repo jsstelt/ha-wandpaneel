@@ -98,9 +98,9 @@ function autolaag(auto) {
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
   <rect x="250.5" y="301" width="7" height="8" rx="1.5" fill="#1d2a3a"/>
   <circle cx="254" cy="313" r="1.6" fill="#3ddc4a"/>
-  ${autoFoto(soort)}
+  <g class="autowagen">${autoFoto(soort)}</g>
   <!-- laadkabel naar de laadklep -->
-  <path d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
+  <path class="laadkabel" d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
 }
 // tekening: auto, thuisaccu en buitenunit; 'auto' = automatisch (alleen als er een meter of gegevens voor zijn)
@@ -218,7 +218,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <rect x="504" y="281.5" width="32" height="19" rx="1.2" fill="#121418"/>
     <rect class="scherm" x="505.3" y="282.8" width="29.4" height="16.4" fill="url(#ei-tvbeeld)"/>
     <path d="M505.3 282.8h29.4l-13 16.4h-16.4z" fill="#ffffff" opacity=".07"/></g>
-  ${heeftLader() ? autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') + autoAccuBadge(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') : ''}
+  ${heeftLader() ? '<g class="autowagen">' + autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') + autoAccuBadge(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') + '</g>' : ''}
   <clipPath id="buitenmaan"><path clip-rule="evenodd" d="M0 0H800V450H0ZM148 90a27 27 0 1 0 54 0a27 27 0 1 0-54 0Z"/></clipPath>
   <g clip-path="url(#buitenmaan)">
     <g class="ei-shuttle"><path d="M-8.6 2.9Q-8.4 1.3 -5.5 1.2H6.8Q7.8 1.2 7.8 2.9Q7.8 4.6 6.8 4.6H-5.5Q-8.4 4.5 -8.6 2.9Z" fill="#e8772e"/><path d="M-5.5 4.6H6.8Q7.8 4.6 7.8 2.9" fill="none" stroke="#a8501a" stroke-width=".5"/><path d="M5 1.5L9 4.2H6Z" fill="#e8e8ea"/><path class="vlam" d="M7.2 -.5Q11.5 0 7.2 .5Z" fill="#ffb347"/>
@@ -504,6 +504,16 @@ function autoLocatie(v) {
   const af = v.afstand != null ? (v.afstand < 10 ? getal(v.afstand, 1) : getal(v.afstand, 0)) + ' km van huis' : '';
   return `<div class="stats">${stat('Locatie', af || 'Onderweg')}</div>
     <iframe class="autokaart" loading="lazy" title="Locatie van de auto" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${v.lat.toFixed(5)},${v.lon.toFixed(5)}"></iframe>`;
+}
+// auto alleen in de tekening als hij thuis is (binnen 100 m, volgens de locatie uit de auto); rijdt van links aan en naar links weg
+let AUTO_THUIS = null;
+function autoThuis(s) {
+  const sc = document.querySelector('.scene'); if (!sc) return;
+  const v = autoHoofd(s), thuis = !v || v.afstand == null || v.afstand <= .1;
+  if (thuis === AUTO_THUIS && sc.classList.contains('auto-weg') === !thuis) return;
+  if (AUTO_THUIS === null || !sc.dataset.autoKlaar) { sc.classList.add('auto-direct'); requestAnimationFrame(() => requestAnimationFrame(() => sc.classList.remove('auto-direct'))); }
+  sc.dataset.autoKlaar = '1';
+  AUTO_THUIS = thuis; sc.classList.toggle('auto-weg', !thuis);
 }
 function autoBadge(s) {
   const e = document.querySelector('.eieren .ei-autoaccu'); if (!e) return;
@@ -1494,6 +1504,7 @@ function bijwerken(s) {
   meldingenTekenen(s);
   histHalen();
   autoBadge(s);
+  autoThuis(s);
   meterTekenen(s);
 }
 
