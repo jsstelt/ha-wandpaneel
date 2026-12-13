@@ -421,10 +421,10 @@ const PAGINAS = [
   {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
   {id: 'energie', naam: 'Zon en accu', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
-  {id: 'hue', naam: 'Hue', ico: 'lamp', kleur: '#bf5af2', toon: s => s.hue && s.hue.status !== 'uit'},
+  {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
   {id: 'stofzuiger', naam: 'Stofzuiger', ico: 'robot', kleur: '#5e5ce6', toon: s => s.roborock && s.roborock.status !== 'uit'},
-  {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit')},
+  {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
 if (PAGINA === 'cameras' || PAGINA === 'jablotron') PAGINA = 'beveiliging';   // vroeger twee losse pagina's
@@ -694,7 +694,7 @@ function hueBewerk(b) {
   ind.lampen = ind.lampen || {}; ind.samen = ind.samen || [];
   const schuif = (lijst, id, d) => { const i = lijst.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= lijst.length) return false; [lijst[i], lijst[j]] = [lijst[j], lijst[i]]; return true; };
   const a = b.dataset.he;
-  if (a === 'aan' || a === 'klaar') { HUE_EDIT = a === 'aan'; HUE_KEUS.clear(); pgHtml = ''; paginaTekenen(LAATST); return; }
+  if (a === 'aan' || a === 'klaar') { HUE_EDIT = ORDENEN = a === 'aan'; /* ook de schakelaars eronder */ HUE_KEUS.clear(); pgHtml = ''; paginaTekenen(LAATST); return; }
   if (a === 'kamer') {
     const ids = kamers.map(k => k.id);
     if (schuif(ids, b.dataset.id, +b.dataset.d)) { ind.kamers = ids; hueIndOpslaan(ind); }
@@ -883,7 +883,7 @@ document.addEventListener('click', e => {
 // ── Jablotron: PG-uitgangen (schakelaars) van de alarmcentrale ──
 function jablotronPagina(s) {
   const j = s.jablotron || {status: 'uit'}, lijst = volgordeToepassen('jablotron', j.schakelaars || []), secties = j.secties || [];
-  if (!lijst.length && !secties.length) return leeg('Jablotron: ' + esc(j.fout || 'nog geen schakelaars'));
+  if (!secties.length) return j.fout ? leeg('Jablotron: ' + esc(j.fout)) : '';
   const STAND = {ARM: ['Ingeschakeld', '#ff453a'], PARTIAL_ARM: ['Deels ingeschakeld', '#ff9f0a'], DISARM: ['Uitgeschakeld', '#30d158']};
   const alarm = !secties.length ? '' : `<h2>Alarm</h2><div class="kaarten">${secties.map(a => {
     const [tekst, kleur] = STAND[a.stand] || ['Onbekend', '#8e8e93'];
@@ -891,9 +891,15 @@ function jablotronPagina(s) {
     return `<div class="kaart"><div class="kaartrij">${icoon('schild', kleur)}<div><b>${esc(a.naam)}</b><div class="sub">${tekst}${a.kan ? '' : ' · alleen lezen'}</div></div></div>
       <div class="jbknoppen">${knop('ARM', 'Inschakelen')}${a.deels ? knop('PARTIAL_ARM', 'Deels') : ''}${knop('DISARM', 'Uitschakelen')}</div></div>`;
   }).join('')}</div>`;
-  return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + alarm + (!lijst.length ? '' : `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
-    ${icoon('schild', p.aan ? '#30d158' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${p.aan ? 'Aan' : 'Uit'}${p.kan ? '' : ' · alleen lezen'}</div></div>
-    <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`);
+  return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + alarm;
+}
+// schakelaars (PG-uitgangen) van Jablotron: staan bij Verlichting
+const jbSchakelaars = s => (s.jablotron && s.jablotron.status !== 'uit' && s.jablotron.schakelaars) || [];
+function jbSchakelaarsHtml(s) {
+  const lijst = volgordeToepassen('jablotron', jbSchakelaars(s));
+  return !lijst.length ? '' : `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
+    ${icoon('lamp', p.aan ? '#ffcc00' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${p.aan ? 'Aan' : 'Uit'}${p.kan ? '' : ' · alleen lezen'}</div></div>
+    <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`;
 }
 // codeklavier voor het uitschakelen van het alarm: de code gaat alleen mee met deze ene opdracht
 function codeKlavier(sid) {
@@ -936,7 +942,12 @@ function stofzuigerPagina(s) {
       <div class="jbknoppen">${v.actief ? knop('pauze', 'Pauze', false) : knop('start', 'Start', false)}${knop('dock', 'Naar dock', v.code === 'returning_home')}${knop('zoek', 'Zoek', false)}</div></div>`;
   }).join('')}</div>`;
 }
-const PAGINAHTML = {beveiliging: beveiligingPagina, stofzuiger: stofzuigerPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: huePagina, klimaat: klimaatPagina};
+// verlichting: Hue-lampen plus de schakelaars van Jablotron
+function verlichtingPagina(s) {
+  const hue = s.hue && s.hue.status !== 'uit', jb = jbSchakelaarsHtml(s);
+  return (hue || !jb ? huePagina(s) : '') + jb;
+}
+const PAGINAHTML = {beveiliging: beveiligingPagina, stofzuiger: stofzuigerPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: verlichtingPagina, klimaat: klimaatPagina};
 // ── volgorde van kaarten per lijst (muziek, kWh-meters, stekkers, omvormers, tado, adax, camera's, jablotron) ──
 // opgeslagen op de server (cfg.volgorde), dus gelijk op alle schermen; muziek bepaalt ook de volgorde op de homepagina
 let VOLGORDE = {}, ORDENEN = false;
@@ -970,7 +981,7 @@ function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
   let html = PAGINAHTML[PAGINA](s);
-  if (html.includes('data-vl=')) html = `<button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button>` + html;
+  if (html.includes('data-vl=') && !html.includes('class="huebalk')) html = `<div class="ordenbalk"><button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button></div>` + html;
   if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; ordenPijlen(el); if (PAGINA === 'beveiliging') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
 }
 async function post(url, body) {

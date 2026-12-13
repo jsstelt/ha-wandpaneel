@@ -442,7 +442,9 @@ body.licht .ring .ring-tekst b,body.licht .ring .ring-tekst span{color:color-mix
 body.licht .vm-lijn.gas .vm-w{color:color-mix(in srgb,var(--mk-gas) 72%,#000)}body.licht .vm-lijn.water .vm-w{color:color-mix(in srgb,var(--mk-water) 72%,#000)}
 @media (prefers-reduced-motion:reduce){.vm-baan i,.ring .boog{animation:none}}
 /* volgorde aanpassen (knop Volgorde op een pagina): pijltjes op elke kaart */
-#ordenknop{float:right;margin:2px 0 0 10px}
+/* eigen rij rechtsboven: valt nooit over kaarten of camerabeeld heen */
+.ordenbalk{display:flex;justify-content:flex-end;margin:0 0 6px}
+.ordenbalk+h2{margin-top:0}
 #ordenknop,.huebalk .volgknop{padding:7px 14px;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:600;
   background:var(--tegel);color:var(--tekst);border:1px solid var(--rand);cursor:pointer;backdrop-filter:blur(20px)}
 .huebalk .volgknop{font-weight:600;font-size:14px}
