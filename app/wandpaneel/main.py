@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.59.0"
+VERSIE = "0.60.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -154,7 +154,10 @@ def _jablotron():
     b = verzamelaar.bronnen.get("jablotron")
     if not b:
         return {"status": "uit"}
-    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
+    w = dict(b.waarden)
+    verborgen = set(cfg["bronnen"].get("jablotron", {}).get("verborgen") or [])   # zones die in de instellingen uit staan
+    w["secties"] = [s for s in w.get("secties", []) if s.get("id") not in verborgen]
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **w}
 
 
 def _tado():

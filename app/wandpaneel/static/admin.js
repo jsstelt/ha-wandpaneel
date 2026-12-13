@@ -215,7 +215,7 @@ async function laden() {
   hueTekenen(d.bronnen.hue);
   tadoTekenen(d.bronnen.tado);
   roborockTekenen(d.bronnen.roborock);
-  autoTekenen(d.bronnen.auto);
+  autoKoppelingTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
@@ -274,7 +274,10 @@ $('#opslaan').onclick = async () => {
       sonos: {aan: PLUGIN_AAN.sonos, spelers: spelers.filter(m => m.host.trim())},
       wiim: {aan: PLUGIN_AAN.wiim, spelers: WIIM.filter(m => m.host.trim())},
       jablotron: {aan: PLUGIN_AAN.jablotron, email: $('#jb-email').value.trim(), password: $('#jb-pw').value || '__ingevuld__',
-                  pin: $('#jb-pin').value || '__ingevuld__', interval: +$('#jb-int').value || 60},
+                  pin: $('#jb-pin').value || '__ingevuld__', interval: +$('#jb-int').value || 60,
+                  // zones die nu in de lijst staan bijwerken; de rest (lijst nog niet geladen) houdt zijn keuze
+                  verborgen: (() => { const vak = [...document.querySelectorAll('#jb-lijst input[data-jb]')], inLijst = new Set(vak.map(i => i.dataset.jb));
+                    return [...((cfg.bronnen.jablotron || {}).verborgen || []).filter(id => !inLijst.has(id)), ...vak.filter(i => !i.checked).map(i => i.dataset.jb)]; })()},
       hikvision: {aan: PLUGIN_AAN.hikvision, gebruiker: $('#hk-gebruiker').value.trim(), password: $('#hk-pw').value || '__ingevuld__',
                   lijst: HKLIJST.filter(a => a.host.trim()).map(a => ({...a, host: a.host.trim(), kanaal: String(a.kanaal || '').trim()}))},
       weer: {aan: PLUGIN_AAN.weer},
@@ -500,6 +503,9 @@ function jbLaden(st) {
   $('#jb-pw').value = ''; $('#jb-pw').placeholder = j.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
   $('#jb-pin').value = ''; $('#jb-pin').placeholder = j.pin ? 'ingevuld – leeg laten = niet wijzigen' : 'nodig om te schakelen';
   $('#st-jb').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {schakelaars: (st.waarden.schakelaars || []).map(p => p.naam)} : {}}) : '';
+  // per zone (sectie): tonen op het dashboard of niet
+  const verborgen = new Set(j.verborgen || []), zones = (st && st.waarden && st.waarden.secties) || [];
+  $('#jb-lijst').innerHTML = zones.length ? '<div class="rij"><span class="sub">Zones op het dashboard</span></div>' + zones.map(z => `<div class="rij"><span>${esc(z.naam)}${z.systeem ? `<span class="sub"> · ${esc(z.systeem)}</span>` : ''}</span><input type="checkbox" class="schakel" data-jb="${esc(z.id)}" ${verborgen.has(z.id) ? '' : 'checked'} aria-label="${esc(z.naam)} op het dashboard"></div>`).join('') : '';
 }
 
 // ── Hikvision (ISAPI) ──
@@ -638,7 +644,7 @@ $('#ez-test').onclick = async () => {
 };
 
 // ── Skoda / Volkswagen: accu van de auto ──
-function autoTekenen(st) {
+function autoKoppelingTekenen(st) {
   const a = cfg.bronnen.auto || {};
   $('#au-vin').value = a.vins || ''; $('#au-email').value = a.email || ''; $('#au-merk').value = a.merk || 'VOLKSWAGEN_PASSENGER_CARS';
   $('#au-key').value = ''; $('#au-key').placeholder = a.api_key ? 'ingevuld – leeg laten = niet wijzigen' : 'uit de MyŠkoda-app';

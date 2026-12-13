@@ -34,7 +34,7 @@ STANDAARD = {
         # Hikvision via ISAPI; lijst: [{id, host, naam, kanaal}] (kanaal leeg = alle kanalen van een recorder)
         "hikvision": {"aan": False, "gebruiker": "", "password": "", "lijst": []},
         # Jablotron via de MyJABLOTRON-cloud: PG-uitgangen; pin = gebruikerscode van de centrale (om te schakelen)
-        "jablotron": {"aan": False, "email": "", "password": "", "pin": "", "interval": 60},
+        "jablotron": {"aan": False, "email": "", "password": "", "pin": "", "interval": 60, "verborgen": []},
         "tado": {"aan": False, "sleutel": "", "interval": 900},
         # EZVIZ-cloud (deurbel/camera's): token via inloggen in de instellingen, verificatiecode voor versleutelde foto's
         "ezviz": {"aan": False, "email": "", "password": "", "token": {}, "url": "apiieu.ezvizlife.com", "verificatiecode": "", "interval": 20},

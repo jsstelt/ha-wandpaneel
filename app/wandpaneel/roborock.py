@@ -8,11 +8,13 @@ Config (bronnen.roborock): {"aan", "email", "sessie": UserData als dict, "base_u
 import asyncio
 import inspect
 import logging
+from pathlib import Path
 import time
 
 from .bronnen import Bron
 
 log = logging.getLogger("wandpaneel.roborock")
+KAARTMAP = Path("/data")
 
 TOESTAND = {
     "starting": "Start", "charger_disconnected": "Losgekoppeld", "idle": "Klaar", "remote_control_active": "Op afstand",
@@ -60,6 +62,13 @@ class Roborock(Bron):
         self.beheer = None
         self.apparaten = {}                              # duid → RoborockDevice
         self.kaarten = {}                                # duid → (tijd, png-bytes)
+        self.kaartpogingen = {}                          # duid → tijd van de laatste poging
+        # laatst bekende kaarten van schijf: na een herstart staat de kaart er meteen weer
+        for p in KAARTMAP.glob("roborock-kaart-*.png"):
+            try:
+                self.kaarten[p.stem.removeprefix("roborock-kaart-")] = (p.stat().st_mtime, p.read_bytes())
+            except OSError:
+                pass
         self.slot = asyncio.Lock()
 
     async def _verbinden(self):
@@ -83,10 +92,11 @@ class Roborock(Bron):
         self.beheer, self.apparaten = None, {}
 
     async def _kaart(self, duid, props, actief):
-        """Kaart als PNG: tijdens het zuigen elke minuut, anders elke 10 minuten."""
-        oud = self.kaarten.get(duid)
-        if oud and time.time() - oud[0] < (60 if actief else 600):
+        """Kaart als PNG: tijdens het zuigen elke minuut, anders elke 10 minuten; mislukt het, na een minuut opnieuw."""
+        oud, poging = self.kaarten.get(duid), self.kaartpogingen.get(duid, 0)
+        if time.time() - poging < 60 or (oud and time.time() - oud[0] < (60 if actief else 600)):
             return
+        self.kaartpogingen[duid] = time.time()
         mc = getattr(props, "map_content", None)
         if not mc:
             return
@@ -95,9 +105,12 @@ class Roborock(Bron):
             png = getattr(mc, "image_content", None)
             if png:
                 self.kaarten[duid] = (time.time(), png)
-        except Exception as e:                           # noqa: BLE001 – kaart is bijzaak
+                try:
+                    (KAARTMAP / f"roborock-kaart-{duid}.png").write_bytes(png)
+                except OSError as e:
+                    log.info("roborock kaart bewaren: %s", e)
+        except Exception as e:                           # noqa: BLE001 – kaart is bijzaak; de laatst bekende blijft staan
             log.info("roborock kaart %s: %s", duid, e)
-            self.kaarten[duid] = (time.time(), oud[1] if oud else None)
 
     async def ophalen(self, sessie):
         async with self.slot:
@@ -111,6 +124,8 @@ class Roborock(Bron):
                 props = d.v1_properties
                 item = {"id": duid, "naam": d.name, "online": bool(d.is_connected),
                         "lokaal": bool(getattr(d, "is_local_connected", False))}
+                k = self.kaarten.get(duid)                # laatst bekende kaart altijd meegeven
+                item["kaart"] = int(k[0]) if k and k[1] else None
                 if not props:
                     item["fout"] = "dit model wordt nog niet ondersteund"
                     lijst.append(item)
