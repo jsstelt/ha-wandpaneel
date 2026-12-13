@@ -136,7 +136,7 @@ h2::after{border-color:rgba(255,255,255,.75)}
 /* weer en meldingen in hetzelfde vak: overvloeien, de kaart blijft even hoog */
 .weer .wisselvak{display:grid}
 .weer .wisselvak>#weer,.weer .wisselvak>#meldingen{grid-area:1/1;transition:opacity .6s,transform .6s}
-.weer #meldingen{opacity:0;visibility:hidden;transform:translateY(6px);display:flex;flex-direction:column;gap:6px;align-self:center}
+.weer #meldingen{opacity:0;visibility:hidden;transform:translateY(6px);display:flex;flex-direction:column;gap:6px;align-self:start}
 .weer.toon-meldingen #meldingen{opacity:1;visibility:visible;transform:none}
 .weer.toon-meldingen #weer{opacity:0;visibility:hidden;transform:translateY(-6px)}
 .weer{cursor:default}

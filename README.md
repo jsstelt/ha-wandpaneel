@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.71.0: meldingen in de weerkaart bovenaan uitgelijnd
 - v0.70.0: Anker: na een geweigerde login probeert het paneel niet meer vanzelf (anders blokkeert Anker het account); opnieuw na Bewaar bij Anker of na 6 uur, ook na een herstart
 - v0.69.0: staand tablet (iPad mini): klok en weer naast elkaar, muziek over de volle breedte; auto rijdt niet heen en weer als de auto even geen gegevens geeft; kopjes in de instellingen groter en vet; Anker bewaart de login in /data en wacht na een geweigerde login een half uur (fout 26161); tellertje met meldingen in de weerkaart, tik = meldingen
 - v0.68.0: nieuw tabblad Automatisering in de instellingen: scènes (één knop op het dashboard die meerdere dingen tegelijk schakelt) en regels (als dit, dan dat), met Hue, stekkers, Jablotron, muziek, tado, Adax, stofzuigers en meldingen
