@@ -55,8 +55,8 @@ function zet(id, status, aan) {
 const STROMEN = {
   klassiek: {
     'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-    'accu-uit': ['M597 284V276H456', '#35a7ff'],
-    'accu-in':  ['M456 276H597V284', '#35a7ff'],
+    'accu-uit': ['M597 294V276H456', '#35a7ff'],
+    'accu-in':  ['M456 276H597V294', '#35a7ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
     'auto':     ['M440 296V343Q440 355 428 355H264Q252 355 252 343V337', '#2ee6c8'],
@@ -156,6 +156,8 @@ function autoAccuBadge(soort) {
     <path class="flits" d="M-9.6 -2.6L-11.6 .4H-10L-10.8 2.8L-8.6 -.6H-10.2Z" fill="#0b1220"/>
     <text class="tekst" x="-1.5" y="3.3" font-size="9" font-weight="600" fill="#fff"></text></g>`;
 }
+const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M524.5 235h15v26h-15Z'], ['droog', 'M541.5 235h15v26h-15Z'],
+  ...(heeftAccu() ? [['accu', 'M579 294h36v33h-36Z']] : []), ...(buitenUnit() ? [['airco', 'M380 296h44v36h-44Z']] : [])];
 const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan'; const u = new Date().getHours(); return u >= 18 && u < 23; };
 setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
 const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 800 450" aria-hidden="true">
@@ -171,7 +173,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <linearGradient id="ei-bo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
     <linearGradient id="ei-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
   </defs>
-  <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="288.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
+  <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
   <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
   <clipPath id="ei-trommel-w"><circle cx="532" cy="249.5" r="4.1"/></clipPath><clipPath id="ei-trommel-d"><circle cx="549" cy="249.5" r="4.1"/></clipPath>
   ${[['was', 532, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6']], ['droog', 549, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6']]].map(([k, cx, tint, kl]) => `<g class="ei-${k}">
@@ -227,6 +229,10 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <path d="M-6 -4Q-6 -6.6 -2.5 -6.4Q1 -6.2 3.5 -5.6Q5.4 -5 5 -3Q4.6 -1.9 2 -2L-4 -2.1Q-6 -2.3 -6 -4Z" fill="#141416"/>
     <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
     <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
+  <!-- vinkje boven wasmachine/droger als het programma net klaar is -->
+  ${[['was', 532], ['droog', 549]].map(([k, cx]) => `<g class="ei-klaar ei-klaar-${k}"><circle cx="${cx}" cy="230.5" r="3.6" fill="#30d158" stroke="#fff" stroke-width=".7"/><path d="M${cx - 1.7} 230.6l1.2 1.3 2.3-2.6" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
+  <!-- tikvlakken: popup met de actuele stand -->
+  ${INFOVLAK().map(([k, p]) => `<path class="infoklik" data-info="${k}" d="${p}" fill="transparent"/>`).join('')}
   <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/>
 </svg>`;
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
@@ -1140,6 +1146,85 @@ function lichtTekenen(s) {
 }
 
 // ── lampjes op de thuisaccu: 1 per 25 %, bij laden knippert het volgende lampje ──
+// ── programma van wasmachine en droger: bezig sinds / klaar om, uit het verbruik van de stekker ──
+// klaar = minstens 5 minuten onder de drempel na een periode erboven (korte pauzes tijdens het programma tellen niet)
+const WASNAAM = {was: /was|washer|washing/i, droog: /droger|droog|dryer/i};
+const wasMeter = (k, meters) => (meters || []).find(m => WASNAAM[k].test(m.naam || '') && !/vaat/i.test(m.naam || ''));
+const PROG = {}, PAUZE = 5 * 60000;
+function histProgramma(m) {
+  const r = HIST && HIST.reeks['m:' + m.id]; if (!r || !r.length) return null;
+  const grens = Math.max(5, drempel(m)), aan = p => (p[1] || 0) > grens;
+  let i = r.length - 1; while (i >= 0 && !aan(r[i])) i--;
+  if (i < 0) return {};
+  let j = i; while (j > 0 && (aan(r[j - 1]) || (j > 1 && aan(r[j - 2])))) j--;
+  const laatst = (r[i][0] + 600) * 1000;
+  return {start: r[j][0] * 1000, laatst, klaar: Date.now() - laatst > PAUZE ? laatst : null};
+}
+function programmaBijwerken(meters) {
+  const nu = Date.now();
+  for (const k of Object.keys(WASNAAM)) {
+    const m = wasMeter(k, meters); if (!m) continue;
+    const p = PROG[m.id] || (PROG[m.id] = {});
+    if (!p.uitHist && HIST) { p.uitHist = true; if (!p.start) Object.assign(p, histProgramma(m) || {}); }
+    if ((m.w || 0) > Math.max(5, drempel(m))) {
+      if (!p.start || (p.klaar && nu - p.klaar > 15 * 60000)) p.start = nu;     // nieuw programma (kreukbeveiliging kort na klaar telt mee)
+      p.klaar = null; p.laatst = nu;
+    } else if (p.start && !p.klaar && nu - (p.laatst || 0) > PAUZE) p.klaar = p.laatst;
+  }
+}
+const klokTijd = t => new Date(t).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
+const duurTekst = ms => { const min = Math.round(ms / 60000); return min < 60 ? min + ' min' : Math.floor(min / 60) + ' u ' + String(min % 60).padStart(2, '0') + ' min'; };
+function programmaStand(m) {
+  const p = PROG[m.id] || {}, nu = Date.now();
+  if (p.start && !p.klaar) return {bezig: true, tekst: 'Bezig sinds ' + klokTijd(p.start) + ' (' + duurTekst(nu - p.start) + ')'};
+  if (p.klaar && nu - p.klaar < 12 * 3600000) return {klaar: true, net: nu - p.klaar < 3600000, tekst: 'Klaar om ' + klokTijd(p.klaar) + (p.start ? ' · duurde ' + duurTekst(p.klaar - p.start) : '')};
+  return {tekst: 'Uit'};
+}
+// popup bij een tik op auto, zonnepanelen, wasmachine, droger, airco of thuisaccu
+function infoHtml(k) {
+  const s = LAATST || {}, w = s.waarden || {}, rij = (l, v) => v == null || v === '' ? '' : `<div class="ip-rij"><span>${l}</span><b>${v}</b></div>`;
+  const kop = (ico, kl, t, sub) => `<div class="kaartrij">${icoon(ico, kl)}<div><b>${esc(t)}</b>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div></div>`;
+  if (k === 'auto') {
+    const l = autoLijst(s);
+    if (!l.length) return kop('auto', '#8e8e93', 'Auto', s.auto && s.auto.fout ? s.auto.fout : 'Geen gegevens van de auto');
+    return l.map(v => kop('auto', v.laadt ? '#30d158' : '#0a84ff', v.naam || 'Auto', v.laden_tekst) + rij('Accu', v.soc != null ? Math.round(v.soc) + ' %' : null)
+      + rij('Bereik', v.bereik != null ? Math.round(v.bereik) + ' km' : null) + (v.laadt && v.vermogen ? rij('Laadvermogen', getal(v.vermogen, 1) + ' kW') : '')
+      + (v.laadt && v.klaar ? rij('Vol om', klokTijd(v.klaar)) : '')).join('<hr>');
+  }
+  if (k === 'zon') return kop('zon', '#ffcc00', 'Zonnepanelen') + rij('Opbrengst nu', w.zon != null ? watt(w.zon) : null) + rij('Vandaag', vandaagKwh('se') != null ? kwh(vandaagKwh('se')) : null);
+  if (k === 'was' || k === 'droog') {
+    const m = wasMeter(k, s.meters), naam = k === 'was' ? 'Wasmachine' : 'Droger';
+    if (!m) return kop('stekker', '#8e8e93', naam, 'Geen HomeWizard-stekker met deze naam');
+    const st = programmaStand(m);
+    return kop('stekker', st.bezig ? '#ff9f0a' : st.klaar ? '#30d158' : '#8e8e93', m.naam || naam, st.tekst) + rij('Verbruik nu', watt(m.w || 0)) + rij('Vandaag', vandaagKwh('m:' + m.id) != null ? kwh(vandaagKwh('m:' + m.id)) : null);
+  }
+  if (k === 'airco') {
+    const m = (s.meters || []).find(x => x.soort === 'airco' || x.soort === 'warmtepomp');
+    if (!m) return kop('airco', '#8e8e93', 'Airco', 'Geen meter');
+    return kop('airco', (m.w || 0) > drempel(m) ? '#5ac8fa' : '#8e8e93', m.naam || 'Airco', (m.w || 0) > drempel(m) ? 'Aan' : 'Uit') + rij('Verbruik nu', watt(m.w || 0)) + rij('Vandaag', vandaagKwh('m:' + m.id) != null ? kwh(vandaagKwh('m:' + m.id)) : null);
+  }
+  if (k === 'accu') {
+    const a = w.accu || 0;
+    return kop('accu', '#34c759', 'Thuisbatterij', a > 5 ? 'Levert aan huis' : a < -5 ? 'Laadt' : 'In rust') + rij('Lading', w.accu_soc != null ? Math.round(w.accu_soc) + ' %' : null) + rij(a < -5 ? 'Laadt met' : 'Levert', Math.abs(a) > 5 ? watt(Math.abs(a)) : null);
+  }
+  return '';
+}
+let INFO = null;
+function infoTonen(k, x, y) {
+  let el = document.getElementById('infopop');
+  if (!el) { el = document.createElement('div'); el.id = 'infopop'; el.className = 'kaart'; document.body.appendChild(el); }
+  INFO = k; el.innerHTML = infoHtml(k); el.style.display = 'block';
+  const b = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(innerWidth - b - 8, x - b / 2)) + 'px';
+  el.style.top = Math.max(8, y - h - 14 < 8 ? y + 14 : y - h - 14) + 'px';
+  clearTimeout(el._t); el._t = setTimeout(infoSluiten, 15000);
+}
+function infoSluiten() { const el = document.getElementById('infopop'); if (el) el.style.display = 'none'; INFO = null; }
+document.addEventListener('click', e => {
+  const t = e.target.closest && (e.target.closest('.infoklik') || e.target.closest('.autoklik'));
+  if (t) { infoTonen(t.dataset.info || 'auto', e.clientX, e.clientY); return; }
+  if (!(e.target.closest && e.target.closest('#infopop'))) infoSluiten();
+}, true);
 // wasmachine en droger (HomeWizard-stekkers, herkend aan de naam): trommel draait boven de drempel
 function wasDraait(meters) {
   const e = document.querySelector('.eieren'); if (!e) return;
@@ -1241,6 +1326,10 @@ function bijwerken(s) {
   lichtTekenen(s);
   accuLampjes(s.waarden || {});
   wasDraait(s.meters || []);
+  programmaBijwerken(s.meters || []);
+  { const e = document.querySelector('.eieren'); if (e) for (const k of Object.keys(WASNAAM)) { const m = wasMeter(k, s.meters); e.classList.toggle(k + '-klaar', !!(m && programmaStand(m).net)); } }
+  if (INFO) { const el = document.getElementById('infopop'); if (el) el.innerHTML = infoHtml(INFO); }
+  histHalen();
   autoBadge(s);
   meterTekenen(s);
 }

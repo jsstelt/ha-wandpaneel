@@ -264,7 +264,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .kaartrij .schakelaar{margin-left:auto;flex:none}
 
 /* ── maan: shuttle landt achter de maan, astronautje loopt over de rand ── */
-.eieren .maanklik,.eieren .deurklik{pointer-events:all;cursor:pointer}
+.eieren .maanklik,.eieren .deurklik,.eieren .infoklik{pointer-events:all;cursor:pointer}
 .scene:not(.nacht) .eieren .maanklik{pointer-events:none}
 .eieren .ei-shuttle,.eieren .ei-astro,.eieren .ei-vlag{visibility:hidden}
 .eieren.maan .ei-shuttle{visibility:visible;animation:shuttle 5s cubic-bezier(.3,.1,.5,1) forwards}
@@ -503,3 +503,14 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 .eieren .ei-autoaccu .flits{display:none}
 .eieren .ei-autoaccu.laadt .flits{display:inline}
 .eieren .ei-autoaccu.laadt .vul{animation:knipperlamp 2s ease-in-out infinite}
+
+/* popup bij een tik in de tekening */
+#infopop{display:none;position:fixed;z-index:9000;min-width:230px;max-width:300px;padding:14px 16px;animation:ipin .18s ease-out;color:var(--tekst);background:rgba(250,250,252,.9);box-shadow:0 12px 40px rgba(0,0,0,.28);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7)}
+body.donker #infopop{background:rgba(36,36,40,.9)}
+#infopop .ip-rij{display:flex;justify-content:space-between;gap:16px;margin-top:8px;font-size:15px}
+#infopop .ip-rij span{opacity:.7}
+#infopop hr{border:0;border-top:1px solid rgba(127,127,127,.25);margin:12px 0}
+@keyframes ipin{from{opacity:0;transform:translateY(6px)}}
+/* vinkje: programma net klaar */
+.eieren .ei-klaar{display:none}
+.eieren.was-klaar .ei-klaar-was,.eieren.droog-klaar .ei-klaar-droog{display:inline;animation:knipperlamp 2.4s ease-in-out infinite}

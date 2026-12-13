@@ -261,7 +261,7 @@ $('#opslaan').onclick = async () => {
     bronnen: {
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__'},
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
-        email: $('#au-email').value.trim(), password: $('#au-pw').value || '__ingevuld__'},
+        email: $('#au-email').value.trim(), password: $('#au-pw').value || '__ingevuld__', merk: $('#au-merk').value},
       roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30,
         verborgen: [...document.querySelectorAll('#rr-lijst input[data-rr]')].filter(i => !i.checked).map(i => i.dataset.rr)},
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
@@ -624,10 +624,10 @@ $('#ez-test').onclick = async () => {
 // ── Skoda / Volkswagen: accu van de auto ──
 function autoTekenen(st) {
   const a = cfg.bronnen.auto || {};
-  $('#au-vin').value = a.vins || ''; $('#au-email').value = a.email || '';
+  $('#au-vin').value = a.vins || ''; $('#au-email').value = a.email || ''; $('#au-merk').value = a.merk || 'VOLKSWAGEN_PASSENGER_CARS';
   $('#au-key').value = ''; $('#au-key').placeholder = a.api_key ? 'ingevuld – leeg laten = niet wijzigen' : 'uit de MyŠkoda-app';
   $('#au-pw').value = ''; $('#au-pw').placeholder = a.password ? 'ingevuld – leeg laten = niet wijzigen' : 'Volkswagen ID';
-  $('#st-auto').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {autos: (st.waarden.autos || []).map(v => v.naam + (v.soc != null ? ' · ' + v.soc + ' %' : ''))} : {}}) : '';
+  $('#st-auto').innerHTML = (st && st.ok && st.waarden.meldingen ? `<div class="voet">${esc(st.waarden.meldingen)}</div>` : '') + (st ? statusHtml({...st, waarden: st.ok ? {autos: (st.waarden.autos || []).map(v => v.naam + (v.soc != null ? ' · ' + v.soc + ' %' : ''))} : {}}) : '');
 }
 
 // ── Roborock: inloggen met een code per e-mail ──
