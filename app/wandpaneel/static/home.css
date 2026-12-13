@@ -110,6 +110,12 @@ h2::after{border-color:rgba(255,255,255,.75)}
   .ov-rechts .klok{display:flex;flex-direction:column;justify-content:center}
   .ov-rechts .klok .tijd{font-size:58px}
   .ov-rechts .sonos .media{min-height:0}
+  /* muziek compact: knoppen naast de hoes, zodat alles op het scherm past */
+  .ov-rechts .sonos{display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center}
+  .ov-rechts .sonos>*{grid-column:1/-1}
+  .ov-rechts .sonos>.media{grid-column:1}
+  .ov-rechts .sonos>.bedien{grid-column:2;margin:0}
+  .ov-rechts .sonos .hoes{width:64px;height:64px;min-width:64px}
 }
 @media (min-width:900px){
   .overzicht{grid-template-columns:2fr 1fr}

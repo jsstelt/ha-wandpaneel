@@ -1051,7 +1051,7 @@ function belTonen(b, opnieuw) {
       <div class="bm-tekst"><span class="bm-bel">${icoon('kat', '#ff9f0a')}</span><div><b>${esc(b.kat.kat || 'Kat')} ${b.kat.soort === 'prooi' ? 'met prooi!' : 'bij het kattenluik'}</b><span>${esc(b.naam)} · ${tijd}</span></div></div>`;
     el.onclick = () => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
     document.body.appendChild(el); clearInterval(BEL_CAM);
-    BEL_TIMER = setTimeout(() => el.onclick(), 25000);
+    BEL_TIMER = setTimeout(() => el.onclick(), 120000);
     return;
   }
   el.innerHTML = `<div class="bm-foto">${b.foto ? `<img data-v="${b.v || 0}" src="/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}&v=${b.v || 0}" alt="">` : ''}<i class="bm-golf"></i><i class="bm-golf twee"></i></div>
@@ -1070,7 +1070,7 @@ function belTonen(b, opnieuw) {
     };
     laad(); BEL_CAM = setInterval(laad, 2000);
   }
-  BEL_TIMER = setTimeout(() => el.onclick(), 25000);
+  BEL_TIMER = setTimeout(() => el.onclick(), 120000);
 }
 
 // ── stofzuiger (Roborock) ──

@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.84.0: kattenfoto en aanbelmelding blijven 2 minuten staan; iPad mini: muziekkaart compact (knoppen naast de hoes).
 - v0.83.0: aanbellen in de meldingen; tik = momentopname van de voordeurcamera op het moment van aanbellen. Wasmachine en droger zelfde blauw. Overig: huisdieren en kattenluik in één blok. Met agenda: muziekkaart compacter, agenda groter.
 - v0.82.0: meldingen: bolletje in de kleur van het product (Roborock rood, Bambu groen, kat oranje, auto blauw), tijd vooraan op de tweede regel.
 - v0.81.0: meldingen blijven staan tot je erop tikt (max. 7 dagen, per scherm), 5 onder elkaar, nieuwste bovenaan, met datum als ze van een andere dag zijn
