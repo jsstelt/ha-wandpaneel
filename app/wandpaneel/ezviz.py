@@ -74,7 +74,9 @@ class Ezviz(Bron):
             raise RuntimeError("nog niet ingelogd: log in bij Instellingen → EZVIZ")
         from pyezvizapi import EzvizClient
         self.client = EzvizClient(self.cfg.get("email") or None, self.cfg.get("password") or None,
-                                  self.cfg.get("url") or URL, token=token, on_token_updated=self._token_bijgewerkt)
+                                  self.cfg.get("url") or URL, token=token, on_token_updated=self._token_bijgewerkt,
+                                  # de login (channel-99) maakt een eigen installatie-ID; daarmee moet de client verder
+                                  feature_code=token.get("feature_code") if isinstance(token, dict) else None)
         try:
             self.push = self.client.get_mqtt_client(on_message_callback=self._push_melding)
             self.push.connect()
