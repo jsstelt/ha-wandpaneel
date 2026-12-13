@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.48.0"
+VERSIE = "0.49.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -176,7 +176,10 @@ def _roborock():
     b = verzamelaar.bronnen.get("roborock")
     if not b:
         return {"status": "uit"}
-    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
+    verborgen = set(cfg["bronnen"].get("roborock", {}).get("verborgen") or [])   # in de instellingen uitgezet
+    w = dict(b.waarden)
+    w["stofzuigers"] = [v for v in w.get("stofzuigers", []) if v.get("id") not in verborgen]
+    return {"status": "ok" if b.ok else "fout", "fout": b.fout, **w}
 
 
 def _adax():

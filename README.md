@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.49.0: per Roborock-stofzuiger kiezen of hij op het dashboard staat; Jablotron: bij "te veel aanvragen" (HTTP 429) 5 minuten wachten met de laatste stand in beeld, en de centrale minder vaak live bevragen.
 - v0.48.0: EZVIZ: fout "Channel-99 host feature code changed" opgelost (de installatie-ID uit de login wordt hergebruikt).
 - v0.47.0: Beveiliging: deurbel links met de camera's ernaast; camerabeelden houden hun grootte bij scrollen.
 - v0.46.0: geen "-0 W" meer (afgerond naar 0); de accu blijft in de tekening staan als Anker even niet antwoordt.

@@ -258,7 +258,8 @@ $('#opslaan').onclick = async () => {
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__'},
-      roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30},
+      roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30,
+        verborgen: [...document.querySelectorAll('#rr-lijst input[data-rr]')].filter(i => !i.checked).map(i => i.dataset.rr)},
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
       prijzen: {aan: $('#pr-aan').checked, leverancier: $('#pr-lev').value || 'anders', opslag_stroom: +$('#pr-os').value || 0, opslag_gas: +$('#pr-og').value || 0,
         vast_stroom: +$('#pr-vs').value || 0, vast_gas: +$('#pr-vg').value || 0, btw: $('#pr-btw').value === '' ? 21 : +$('#pr-btw').value},
@@ -623,6 +624,9 @@ function roborockTekenen(st) {
   const r = cfg.bronnen.roborock || {};
   $('#rr-email').value = r.email || ''; $('#rr-int').value = String(r.interval || 30);
   $('#rr-gekoppeld').innerHTML = r.sessie ? '<span class="stip ok"></span>Ingelogd' : 'Nog niet ingelogd';
+  // per stofzuiger: tonen op het dashboard of niet
+  const verborgen = new Set(r.verborgen || []), lijst = (st && st.waarden && st.waarden.stofzuigers) || [];
+  $('#rr-lijst').innerHTML = lijst.map(v => `<div class="rij"><span>${esc(v.naam)}<span class="sub"> · ${esc(v.toestand || (v.online ? 'online' : 'offline'))}</span></span><input type="checkbox" class="schakel" data-rr="${esc(v.id)}" ${verborgen.has(v.id) ? '' : 'checked'} aria-label="${esc(v.naam)} op het dashboard"></div>`).join('');
   $('#st-rr').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {stofzuigers: (st.waarden.stofzuigers || []).map(v => v.naam + ' · ' + (v.toestand || '–'))} : {}}) : '';
 }
 $('#rr-codeknop').onclick = async () => {

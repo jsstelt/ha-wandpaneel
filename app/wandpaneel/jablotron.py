@@ -7,6 +7,7 @@ dus niet te vaak ophalen.
 """
 import asyncio
 import logging
+import time
 
 import aiohttp
 
@@ -18,6 +19,10 @@ KOP = {"x-vendor-id": "JABLOTRON:Jablotron", "x-client-version": "MYJ-PUB-ANDROI
        "Accept": "application/json", "Content-Type": "application/json", "Accept-Language": "en"}
 T = aiohttp.ClientTimeout(total=20)
 NIET = ("FUTURA2", "AMBIENTA", "VOLTA", "LOGBOOK")        # geen alarmcentrale met PG-uitgangen
+
+
+class TeVeel(RuntimeError):
+    """HTTP 429: Jablotron remt af."""
 
 
 class Verlopen(Exception):
@@ -35,6 +40,9 @@ class Jablotron(Bron):
         self.sessie_id = None
         self.diensten = []                     # [{"id", "type", "naam"}]
         self.lock = asyncio.Lock()
+        self.pauze_tot = 0.0                   # na HTTP 429: tot dit moment (monotonic) niets vragen
+        self.live = 0                          # aantal keer dat de centrale zelf nog live bevraagd wordt (na schakelen)
+        self.rondes = 0
 
     async def _post(self, sessie, pad, body):
         kop = dict(KOP)
@@ -44,10 +52,19 @@ class Jablotron(Bron):
             if r.status in (401, 408):
                 raise Verlopen()
             if r.status == 429:
-                raise RuntimeError("te veel aanvragen bij Jablotron – even wachten")
+                self._remmen(r)
             if r.status != 200:
                 raise RuntimeError(f"Jablotron gaf HTTP {r.status}")
             return (await r.json(content_type=None)).get("data") or {}
+
+    def _remmen(self, r):
+        """HTTP 429: Jablotron wil even geen aanvragen. Wacht wat de server vraagt (minstens 5 minuten)."""
+        try:
+            wacht = max(300, int(r.headers.get("Retry-After", 0)))
+        except ValueError:
+            wacht = 300
+        self.pauze_tot = time.monotonic() + wacht
+        raise TeVeel(f"Jablotron vraagt even te wachten (te veel aanvragen); over {round(wacht / 60)} min opnieuw")
 
     async def _inloggen(self, sessie):
         if not self.cfg.get("email") or not self.cfg.get("password"):
@@ -57,6 +74,8 @@ class Jablotron(Bron):
                                json={"login": self.cfg["email"], "password": self.cfg["password"]}) as r:
             if r.status in (400, 401):
                 raise PermissionError("inloggen bij MyJABLOTRON geweigerd – klopt het e-mailadres en wachtwoord?")
+            if r.status == 429:
+                self._remmen(r)
             if r.status != 200:
                 raise RuntimeError(f"Jablotron gaf HTTP {r.status}")
             c = r.cookies.get("PHPSESSID")
@@ -80,15 +99,34 @@ class Jablotron(Bron):
             return await self._post(sessie, pad, body)
 
     async def ophalen(self, sessie):
+        if time.monotonic() < self.pauze_tot:          # Jablotron remt af: laatste stand blijven tonen
+            if self.waarden:
+                return {**self.waarden, "wacht": True}
+            raise TeVeel("Jablotron vraagt even te wachten (te veel aanvragen)")
+        try:
+            return await self._ophalen(sessie)
+        except TeVeel:
+            if self.waarden:                           # liever de laatste stand dan een foutmelding
+                return {**self.waarden, "wacht": True}
+            raise
+
+    async def _ophalen(self, sessie):
         if not self.sessie_id:
             async with self.lock:
                 await self._inloggen(sessie)
+        # de centrale zelf laten verbinden is zwaar (en telt mee voor de limiet): alleen vlak na schakelen en
+        # elke 10e ronde; verder de stand die de centrale zelf al aan de cloud doorgeeft
+        self.rondes += 1
+        live = self.live > 0 or self.rondes % 10 == 1
+        self.live = max(0, self.live - 1)
         uit = []
         for dienst in self.diensten:
             try:
                 d = await self._api(sessie, f"{dienst['type']}/programmableGatesGet.json",
-                                    {"connect-device": True, "list-type": "FULL", "service-id": dienst["id"],
+                                    {"connect-device": live, "list-type": "FULL", "service-id": dienst["id"],
                                      "service-states": True})
+            except TeVeel:
+                raise
             except RuntimeError as e:                    # bv. een dienst zonder PG-uitgangen
                 log.info("jablotron %s: %s", dienst["naam"], e)
                 continue
@@ -101,8 +139,10 @@ class Jablotron(Bron):
         for dienst in self.diensten:
             try:
                 d = await self._api(sessie, f"{dienst['type']}/sectionsGet.json",
-                                    {"connect-device": True, "list-type": "FULL", "service-id": dienst["id"],
+                                    {"connect-device": live, "list-type": "FULL", "service-id": dienst["id"],
                                      "service-states": True})
+            except TeVeel:
+                raise
             except RuntimeError as e:
                 log.info("jablotron %s secties: %s", dienst["naam"], e)
                 continue
@@ -121,6 +161,7 @@ class Jablotron(Bron):
         paneel ingetikte code: wie voor het paneel staat, kan het alarm niet zonder code uitzetten."""
         if stand not in ("ARM", "PARTIAL_ARM", "DISARM"):
             raise ValueError("onbekende stand")
+        self.live = 3
         dienst_id, _, cid = sid.partition(":")
         dienst = next((d for d in self.diensten if str(d["id"]) == dienst_id), None)
         sec = next((s for s in self.waarden.get("secties", []) if s["id"] == sid), None)
@@ -152,6 +193,7 @@ class Jablotron(Bron):
         sec["stand"] = stand
 
     async def schakelen(self, sessie, sid, aan):
+        self.live = 3                                   # de volgende rondes de centrale zelf bevragen
         dienst_id, _, cid = sid.partition(":")
         dienst = next((d for d in self.diensten if str(d["id"]) == dienst_id), None)
         pg = next((s for s in self.waarden.get("schakelaars", []) if s["id"] == sid), None)

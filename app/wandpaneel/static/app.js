@@ -432,7 +432,7 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'stofzuiger', naam: 'Stofzuiger', ico: 'robot', kleur: '#5e5ce6', toon: s => s.roborock && s.roborock.status !== 'uit'},
+  {id: 'stofzuiger', naam: 'Stofzuiger', ico: 'robot', kleur: '#5e5ce6', toon: s => s.roborock && s.roborock.status !== 'uit' && ((s.roborock.stofzuigers || []).length || s.roborock.fout)},
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -900,7 +900,7 @@ function jablotronPagina(s) {
     return `<div class="kaart"><div class="kaartrij">${icoon('schild', kleur)}<div><b>${esc(a.naam)}</b><div class="sub">${tekst}${a.kan ? '' : ' · alleen lezen'}</div></div></div>
       <div class="jbknoppen">${knop('ARM', 'Inschakelen')}${a.deels ? knop('PARTIAL_ARM', 'Deels') : ''}${knop('DISARM', 'Uitschakelen')}</div></div>`;
   }).join('')}</div>`;
-  return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + alarm;
+  return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + (j.wacht ? '<p class="voet">Jablotron vraagt even te wachten; dit is de laatst bekende stand.</p>' : '') + alarm;
 }
 // schakelaars (PG-uitgangen) van Jablotron: staan bij Verlichting
 const jbSchakelaars = s => (s.jablotron && s.jablotron.status !== 'uit' && s.jablotron.schakelaars) || [];
