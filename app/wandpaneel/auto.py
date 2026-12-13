@@ -56,7 +56,7 @@ class _Fouten(logging.Handler):
         return "; ".join(f"{m}: {t}" for m, t in sorted(self.per_merk.items())) or None
 
 
-def _w(attr):
+def _w(attr, decimalen=1):
     """Waarde van een CarConnectivity-attribuut als iets wat in JSON past (of None)."""
     try:
         if attr is None or not attr.enabled:
@@ -69,7 +69,7 @@ def _w(attr):
     if isinstance(v, datetime):
         return v.isoformat()
     if isinstance(v, float):
-        return round(v, 1)
+        return round(v, decimalen)
     return v
 
 
@@ -125,7 +125,7 @@ class Auto(Bron):
                 st = getattr(ch, "settings", None)
                 laad = _w(getattr(ch, "state", None))
                 pos = getattr(v, "position", None)                # Skoda geeft de parkeerplek door (Volkswagen meestal niet)
-                lat, lon = _w(getattr(pos, "latitude", None)), _w(getattr(pos, "longitude", None))
+                lat, lon = _w(getattr(pos, "latitude", None), 6), _w(getattr(pos, "longitude", None), 6)   # niet op 0,1 graad (~10 km)
                 uit.append({
                     "id": _w(v.vin) or v.id, "bron": merk,
                     "naam": _w(v.name) or _w(v.model) or merk,
