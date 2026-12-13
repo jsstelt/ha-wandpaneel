@@ -512,5 +512,7 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 #infopop hr{border:0;border-top:1px solid rgba(127,127,127,.25);margin:12px 0}
 @keyframes ipin{from{opacity:0;transform:translateY(6px)}}
 /* vinkje: programma net klaar */
-.eieren .ei-klaar{display:none}
+.eieren .ei-klaar,.eieren .ei-bezig{display:none}
+.eieren.was-bezig .ei-bezig-was,.eieren.droog-bezig .ei-bezig-droog{display:inline}
+.eieren .ei-bezig .draai{animation:trommel 1.6s linear infinite}
 .eieren.was-klaar .ei-klaar-was,.eieren.droog-klaar .ei-klaar-droog{display:inline;animation:knipperlamp 2.4s ease-in-out infinite}

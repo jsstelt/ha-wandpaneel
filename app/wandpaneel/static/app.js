@@ -233,7 +233,8 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
     <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
   <!-- vinkje boven wasmachine/droger als het programma net klaar is -->
-  ${[['was', 524], ['droog', 545.5]].map(([k, cx]) => `<g class="ei-klaar ei-klaar-${k}"><circle cx="${cx}" cy="230.5" r="3.6" fill="#30d158" stroke="#fff" stroke-width=".7"/><path d="M${cx - 1.7} 230.6l1.2 1.3 2.3-2.6" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
+  ${[['was', 524], ['droog', 545.5]].map(([k, cx]) => `<g class="ei-klaar ei-klaar-${k}"><circle cx="${cx}" cy="229" r="4.8" fill="#30d158" stroke="#fff" stroke-width=".8"/><path d="M${cx - 2.3} 229.1l1.6 1.8 3.1-3.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g class="ei-bezig ei-bezig-${k}"><circle cx="${cx}" cy="229" r="4.8" fill="#ff9f0a" stroke="#fff" stroke-width=".8"/><g class="draai" style="transform-origin:${cx}px 229px"><path d="M${cx} 226.3a2.7 2.7 0 1 1 -2.7 2.7" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></g></g>`).join('')}
   <!-- tikvlakken: popup met de actuele stand -->
   ${INFOVLAK().map(([k, p]) => `<path class="infoklik" data-info="${k}" d="${p}" fill="transparent"/>`).join('')}
   <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/>
@@ -1192,10 +1193,11 @@ function programmaBijwerken(meters) {
 }
 const klokTijd = t => new Date(t).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
 const duurTekst = ms => { const min = Math.round(ms / 60000); return min < 60 ? min + ' min' : Math.floor(min / 60) + ' u ' + String(min % 60).padStart(2, '0') + ' min'; };
+// net = vinkje op de tekening (2 uur na klaar)
 function programmaStand(m) {
   const p = PROG[m.id] || {}, nu = Date.now();
   if (p.start && !p.klaar) return {bezig: true, tekst: 'Bezig sinds ' + klokTijd(p.start) + ' (' + duurTekst(nu - p.start) + ')'};
-  if (p.klaar && nu - p.klaar < 12 * 3600000) return {klaar: true, net: nu - p.klaar < 3600000, tekst: 'Klaar om ' + klokTijd(p.klaar) + (p.start ? ' · duurde ' + duurTekst(p.klaar - p.start) : '')};
+  if (p.klaar && nu - p.klaar < 12 * 3600000) return {klaar: true, net: nu - p.klaar < 2 * 3600000, tekst: 'Klaar om ' + klokTijd(p.klaar) + (p.start ? ' · duurde ' + duurTekst(p.klaar - p.start) : '')};
   return {tekst: 'Uit'};
 }
 // popup bij een tik op auto, zonnepanelen, wasmachine, droger, airco of thuisaccu
@@ -1345,7 +1347,7 @@ function bijwerken(s) {
   accuLampjes(s.waarden || {});
   wasDraait(s.meters || []);
   programmaBijwerken(s.meters || []);
-  { const e = document.querySelector('.eieren'); if (e) for (const k of Object.keys(WASNAAM)) { const m = wasMeter(k, s.meters); e.classList.toggle(k + '-klaar', !!(m && programmaStand(m).net)); } }
+  { const e = document.querySelector('.eieren'); if (e) for (const k of Object.keys(WASNAAM)) { const m = wasMeter(k, s.meters); const ps = m ? programmaStand(m) : {}; e.classList.toggle(k + '-klaar', !!ps.net); e.classList.toggle(k + '-bezig', !!ps.bezig); } }
   if (INFO) { const el = document.getElementById('infopop'); if (el) el.innerHTML = infoHtml(INFO); }
   histHalen();
   autoBadge(s);
