@@ -103,7 +103,9 @@ class Anker(Bron):
 
     def pauzeren(self, fout):
         import json
-        self.login_na, self.login_fout = time.time() + 6 * 3600, str(fout)[:200]
+        # 26161/429 = Anker blokkeert het IP-adres 24 uur (elke poging verlengt dat); andere weigeringen: 6 uur
+        uren = 24 if any(c in str(fout) for c in ("26161", "429", "too soon")) else 6
+        self.login_na, self.login_fout = time.time() + uren * 3600, str(fout)[:200]
         try:
             with open(ANKER_PAUZE, "w") as f:
                 json.dump({"tot": self.login_na, "fout": self.login_fout}, f)
@@ -114,10 +116,14 @@ class Anker(Bron):
         from anker_solix_api import api as solix   # pas laden als Anker aan staat
         if self.api is None:
             if time.time() < self.login_na:
+                wanneer = time.strftime("%d-%m %H:%M", time.localtime(self.login_na))
+                if "26161" in self.login_fout or "429" in self.login_fout:
+                    raise RuntimeError(f"Anker blokkeert je internetadres tijdelijk ({self.login_fout}), meestal een etmaal; "
+                                       "elke nieuwe poging verlengt dat. Het paneel wacht tot " + wanneer + ". Sneller: "
+                                       "herstart je router (nieuw IP-adres) en tik daarna bij Anker op Bewaar.")
                 raise RuntimeError(f"Anker weigerde het inloggen ({self.login_fout}). Het paneel probeert het niet meer "
                                    "vanzelf, zodat je account niet geblokkeerd raakt: controleer e-mail en wachtwoord bij "
-                                   "Plugin-instellingen → Anker en tik op Bewaar (of wacht tot "
-                                   + time.strftime("%H:%M", time.localtime(self.login_na)) + ")")
+                                   "Plugin-instellingen → Anker en tik op Bewaar (of wacht tot " + wanneer + ")")
             self.api = solix.AnkerSolixApi(self.cfg["email"], self.cfg["password"],
                                            self.cfg.get("land", "NL"), sessie, log)
             # de login (token) bewaren in /data: anders logt het paneel na elke update opnieuw in, en na te vaak
