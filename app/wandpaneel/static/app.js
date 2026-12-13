@@ -851,7 +851,7 @@ let CAMGROOT = null;
 // verdeel de camera's over de vrije ruimte: kies het aantal kolommen dat de grootste 16:9-tegels geeft
 function camIndelen() {
   const g = document.querySelector('.camraster'); if (!g) return;
-  const n = g.children.length, gap = 10, w = g.clientWidth, h = Math.max(200, innerHeight - g.getBoundingClientRect().top - 14);
+  const n = g.children.length, gap = 10, w = g.clientWidth, h = Math.max(200, innerHeight - (g.getBoundingClientRect().top + scrollY) - 14);   // t.o.v. de pagina: scrollen verandert niets
   let best = {b: 0, k: 1};
   for (let k = 1; k <= n; k++) {
     const rij = Math.ceil(n / k), b = Math.min((w - gap * (k - 1)) / k, ((h - gap * (rij - 1)) / rij) * 16 / 9);
@@ -933,6 +933,8 @@ function codeKlavier(sid) {
 // beveiliging: deurbel, camera's en Jablotron samen op één pagina
 function beveiligingPagina(s) {
   const cam = s.cameras && s.cameras.status !== 'uit', jb = s.jablotron && s.jablotron.status !== 'uit', ez = deurbelHtml(s);
+  // deurbel links, camera's ernaast (op een smal scherm onder elkaar)
+  if (ez && cam) return `<div class="bevrij"><div class="bev-bel">${ez}</div><div class="bev-cam"><h2>Camera's</h2>${camerasPagina(s)}</div></div>` + (jb ? jablotronPagina(s) : '');
   return ez + (cam ? (jb || ez ? "<h2>Camera's</h2>" : '') + camerasPagina(s) : '') + (jb ? jablotronPagina(s) : '');
 }
 function deurbelHtml(s) {

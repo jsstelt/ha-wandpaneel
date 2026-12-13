@@ -506,4 +506,7 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 @keyframes belgolf{from{transform:scale(.4);opacity:1}to{transform:scale(2.6);opacity:0}}
 @keyframes belschud{0%,50%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-14deg)}}
 @media (prefers-reduced-motion:reduce){#belmelding,#belmelding *{animation:none!important}}
-.belfoto{display:block;width:100%;max-height:300px;object-fit:cover;margin:10px 0 4px;border-radius:12px;background:rgba(0,0,0,.18)}
+.belfoto{display:block;width:100%;max-height:300px;object-fit:cover;margin:10px 0 4px;border-radius:12px;background:rgba(0,0,0,.18)}.bevrij{display:grid;grid-template-columns:minmax(240px,300px) 1fr;gap:16px;align-items:start}
+.bevrij .bev-bel .kaarten{grid-template-columns:1fr}
+.bevrij .bev-cam{min-width:0}
+@media (max-width:760px){.bevrij{grid-template-columns:1fr}}

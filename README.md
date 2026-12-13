@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.47.0: Beveiliging: deurbel links met de camera's ernaast; camerabeelden houden hun grootte bij scrollen.
 - v0.46.0: geen "-0 W" meer (afgerond naar 0); de accu blijft in de tekening staan als Anker even niet antwoordt.
 - v0.45.0: EZVIZ-deurbel (bijv. EP8) via de cloud met pushmeldingen: bij aanbellen schuift de foto met animatie over klok en weer; deurbel met laatste foto en accu op Beveiliging.
 - v0.44.0: Hue heet nu Verlichting, met de Jablotron-schakelaars eronder; de Volgorde-knop staat op een eigen rij en valt niet meer over kaarten heen.
