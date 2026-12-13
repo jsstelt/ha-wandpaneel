@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.81.0: meldingen blijven staan tot je erop tikt (max. 7 dagen, per scherm), 5 onder elkaar, nieuwste bovenaan, met datum als ze van een andere dag zijn
 - v0.80.0: Overig in blokken naast elkaar (stofzuigers over de volle breedte eronder); Bambu: naam van de printer en status botst niet meer met de verbindingsstatus; ZeroMOUSE: naam van het luik als de kat geen naam heeft
 - v0.79.0: ZeroMOUSE (cloud, alleen lezen): kattenfoto op de plek van klok en weer als de kat binnenkomt, laatste passages bij Overig; Bambu Lab-printer lokaal (MQTT + camera): voortgang, temperaturen, filament, camerabeeld bij Overig en melding print klaar/mislukt; meldingen en agenda nieuwste bovenaan
 - v0.78.0: Instellingen → Meldingen: per soort melding een schuifje (kat, stofzuiger klaar/vast, auto opgeladen, was/droog/vaat, automatisering)

@@ -1347,6 +1347,10 @@ function agendaTekenen(a) {
 // ── meldingen: wisselen elke 10 s af met het weer; zonder meldingen staat altijd het weer er ──
 // wasmachine, droger en vaatwasser klaar (2 uur, zoals het vinkje), auto opgeladen (zolang de stekker erin zit, max 12 uur)
 const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]'));
+const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}');
+// soort van een melding (voor de schuifjes) uit het begin van de id
+const meldingSoort = id => { const p = String(id).split(':')[0];
+  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null;
@@ -1394,13 +1398,28 @@ function meldingenZoeken(s) {
   for (const d of ((s.surepet || {}).dieren || []))
     if (mag('kat') && d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
       uit.push({t: d.sinds * 1000, id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
-  return uit.filter(m => !MELDING_WEG.has(m.id)).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
+  // meldingen blijven staan tot je erop tikt (bewaard per scherm, hooguit 7 dagen); dezelfde melding binnen 12 uur niet dubbel
+  for (const m of uit) {
+    if (MELDING_BEWAAR[m.id] || MELDING_WEG.has(m.id)) continue;
+    const dubbel = Object.values(MELDING_BEWAAR).some(x => x.tekst === m.tekst && Math.abs((x.t || 0) - (m.t || 0)) < 12 * 3600000);
+    if (!dubbel) MELDING_BEWAAR[m.id] = {...m, t: m.t || nu};
+  }
+  for (const [id, m] of Object.entries(MELDING_BEWAAR)) if (MELDING_WEG.has(id) || nu - (m.t || 0) > 7 * 86400000) delete MELDING_BEWAAR[id];
+  localStorage.setItem('meldingBewaar', JSON.stringify(MELDING_BEWAAR));
+  return Object.values(MELDING_BEWAAR).filter(m => mag(meldingSoort(m.id))).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
+}
+// van een andere dag: datum erbij ('om 14:18' wordt '12 dec 14:18')
+function meldingSub(m) {
+  const sub = m.sub || '';
+  if (!m.t || new Date(m.t).toDateString() === new Date().toDateString()) return sub;
+  const d = new Date(m.t).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'});
+  return sub.replace(/om (\d\d?:\d\d)/, d + ' $1');
 }
 function meldingenTekenen(s) {
   MELDINGEN = meldingenZoeken(s);
   const el = $('#meldingen'); if (!el) return;
-  el.innerHTML = MELDINGEN.slice(0, 3).map(m => `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${esc(m.sub || '')}</div></div><span class="mld-x">✕</span></div>`).join('')
-    + (MELDINGEN.length > 3 ? `<div class="sub">+${MELDINGEN.length - 3}</div>` : '');
+  el.innerHTML = MELDINGEN.slice(0, 5).map(m => `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${esc(meldingSub(m))}</div></div><span class="mld-x">✕</span></div>`).join('')
+    + (MELDINGEN.length > 5 ? `<div class="sub">+${MELDINGEN.length - 5}</div>` : '');
   el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg
     ev.stopPropagation(); MELDING_WEG.add(r.dataset.id);
     localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));
