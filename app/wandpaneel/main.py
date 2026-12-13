@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.69.0"
+VERSIE = "0.70.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -383,6 +383,12 @@ async def config_opslaan(request: Request):
         if s in voor and voor[s] != ip:
             macs.pop(s, None)
     config.opslaan(cfg)
+    try:                                          # Bewaar = bewust opnieuw proberen: Anker-pauze na geweigerde login weg
+        import os
+        from .bronnen import ANKER_PAUZE
+        os.remove(ANKER_PAUZE)
+    except OSError:
+        pass
     await verzamelaar.starten(cfg)                # bronnen opnieuw starten met de nieuwe instellingen
     return {"ok": True}
 

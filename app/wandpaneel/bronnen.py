@@ -79,6 +79,9 @@ class HomeWizard(Bron):
         return w
 
 
+ANKER_PAUZE = __import__("os").path.join(__import__("os").environ.get("WANDPANEEL_DATA", "/data"), "anker-pauze.json")
+
+
 class Anker(Bron):
     """Anker Solix Solarbank via de Anker-cloud (bibliotheek anker-solix-api)."""
     naam = "anker"
@@ -90,13 +93,31 @@ class Anker(Bron):
         self.api = None
         self.details_tijd = 0
         self.login_na = 0                                # na een geweigerde login pas dan opnieuw (unix-tijd)
+        self.login_fout = ""
+        try:                                             # pauze overleeft een herstart of update (Bewaar heft hem op)
+            import json
+            p = json.load(open(ANKER_PAUZE))
+            self.login_na, self.login_fout = float(p.get("tot") or 0), str(p.get("fout") or "")
+        except Exception:                                # noqa: BLE001
+            pass
+
+    def pauzeren(self, fout):
+        import json
+        self.login_na, self.login_fout = time.time() + 6 * 3600, str(fout)[:200]
+        try:
+            with open(ANKER_PAUZE, "w") as f:
+                json.dump({"tot": self.login_na, "fout": self.login_fout}, f)
+        except OSError:
+            pass
 
     async def ophalen(self, sessie):
         from anker_solix_api import api as solix   # pas laden als Anker aan staat
         if self.api is None:
             if time.time() < self.login_na:
-                raise RuntimeError("Anker weigert tijdelijk het inloggen (te vaak ingelogd); nieuwe poging om "
-                                   + time.strftime("%H:%M", time.localtime(self.login_na)))
+                raise RuntimeError(f"Anker weigerde het inloggen ({self.login_fout}). Het paneel probeert het niet meer "
+                                   "vanzelf, zodat je account niet geblokkeerd raakt: controleer e-mail en wachtwoord bij "
+                                   "Plugin-instellingen → Anker en tik op Bewaar (of wacht tot "
+                                   + time.strftime("%H:%M", time.localtime(self.login_na)) + ")")
             self.api = solix.AnkerSolixApi(self.cfg["email"], self.cfg["password"],
                                            self.cfg.get("land", "NL"), sessie, log)
             # de login (token) bewaren in /data: anders logt het paneel na elke update opnieuw in, en na te vaak
@@ -313,8 +334,11 @@ class Verzamelaar:
             except Exception as e:                       # noqa: BLE001 – bron mag nooit de app stoppen
                 bron.mislukt(e)
                 if isinstance(bron, Anker):
-                    if bron.api is not None and ("26161" in str(e) or "login" in str(e).lower()):
-                        bron.login_na = time.time() + 1800   # inloggen geweigerd: een half uur met rust laten
+                    t = str(e).lower()
+                    if bron.api is not None and any(w in t for w in ("26161", "10019", "sign in", "login", "password", "account")):
+                        # inloggen geweigerd: niet steeds opnieuw proberen, anders blokkeert Anker het account.
+                        # Opnieuw na Bewaar bij Plugin-instellingen → Anker (bron start dan opnieuw) of na 6 uur.
+                        bron.pauzeren(e)
                     bron.api = None                      # volgende keer opnieuw (met de bewaarde login als die er is)
                 wacht = min(300, wacht * 2)
             wekker = getattr(bron, "wekker", None)        # bv. EZVIZ: pushmelding → meteen opnieuw ophalen
