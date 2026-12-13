@@ -151,7 +151,7 @@ const AUTODEUR = {enyaq: [.47, .56], tiguan: [.47, .6], transporter: [.52, .56],
 function autoAccuBadge(soort) {
   const [b, v] = AUTOFOTO[soort], h = b / v, [fx, fy] = AUTODEUR[soort] || [.48, .58];
   const cx = 245 - b + fx * b, cy = 344 - h + fy * h;
-  return `<g class="ei-autoaccu" style="display:none" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">
+  return `<g class="ei-autoaccu" style="display:none" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(1.75)">
     <rect x="-17" y="-6" width="34" height="12" rx="6" fill="#0b1220" opacity=".62"/>
     <rect x="-13" y="-2.6" width="8.4" height="5.2" rx="1" fill="none" stroke="#fff" stroke-width=".8"/><rect x="-4.4" y="-1.1" width="1" height="2.2" rx=".3" fill="#fff"/>
     <rect class="vul" x="-12.2" y="-1.8" width="6.8" height="3.6" rx=".5" fill="#fff"/>
