@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.71.0">
-<link rel="stylesheet" href="/static/style.css?v=0.71.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.72.0">
+<link rel="stylesheet" href="/static/style.css?v=0.72.0">
 </head>
 <body>
 <div class="admin">
@@ -255,6 +255,7 @@
       <div class="rij"><label for="au-merk">Merk via VW-portaal</label><select id="au-merk"><option value="VOLKSWAGEN_PASSENGER_CARS">Volkswagen</option><option value="VOLKSWAGEN_COMMERCIAL_VEHICLES">Volkswagen Bedrijfswagens</option><option value="AUDI">Audi</option><option value="SEAT">SEAT</option><option value="CUPRA">Cupra</option><option value="SKODA">Škoda</option></select></div>
       <div class="rij"><label for="au-email">Volkswagen ID e-mail</label><input type="email" id="au-email" autocomplete="off"></div>
       <div class="rij"><label for="au-pw">Volkswagen ID wachtwoord</label><input type="password" id="au-pw" autocomplete="new-password"></div>
+      <div class="rij"><label>Thuis voor de auto</label><span><button type="button" class="knop klein" id="au-thuis">De auto staat nu thuis</button> <button type="button" class="knop klein" id="au-thuis-weg">Opnieuw leren</button></span></div>
       <div id="st-auto"></div>
     </div>
     <p class="voet"><b>Skoda:</b> maak in de MyŠkoda-app (versie 8.16 of nieuwer) een API-sleutel aan en vul die hier in, met het VIN (chassisnummer, staat ook in de app). Geen wachtwoord nodig; Skoda staat 20 aanvragen per uur toe, het paneel vraagt elke 5 minuten. <b>Volkswagen:</b> Volkswagen blokkeert sinds mei 2026 alle apps van derden; het paneel leest daarom het officiële <b>EU Data Act-portaal</b> van VW (alleen lezen, gegevens elke 15 minuten). Eenmalig: log in op <b>eu-data-act.vwgroup-datahub.com</b> met je Volkswagen ID, ga naar <i>Data clusters → Vehicle overview</i>, koppel je auto en zet via <i>Get customised data</i> een <b>doorlopende aanvraag elke 15 minuten</b> aan. Vul daarna hier hetzelfde e-mailadres en wachtwoord in. Het eerste bestand kan even duren. Vul in wat je hebt en klik op <b>Bewaar</b>. Accu, bereik en laden staan daarna bij HomeWizard en bij de auto in de tekening.</p>
@@ -325,8 +326,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.71.0"></script>
-<script src="/static/admin.js?v=0.71.0"></script>
-<script src="/static/automatisering.js?v=0.71.0"></script>
+<script src="/static/i18n.js?v=0.72.0"></script>
+<script src="/static/admin.js?v=0.72.0"></script>
+<script src="/static/automatisering.js?v=0.72.0"></script>
 </body>
 </html>

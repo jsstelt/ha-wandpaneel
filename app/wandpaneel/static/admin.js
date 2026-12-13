@@ -755,3 +755,13 @@ function autoTekenen() {
   $('#autokleur').oninput = e => { cfg.uiterlijk.auto = {...autoKeuze(), kleur: e.target.value}; autoTekenen(); };
 }
 $('#autotype').onclick = e => { const v = e.target.dataset.v; if (v) { cfg.uiterlijk.auto = {...autoKeuze(), type: v}; autoTekenen(); } };
+
+// thuisplek van de auto (voor 'auto thuis' op het dashboard): huidige plek vastleggen of opnieuw laten leren
+for (const [id, wissen] of [['au-thuis', false], ['au-thuis-weg', true]]) {
+  const k = document.getElementById(id); if (!k) continue;
+  k.addEventListener('click', async () => {
+    const r = await fetch('/api/admin/auto/thuis', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({wissen})});
+    const d = await r.json().catch(() => ({}));
+    k.textContent = r.ok ? (wissen ? 'Wordt opnieuw geleerd' : 'Vastgelegd ✓') : (d.detail || 'Mislukt');
+  });
+}

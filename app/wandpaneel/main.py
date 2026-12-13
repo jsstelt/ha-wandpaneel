@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.71.0"
+VERSIE = "0.72.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -218,12 +218,43 @@ def _auto_met_afstand(lat, lon):
     """Auto's met de afstand van de parkeerplek tot huis (km), als de auto zijn locatie doorgeeft."""
     import math
     a = _adax_achtig("auto")
+    loc = cfg["locatie"]
+    # thuis voor de auto: de plek waar hij aan de eigen laadpaal laadt (vanzelf geleerd of via de instellingen gezet).
+    # De ligging bij Algemeen is vaak het midden van de plaats (via Zoek), dus te grof voor 'thuis binnen 100 m'.
+    if not loc.get("auto_thuis"):
+        paal = any(m.get("soort") == "auto" and (m.get("w") or 0) > max(50, float(m.get("drempel") or 50))
+                   for m in verzamelaar.meters(cfg))
+        for v in a.get("autos") or []:
+            vast = v.get("stekker") and "disconnect" not in str(v.get("stekker"))
+            if paal and vast and v.get("laadt") and v.get("lat") is not None and v.get("lon") is not None:
+                loc["auto_thuis"] = {"lat": v["lat"], "lon": v["lon"], "bron": "laadpaal"}
+                config.opslaan(cfg)
+                break
+    if loc.get("auto_thuis"):
+        lat, lon = loc["auto_thuis"]["lat"], loc["auto_thuis"]["lon"]
     for v in a.get("autos") or []:
         if v.get("lat") is not None and v.get("lon") is not None and lat is not None and lon is not None:
             dy = (v["lat"] - lat) * 111.2
             dx = (v["lon"] - lon) * 111.2 * math.cos(math.radians(lat))
             v["afstand"] = round(math.hypot(dx, dy), 2)
     return a
+
+
+@app.post("/api/admin/auto/thuis")
+async def auto_thuis_zetten(request: Request):
+    """'De auto staat nu thuis': zijn huidige plek wordt thuis (of {"wissen": true} om het opnieuw te laten leren)."""
+    eis_admin(request)
+    body = await request.json()
+    if body.get("wissen"):
+        cfg["locatie"].pop("auto_thuis", None)
+        config.opslaan(cfg)
+        return {"ok": True}
+    v = next((x for x in _adax_achtig("auto").get("autos") or [] if x.get("lat") is not None and x.get("lon") is not None), None)
+    if not v:
+        raise HTTPException(400, "De auto geeft (nog) geen locatie door.")
+    cfg["locatie"]["auto_thuis"] = {"lat": v["lat"], "lon": v["lon"], "bron": "instellingen"}
+    config.opslaan(cfg)
+    return {"ok": True}
 
 
 # ── automatisering: scènes en regels ──
