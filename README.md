@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.65.0: kat komt natuurlijker de deur uit (zit achter de deur, wandelt, staat stil, springt in een boogje, rent weg); na 5 tikken op de deur kijkt de kat even om het hoekje
 - v0.64.0: meldingen op het dashboard (wasmachine, droger, vaatwasser klaar, auto opgeladen, stofzuiger klaar of vast) wisselen elke 10 s af met het weer; aanbelmelding korter (25 s), wacht op de foto van de bezoeker en toont tot dan de voordeurcamera; mooiere was in de trommels, grotere droogtrommel
 - v0.63.0: wasmachine en droger: groter groen vinkje (2 uur na klaar), oranje draaiend teken zolang een programma bezig is.
 - v0.62.0: tabblad Stofzuiger heet Overig, met de auto en de stofzuigers; het tabblad verdwijnt niet meer zolang Roborock (opnieuw) verbindt.

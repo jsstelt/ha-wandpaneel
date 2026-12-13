@@ -230,8 +230,13 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
       <circle cx="0" cy="-6.3" r="1.75" fill="#eceef2"/><ellipse cx="-.7" cy="-6.3" rx=".9" ry=".75" fill="#2b3a55"/>
       <path d="M-1.3 -4.2L-2.3 -2.9" stroke="#eceef2" stroke-width=".8" stroke-linecap="round"/></g></g></g>
   </g>
-  <g class="ei-deur"><rect x="334" y="270" width="22" height="62" fill="#ffd98a"/><rect x="334" y="318" width="22" height="14" fill="#e9b867"/>
-    <g class="paneel"><rect x="334" y="270" width="22" height="62" fill="#b98a55"/><path d="M338 276h14v18h-14zM338 300h14v26h-14z" fill="none" stroke="#9c6f3f" stroke-width="1.5"/></g></g>
+  <g class="ei-deur"><rect x="334" y="270" width="22" height="62" fill="#ffd98a"/><rect x="334" y="318" width="22" height="14" fill="#e9b867"/></g>
+  <!-- 5x op de deur getikt: kat kijkt even om het hoekje van de deur -->
+  <g class="ei-kijk"><g class="kijk-kop">
+    <path d="M-1.4 4.6h3.2" stroke="#141416" stroke-width="1.6" stroke-linecap="round"/>
+    <circle r="2.7" fill="#141416"/><path d="M1.9 .2Q3.4 .7 2.8 1.3Q2.1 1.6 1.5 1.1Z" fill="#141416"/>
+    <path class="oor" d="M-1.7 -1.8L-1.5 -4.6L.1 -2.5Z" fill="#141416"/><path d="M.3 -2.6L1.5 -4.6L1.9 -1.8Z" fill="#141416"/>
+    <ellipse class="oog" cx="1.1" cy="-.5" rx=".55" ry=".55" fill="#f5d33b"/><circle cx="1.25" cy="-.5" r=".22" fill="#141416" class="oog"/></g></g>
   <g class="ei-kat"><g class="kat-lijf"><g transform="scale(1.15)">
     <path class="staart" d="M-5.6 -4.2Q-9.5 -5.2 -10.8 -2.8" fill="none" stroke="#141416" stroke-width="1.3" stroke-linecap="round"/>
     <g class="achter"><path d="M-3.6 -2.6L-4.8 0M-2.6 -2.6L-3.2 0" stroke="#141416" stroke-width="1.15" stroke-linecap="round"/></g>
@@ -239,6 +244,8 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <path d="M-6 -4Q-6 -6.6 -2.5 -6.4Q1 -6.2 3.5 -5.6Q5.4 -5 5 -3Q4.6 -1.9 2 -2L-4 -2.1Q-6 -2.3 -6 -4Z" fill="#141416"/>
     <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
     <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
+  <!-- deurpaneel boven de kat: die zit eerst echt achter de dichte deur -->
+  <g class="ei-deur"><g class="paneel"><rect x="334" y="270" width="22" height="62" fill="#b98a55"/><path d="M338 276h14v18h-14zM338 300h14v26h-14z" fill="none" stroke="#9c6f3f" stroke-width="1.5"/></g></g>
   <!-- vinkje boven wasmachine/droger als het programma net klaar is -->
   ${[['was', 524], ['droog', 545.5]].map(([k, cx]) => `<g class="ei-klaar ei-klaar-${k}"><circle cx="${cx}" cy="229" r="4.8" fill="#30d158" stroke="#fff" stroke-width=".8"/><path d="M${cx - 2.3} 229.1l1.6 1.8 3.1-3.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
     <g class="ei-bezig ei-bezig-${k}"><circle cx="${cx}" cy="229" r="4.8" fill="#ff9f0a" stroke="#fff" stroke-width=".8"/><g class="draai" style="transform-origin:${cx}px 229px"><path d="M${cx} 226.3a2.7 2.7 0 1 1 -2.7 2.7" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></g></g>`).join('')}
@@ -248,10 +255,23 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
 </svg>`;
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
 const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 15500], ['.deurklik', 'kat', 6200]];
+let DEURTIK = 0;
 document.addEventListener('click', e => {
   for (const [sel, kl, duur] of EIKLIK) {
     const k = e.target.closest && e.target.closest(sel); if (!k) continue;
     const svg = k.closest('svg');
+    if (kl === 'kat') {                                                   // 5e tik op de deur: kat kijkt alleen even om de hoek
+      if (svg.classList.contains('kijk')) return;
+      DEURTIK++;
+      if (DEURTIK >= 5) {
+        DEURTIK = 0;
+        const kijk = () => { svg.classList.remove('kat'); svg.classList.add('kijk'); clearTimeout(svg._kijk); svg._kijk = setTimeout(() => svg.classList.remove('kijk'), 5800); };
+        if (!svg.classList.contains('kat')) kijk();
+        else { clearTimeout(svg._kat); svg._kat = setTimeout(kijk, Math.max(0, 6400 - (Date.now() - (svg._katStart || 0)))); }
+        return;
+      }
+      if (!svg.classList.contains('kat')) svg._katStart = Date.now();
+    }
     if (kl !== 'lichten' && svg.classList.contains(kl)) return;          // laat een lopende animatie uitspelen
     svg.classList.remove(kl); void svg.getBBox(); svg.classList.add(kl);
     clearTimeout(svg['_' + kl]); svg['_' + kl] = setTimeout(() => svg.classList.remove(kl), duur);

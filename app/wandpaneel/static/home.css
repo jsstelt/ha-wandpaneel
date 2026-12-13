@@ -299,21 +299,46 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren.kat .ei-deur .paneel{animation:deur 5.6s ease-in-out forwards}
 @keyframes deur{0%{transform:scaleX(1)}12%,72%{transform:scaleX(.15)}88%,100%{transform:scaleX(1)}}
 .eieren.kat .ei-kat{visibility:visible;animation:katren 6.2s linear forwards}
-/* deur open – kat kruipt naar buiten – even stil op de stoep – springt eraf – galoppeert steeds sneller weg */
-@keyframes katren{0%,14%{transform:translate(343px,331px);opacity:0}
-  19%{transform:translate(346px,331px);opacity:1;animation-timing-function:ease-out}
-  29%{transform:translate(352px,331px)}
-  38%{transform:translate(352.5px,331px);animation-timing-function:ease-in-out}
-  45%{transform:translate(367px,345px);animation-timing-function:cubic-bezier(.5,0,.95,.55)}
-  100%{transform:translate(890px,347px);opacity:1}}
+/* kat zit achter de dichte deur – wandelt naar buiten – staat even stil op de stoep (staart zwiept) –
+   springt in een boogje van de stoep – draaft en galoppeert steeds sneller weg */
+@keyframes katren{0%,12%{transform:translate(345px,331px);animation-timing-function:ease-in-out}
+  29%{transform:translate(353px,331px)}
+  38%{transform:translate(353.5px,331px);animation-timing-function:ease-out}
+  41.5%{transform:translate(359px,326.5px);animation-timing-function:ease-in}
+  45%{transform:translate(366px,345px);animation-timing-function:cubic-bezier(.45,0,.9,.6)}
+  100%{transform:translate(890px,347px)}}
 .eieren .kat-lijf,.eieren .ei-kat .voor,.eieren .ei-kat .achter,.eieren .ei-kat .staart{transform-box:fill-box}
 .eieren .kat-lijf{transform-origin:center}
 .eieren .ei-kat .voor,.eieren .ei-kat .achter{transform-origin:50% 0}
 .eieren .ei-kat .staart{transform-origin:100% 0}
-.eieren.kat .kat-lijf{animation:galop .32s linear 2.75s infinite}
-.eieren.kat .ei-kat .voor{animation:poot-v .32s linear 2.75s infinite}
-.eieren.kat .ei-kat .achter{animation:poot-a .32s linear 2.75s infinite}
-.eieren.kat .ei-kat .staart{animation:staart 1.1s ease-in-out infinite}
+/* eerst rustig stappen (0,75–1,8 s), dan stilstaan, dan galop na de sprong */
+.eieren.kat .kat-lijf{animation:wandel-lijf .53s ease-in-out .74s 2,galop .32s linear 2.78s infinite}
+.eieren.kat .ei-kat .voor{animation:stap-v .53s ease-in-out .74s 2,poot-v .32s linear 2.78s infinite}
+.eieren.kat .ei-kat .achter{animation:stap-a .53s ease-in-out .74s 2,poot-a .32s linear 2.78s infinite}
+.eieren.kat .ei-kat .staart{animation:staart 1.1s ease-in-out infinite,zwiep .45s ease-in-out 1.8s 1}
+@keyframes wandel-lijf{0%,50%,100%{transform:translateY(0)}25%,75%{transform:translateY(-.5px)}}
+@keyframes stap-v{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(16deg)}}
+@keyframes stap-a{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-18deg)}}
+@keyframes zwiep{0%,100%{transform:rotate(0)}30%{transform:rotate(-35deg)}70%{transform:rotate(12deg)}}
+/* om het hoekje kijken: deur half open, kopje schuift achter het deurpaneel vandaan, kijkt rond, knippert, weer naar binnen */
+.eieren .ei-kijk{visibility:hidden}
+.eieren.kijk .ei-deur,.eieren.kijk .ei-kijk{visibility:visible}
+.eieren.kijk .ei-deur .paneel{animation:kijkdeur 5.6s ease-in-out forwards}
+@keyframes kijkdeur{0%{transform:scaleX(1)}12%,82%{transform:scaleX(.55)}96%,100%{transform:scaleX(1)}}
+.eieren .kijk-kop{transform-box:view-box;transform:translate(342px,325px)}
+.eieren.kijk .kijk-kop{animation:kijkkop 5.6s ease-in-out forwards}
+@keyframes kijkkop{0%,16%{transform:translate(342px,325px) rotate(0)}
+  27%{transform:translate(349.5px,325px) rotate(0)}
+  35%,42%{transform:translate(349.5px,325px) rotate(-14deg)}
+  52%,60%{transform:translate(349.5px,325.4px) rotate(9deg)}
+  66%{transform:translate(349.5px,325px) rotate(0)}
+  76%,100%{transform:translate(342px,325px) rotate(0)}}
+.eieren .ei-kijk .oog{transform-box:fill-box;transform-origin:center}
+.eieren.kijk .ei-kijk .oog{animation:knipper 5.6s linear forwards}
+@keyframes knipper{0%,44%,47.5%,100%{transform:scaleY(1)}45.5%{transform:scaleY(.1)}}
+.eieren .ei-kijk .oor{transform-box:fill-box;transform-origin:50% 100%}
+.eieren.kijk .ei-kijk .oor{animation:oortje 5.6s linear forwards}
+@keyframes oortje{0%,55%,60%,100%{transform:rotate(0)}57.5%{transform:rotate(-25deg)}}
 @keyframes galop{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-2.4px) rotate(-7deg)}55%{transform:translateY(-.8px) rotate(4deg)}80%{transform:translateY(0) rotate(6deg)}}
 @keyframes poot-v{0%,100%{transform:rotate(-45deg)}50%{transform:rotate(40deg)}}
 @keyframes poot-a{0%,100%{transform:rotate(45deg)}50%{transform:rotate(-40deg)}}
