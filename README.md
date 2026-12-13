@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.78.0: Instellingen → Meldingen: per soort melding een schuifje (kat, stofzuiger klaar/vast, auto opgeladen, was/droog/vaat, automatisering)
 - v0.77.0: Google Agenda (geheim iCal-adres): op het dashboard in plaats van het weer, wisselend met meldingen; afspraken van vandaag of anders de eerstvolgende dag; het weer van vandaag staat dan naast de klok
 - v0.76.0: bij aanbellen springt het paneel naar het overzicht, zodat de melding altijd op de plek van klok en weer staat
 - v0.75.0: Anker-fout 26161 (IP-adres een etmaal geblokkeerd): het paneel wacht 24 uur en legt uit dat een nieuw IP-adres (router herstarten) sneller is

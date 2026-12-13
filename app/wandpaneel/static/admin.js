@@ -188,6 +188,7 @@ async function laden() {
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   $('#tablet').checked = !!cfg.uiterlijk.tablet;
   $('#neerslag').checked = cfg.uiterlijk.neerslag !== false;
+  meldingKeuzeTekenen();
   $('#grafiek').value = cfg.uiterlijk.grafiek === 'vandaag' ? 'vandaag' : '24u';
   const tk = cfg.uiterlijk.tekening || {};
   for (const k of ['auto', 'accu', 'buiten']) $('#tk-' + k).value = tk[k] || 'auto';
@@ -263,7 +264,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       agenda: {aan: PLUGIN_AAN.agenda, ical: $('#ag-ical').value.trim() || '__ingevuld__'},
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
@@ -772,4 +773,26 @@ for (const [id, wissen] of [['au-thuis', false], ['au-thuis-weg', true]]) {
     const d = await r.json().catch(() => ({}));
     k.textContent = r.ok ? (wissen ? 'Wordt opnieuw geleerd' : 'Vastgelegd ✓') : (d.detail || 'Mislukt');
   });
+}
+
+// ── meldingen op het dashboard: per soort aan/uit (uiterlijk.meldingen; ontbreekt = aan) ──
+const MELDINGSOORTEN = [
+  ['kat', 'Kat binnen', 'Sure Petcare: een huisdier komt binnen'],
+  ['roborock', 'Stofzuiger klaar', 'Roborock is klaar met zuigen'],
+  ['roborock_fout', 'Stofzuiger zit vast', 'Roborock is vastgelopen of heeft een fout'],
+  ['auto', 'Auto opgeladen', 'De auto is vol of klaar met laden'],
+  ['was', 'Wasmachine klaar', ''],
+  ['droog', 'Droger klaar', ''],
+  ['vaat', 'Vaatwasser klaar', ''],
+  ['automatisering', 'Meldingen uit Automatisering', 'De actie "Melding op het dashboard"'],
+];
+function meldingKeuzeTekenen() {
+  const m = cfg.uiterlijk.meldingen || {};
+  $('#meldingen-keuze').innerHTML = MELDINGSOORTEN.map(([id, naam, uitleg]) =>
+    `<div class="rij"><span>${esc(naam)}${uitleg ? `<br><small class="sub">${esc(uitleg)}</small>` : ''}</span><input type="checkbox" class="schakel" data-melding="${id}"${m[id] === false ? '' : ' checked'}></div>`).join('');
+}
+function meldingKeuze() {
+  const uit = {};
+  document.querySelectorAll('[data-melding]').forEach(c => { uit[c.dataset.melding] = c.checked; });
+  return uit;
 }

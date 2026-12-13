@@ -1294,11 +1294,11 @@ const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null;
 function meldingenZoeken(s) {
-  const uit = [], nu = Date.now();
+  const uit = [], nu = Date.now(), keuze = (s.uiterlijk || {}).meldingen || {}, mag = k => keuze[k] !== false;   // schuifjes bij Instellingen → Meldingen
   const toestel = {was: ['Wasmachine klaar', 'wasm'], droog: ['Droger klaar', 'wasm'], vaat: ['Vaatwasser klaar', 'vaat']};
   for (const k of Object.keys(toestel)) {
     const m = wasMeter(k, s.meters), p = m && PROG[m.id];
-    if (!m || !p || !p.klaar || !programmaStand(m).net) continue;
+    if (!mag(k) || !m || !p || !p.klaar || !programmaStand(m).net) continue;
     uit.push({id: k + ':' + p.klaar, ico: toestel[k][1], kleur: '#30d158', tekst: toestel[k][0], sub: 'om ' + klokTijd(p.klaar)});
   }
   for (const v of autoLijst(s)) {
@@ -1307,7 +1307,7 @@ function meldingenZoeken(s) {
     if (v.laadt) AUTO_LAADDE[id] = true;
     if (vast && !v.laadt && (vol || gestopt || /complete|full|reached/i.test(v.laden || ''))) { if (!AUTO_VOL[id]) AUTO_VOL[id] = nu; }
     else if (!vast || v.laadt) { delete AUTO_VOL[id]; if (!vast) delete AUTO_LAADDE[id]; }
-    if (AUTO_VOL[id] && nu - AUTO_VOL[id] < 12 * 3600000)
+    if (mag('auto') && AUTO_VOL[id] && nu - AUTO_VOL[id] < 12 * 3600000)
       uit.push({id: 'auto:' + id + ':' + Math.round(AUTO_VOL[id] / 60000), ico: 'auto', kleur: '#0a84ff', tekst: (v.naam || 'Auto') + ' is opgeladen',
         sub: (v.soc != null ? Math.round(v.soc) + ' %' : '') + (v.bereik != null ? ' · ' + Math.round(v.bereik) + ' km' : '')});
   }
@@ -1317,16 +1317,16 @@ function meldingenZoeken(s) {
     if (r.actief) { RR_BEZIG[r.id] = true; delete RR_KLAAR[r.id]; }
     else if (RR_BEZIG[r.id]) { delete RR_BEZIG[r.id]; RR_KLAAR[r.id] = nu; }
     localStorage.setItem('rrKlaar', JSON.stringify(RR_KLAAR));
-    if (r.fout || r.code === 'error')
-      uit.push({id: 'rrfout:' + r.id + ':' + (r.fout || ''), ico: 'robot', kleur: '#ff453a', tekst: r.naam + ' zit vast', sub: r.fout || r.toestand || ''});
-    else if (RR_KLAAR[r.id] && nu - RR_KLAAR[r.id] < 2 * 3600000)
+    if (r.fout || r.code === 'error') { if (mag('roborock_fout'))
+      uit.push({id: 'rrfout:' + r.id + ':' + (r.fout || ''), ico: 'robot', kleur: '#ff453a', tekst: r.naam + ' zit vast', sub: r.fout || r.toestand || ''}); }
+    else if (mag('roborock') && RR_KLAAR[r.id] && nu - RR_KLAAR[r.id] < 2 * 3600000)
       uit.push({id: 'rr:' + r.id + ':' + RR_KLAAR[r.id], ico: 'robot', kleur: '#30d158', tekst: r.naam + ' klaar', sub: 'om ' + klokTijd(RR_KLAAR[r.id]) + (r.oppervlak ? ' · ' + Math.round(r.oppervlak) + ' m²' : '')});
   }
   // meldingen uit Automatisering (actie 'Melding op het dashboard'), 2 uur
-  for (const m of (s.automeldingen || [])) uit.push({id: m.id, ico: 'bel', kleur: '#5e5ce6', tekst: m.tekst, sub: 'om ' + klokTijd(m.tijd * 1000)});
+  for (const m of (mag('automatisering') ? s.automeldingen || [] : [])) uit.push({id: m.id, ico: 'bel', kleur: '#5e5ce6', tekst: m.tekst, sub: 'om ' + klokTijd(m.tijd * 1000)});
   // kat (Sure Petcare) net binnengekomen: een uur lang
   for (const d of ((s.surepet || {}).dieren || []))
-    if (d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
+    if (mag('kat') && d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
       uit.push({id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
   return uit.filter(m => !MELDING_WEG.has(m.id));
 }
