@@ -24,6 +24,7 @@ const ICO = {
   robot: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.5"/><path d="M6.5 16.5h11"/>',
   bel: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   wasm: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13.5" r="5"/><path d="M7 6h2M14.5 6h2.5"/>',
+  kat: '<path d="M5 20c0-5 2-8 4-9L7.5 4.5 11 8h2l3.5-3.5L15 11c2 1 4 4 4 9z"/><path d="M10 13.5h.01M14 13.5h.01"/>',
   vaat: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16M8 6v0M8 11v7M12 11v7M16 11v7"/>',
   camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
@@ -405,7 +406,7 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
+  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -493,7 +494,16 @@ function autoKaarten(s) {
     return `<div class="kaart"><div class="kaartrij">${icoon('auto', kl)}<div><b>${esc(v.naam || 'Auto')}</b><div class="sub">${esc([v.laden_tekst, ({skoda: 'Škoda', volkswagen: 'Volkswagen'})[String(v.merk || '').toLowerCase()] || v.merk].filter(Boolean).join(' · '))}</div></div></div>
       <div class="grootgetal">${v.soc != null ? Math.round(v.soc) : '–'}<small> %</small></div>
       ${v.soc != null ? `<div class="balk"><i style="width:${Math.max(0, Math.min(100, v.soc))}%;background:${kl}"></i></div>` : ''}
-      <div class="stats">${v.bereik != null ? stat('Bereik', Math.round(v.bereik) + ' km') : ''}${v.doel != null ? stat('Laaddoel', Math.round(v.doel) + ' %') : ''}${v.laadt && v.vermogen ? stat('Laadvermogen', getal(v.vermogen, 1) + ' kW') : ''}${klaar ? stat('Vol om', klaar) : ''}${v.km != null ? stat('Kilometerstand', getal(v.km, 0) + ' km') : ''}</div></div>`; }).join('') + '</div>';
+      <div class="stats">${v.bereik != null ? stat('Bereik', Math.round(v.bereik) + ' km') : ''}${v.doel != null ? stat('Laaddoel', Math.round(v.doel) + ' %') : ''}${v.laadt && v.vermogen ? stat('Laadvermogen', getal(v.vermogen, 1) + ' kW') : ''}${klaar ? stat('Vol om', klaar) : ''}${v.km != null ? stat('Kilometerstand', getal(v.km, 0) + ' km') : ''}</div>${autoLocatie(v)}</div>`; }).join('') + '</div>';
+}
+// parkeerplek: thuis (binnen 150 m) of een kaartje van OpenStreetMap met de afstand
+function autoLocatie(v) {
+  if (v.lat == null || v.lon == null) return '';
+  if (v.afstand != null && v.afstand < .15) return `<div class="stats">${stat('Locatie', 'Thuis')}</div>`;
+  const d = .006, bbox = [v.lon - d * 1.6, v.lat - d, v.lon + d * 1.6, v.lat + d].map(x => x.toFixed(5)).join(',');
+  const af = v.afstand != null ? (v.afstand < 10 ? getal(v.afstand, 1) : getal(v.afstand, 0)) + ' km van huis' : '';
+  return `<div class="stats">${stat('Locatie', af || 'Onderweg')}</div>
+    <iframe class="autokaart" loading="lazy" title="Locatie van de auto" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${v.lat.toFixed(5)},${v.lon.toFixed(5)}"></iframe>`;
 }
 function autoBadge(s) {
   const e = document.querySelector('.eieren .ei-autoaccu'); if (!e) return;
@@ -1009,8 +1019,19 @@ function rrDraai(img) {
 }
 function overigPagina(s) {
   const rr = s.roborock && s.roborock.status !== 'uit';
-  const h = autoKaarten(s) + (rr ? (s.auto && s.auto.status !== 'uit' ? '<h2>Stofzuigers</h2>' : '') + stofzuigerPagina(s) : '');
+  const h = autoKaarten(s) + (rr ? (s.auto && s.auto.status !== 'uit' ? '<h2>Stofzuigers</h2>' : '') + stofzuigerPagina(s) : '') + huisdierKaarten(s);
   return h || leeg('Nog geen gegevens van de auto.');
+}
+// huisdieren (Sure Petcare): binnen of buiten en sinds wanneer
+function huisdierKaarten(s) {
+  const p = s.surepet; if (!p || p.status === 'uit') return '';
+  if (p.status === 'fout' && !(p.dieren || []).length) return '<h2>Huisdieren</h2>' + leeg('Sure Petcare: ' + esc(p.fout));
+  const dl = p.dieren || []; if (!dl.length) return '<h2>Huisdieren</h2>' + leeg('Sure Petcare: verbinden…');
+  return '<h2>Huisdieren</h2><div class="kaarten">' + dl.map(d => {
+    const kl = d.binnen ? '#30d158' : d.binnen === false ? '#ff9f0a' : '#8e8e93';
+    const sinds = d.sinds ? (Date.now() / 1000 - d.sinds < 86400 ? klokTijd(d.sinds * 1000) : new Date(d.sinds * 1000).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'})) : '';
+    return `<div class="kaart"><div class="kaartrij">${d.foto ? `<img class="dierfoto" src="${esc(d.foto)}" alt="" onerror="this.remove()">` : icoon('kat', kl)}<div><b>${esc(d.naam)}</b><div class="sub">${d.binnen ? 'Binnen' : d.binnen === false ? 'Buiten' : 'Onbekend'}${sinds ? ' sinds ' + sinds : ''}</div></div></div></div>`;
+  }).join('') + (p.luiken || []).filter(l => l.accu != null && l.accu < 25).map(l => `<div class="kaart"><div class="kaartrij">${icoon('accu', '#ff453a')}<div><b>${esc(l.naam)}</b><div class="sub">Batterij bijna leeg (${l.accu} %)</div></div></div></div>`).join('') + '</div>';
 }
 function stofzuigerPagina(s) {
   const r = s.roborock || {status: 'uit'}, lijst = volgordeToepassen('stofzuigers', r.stofzuigers || []);
@@ -1066,7 +1087,11 @@ function paginaTekenen(s) {
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
   let html = PAGINAHTML[PAGINA](s);
   if (html.includes('data-vl=') && !html.includes('class="huebalk')) html = `<div class="ordenbalk"><button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button></div>` + html;
-  if (html !== pgHtml) { pgHtml = html; el.innerHTML = html; ordenPijlen(el); if (PAGINA === 'beveiliging') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
+  if (html !== pgHtml) {
+    const oud = {}; el.querySelectorAll('iframe').forEach(f => oud[f.getAttribute('src')] = f);   // kaartjes niet opnieuw laden
+    pgHtml = html; el.innerHTML = html;
+    el.querySelectorAll('iframe').forEach(f => { const o = oud[f.getAttribute('src')]; if (o) f.replaceWith(o); });
+    ordenPijlen(el); if (PAGINA === 'beveiliging') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
 }
 async function post(url, body) {
   bezig = Date.now();
@@ -1207,6 +1232,10 @@ function meldingenZoeken(s) {
     else if (RR_KLAAR[r.id] && nu - RR_KLAAR[r.id] < 2 * 3600000)
       uit.push({id: 'rr:' + r.id + ':' + RR_KLAAR[r.id], ico: 'robot', kleur: '#30d158', tekst: r.naam + ' klaar', sub: 'om ' + klokTijd(RR_KLAAR[r.id]) + (r.oppervlak ? ' · ' + Math.round(r.oppervlak) + ' m²' : '')});
   }
+  // kat (Sure Petcare) net binnengekomen: een uur lang
+  for (const d of ((s.surepet || {}).dieren || []))
+    if (d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
+      uit.push({id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
   return uit.filter(m => !MELDING_WEG.has(m.id));
 }
 function meldingenTekenen(s) {

@@ -236,6 +236,10 @@ def _maak(naam, bcfg, cfg):
         from . import config
         from .ezviz import Ezviz
         return Ezviz(bcfg, lambda: config.opslaan(cfg))
+    if naam == "surepet":
+        from . import config
+        from .surepet import SurePet
+        return SurePet(bcfg, lambda: config.opslaan(cfg))
     if naam == "auto":
         from .auto import Auto
         return Auto(bcfg)

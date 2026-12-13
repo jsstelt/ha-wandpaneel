@@ -37,6 +37,7 @@ STANDAARD = {
         "jablotron": {"aan": False, "email": "", "password": "", "pin": "", "interval": 60, "verborgen": []},
         "tado": {"aan": False, "sleutel": "", "interval": 900},
         # EZVIZ-cloud (deurbel/camera's): token via inloggen in de instellingen, verificatiecode voor versleutelde foto's
+        "surepet": {"aan": False, "email": "", "password": "", "token": "", "apparaat": "", "interval": 30},
         "ezviz": {"aan": False, "email": "", "password": "", "token": {}, "url": "apiieu.ezvizlife.com", "verificatiecode": "", "interval": 20, "camera": ""},
         # accu van de auto: Skoda (API-sleutel uit de MyŠkoda-app + VIN) en/of Volkswagen (Volkswagen ID-account)
         "auto": {"aan": False, "api_key": "", "vins": "", "email": "", "password": "", "merk": "VOLKSWAGEN_PASSENGER_CARS"},

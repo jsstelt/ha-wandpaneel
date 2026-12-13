@@ -124,6 +124,8 @@ class Auto(Bron):
                 ch = getattr(v, "charging", None)
                 st = getattr(ch, "settings", None)
                 laad = _w(getattr(ch, "state", None))
+                pos = getattr(v, "position", None)                # Skoda geeft de parkeerplek door (Volkswagen meestal niet)
+                lat, lon = _w(getattr(pos, "latitude", None)), _w(getattr(pos, "longitude", None))
                 uit.append({
                     "id": _w(v.vin) or v.id, "bron": merk,
                     "naam": _w(v.name) or _w(v.model) or merk,
@@ -137,6 +139,8 @@ class Auto(Bron):
                     "doel": _w(getattr(st, "target_level", None)),
                     "km": _w(getattr(v, "odometer", None)),
                     "stekker": _w(getattr(getattr(ch, "connector", None), "connection_state", None)),
+                    "lat": lat if isinstance(lat, (int, float)) else None,
+                    "lon": lon if isinstance(lon, (int, float)) else None,
                 })
         return uit
 

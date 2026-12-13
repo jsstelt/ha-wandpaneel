@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.65.0">
-<link rel="stylesheet" href="/static/style.css?v=0.65.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.66.0">
+<link rel="stylesheet" href="/static/style.css?v=0.66.0">
 </head>
 <body>
 <div class="admin">
@@ -219,6 +219,16 @@
     <p class="voet">Via de cloud van de MyJABLOTRON-app; Jablotron heeft geen officiële koppeling, dus dit kan stoppen als Jablotron hun dienst verandert. Vul je MyJABLOTRON-account in en de code waarmee je op het bedieningspaneel bedient; die code is nodig om de schakelaars (PG-uitgangen) aan en uit te zetten. Alles staat alleen op de server. Je ziet alleen de uitgangen die je account in de app mag bedienen.</p>
     </section>
 
+    <section data-plugin="surepet">
+    <h2>Sure Petcare</h2>
+    <div class="card">
+      <div class="rij"><label for="sp-email">E-mail</label><input type="text" id="sp-email" autocomplete="off" placeholder="Sure Petcare-account"></div>
+      <div class="rij"><label for="sp-pw">Wachtwoord</label><input type="password" id="sp-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div id="st-sp"></div>
+    </div>
+    <p class="voet">Via de cloud van de Sure Petcare-app (SureFlap-kattenluik met hub). Sure Petcare heeft geen officiële koppeling, dus dit kan stoppen als zij hun dienst veranderen. Vul je account in en tik op Bewaar; het paneel logt dan zelf in. Komt een kat binnen, dan verschijnt er een melding op het dashboard. Alles staat alleen op de server.</p>
+    </section>
+
     <section data-plugin="ezviz">
     <h2>EZVIZ</h2>
     <div class="card">
@@ -311,7 +321,7 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.65.0"></script>
-<script src="/static/admin.js?v=0.65.0"></script>
+<script src="/static/i18n.js?v=0.66.0"></script>
+<script src="/static/admin.js?v=0.66.0"></script>
 </body>
 </html>

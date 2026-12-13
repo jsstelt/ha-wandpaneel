@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.65.0"
+VERSIE = "0.66.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -211,6 +211,18 @@ def historie_lezen():
     return {"vak": 600, "reeks": historie.uit()}
 
 
+def _auto_met_afstand(lat, lon):
+    """Auto's met de afstand van de parkeerplek tot huis (km), als de auto zijn locatie doorgeeft."""
+    import math
+    a = _adax_achtig("auto")
+    for v in a.get("autos") or []:
+        if v.get("lat") is not None and v.get("lon") is not None and lat is not None and lon is not None:
+            dy = (v["lat"] - lat) * 111.2
+            dx = (v["lon"] - lon) * 111.2 * math.cos(math.radians(lat))
+            v["afstand"] = round(math.hypot(dx, dy), 2)
+    return a
+
+
 @app.get("/api/state")
 def state():
     lat, lon = cfg["locatie"]["lat"], cfg["locatie"]["lon"]
@@ -229,8 +241,9 @@ def state():
         "anker": _bronwaarden("anker"),
         "prijzen": _bronwaarden("prijzen"),
         "roborock": _roborock(),
-        "auto": _adax_achtig("auto"),
+        "auto": _auto_met_afstand(lat, lon),
         "ezviz": _ezviz(),
+        "surepet": _adax_achtig("surepet"),
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
         "tado": _tado(),
