@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.62.0: tabblad Stofzuiger heet Overig, met de auto en de stofzuigers; het tabblad verdwijnt niet meer zolang Roborock (opnieuw) verbindt.
 - v0.61.0: Roborock-kaarten bijgesneden (zonder blauwe rand, doorzichtig) en allemaal even groot; een lange kaart draait een kwartslag als hij zo groter past.
 - v0.60.0: Jablotron: per zone kiezen of die op het dashboard staat; camera's netjes onder het kopje; Roborock-kaart blijft altijd zichtbaar (laatst bekende kaart wordt bewaard, na een mislukte poging na een minuut opnieuw); instellingen Auto (VIN, e-mail) werden niet getoond en bij bewaren leeggemaakt – opgelost.
 - v0.59.0: accupercentage op de auto groter (beter leesbaar).

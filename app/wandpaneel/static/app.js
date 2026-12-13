@@ -372,12 +372,12 @@ function opbouwen(tegels) {
 // ── pagina's (knoppen bovenaan) ──
 const PAGINAS = [
   {id: 'overzicht', naam: 'Overzicht', ico: 'huis', kleur: '#0a84ff'},
-  {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length || (s.auto && s.auto.status !== 'uit')},
+  {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
   {id: 'energie', naam: 'Energie', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'stofzuiger', naam: 'Stofzuiger', ico: 'robot', kleur: '#5e5ce6', toon: s => s.roborock && s.roborock.status !== 'uit' && ((s.roborock.stofzuigers || []).length || s.roborock.fout)},
+  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -478,7 +478,7 @@ function autoBadge(s) {
 function hwPagina(s) {
   histHalen();
   const p = s.p1, socks = volgordeToepassen('stekkers', METERS.filter(m => m.type === 'HWE-SKT')), kwhm = volgordeToepassen('kwh', METERS.filter(m => m.type !== 'HWE-SKT'));
-  let h = autoKaarten(s);
+  let h = '';   // de auto staat bij Overig
   if (p) {
     const fasen = [1, 2, 3].filter(i => p[`active_power_l${i}_w`] != null);
     const water = (p.extern || []).find(x => x.type === 'water_meter');
@@ -951,9 +951,14 @@ function rrDraai(img) {
   const g = c.getContext('2d'); g.translate(h, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0);
   img.dataset.gedraaid = '1'; img.src = c.toDataURL('image/png');
 }
+function overigPagina(s) {
+  const rr = s.roborock && s.roborock.status !== 'uit';
+  const h = autoKaarten(s) + (rr ? (s.auto && s.auto.status !== 'uit' ? '<h2>Stofzuigers</h2>' : '') + stofzuigerPagina(s) : '');
+  return h || leeg('Nog geen gegevens van de auto.');
+}
 function stofzuigerPagina(s) {
   const r = s.roborock || {status: 'uit'}, lijst = volgordeToepassen('stofzuigers', r.stofzuigers || []);
-  if (!lijst.length) return leeg('Roborock: ' + esc(r.fout || 'nog geen stofzuigers gevonden'));
+  if (!lijst.length) return leeg(r.fout ? 'Roborock: ' + esc(r.fout) : 'Roborock: verbinden met de stofzuigers…');
   return (r.status === 'fout' ? leeg('Roborock: ' + esc(r.fout)) : '') + `<div class="kaarten" data-vl="stofzuigers">${lijst.map(v => {
     const kleur = v.fout ? '#ff453a' : v.actief ? '#5e5ce6' : v.laadt ? '#30d158' : '#8e8e93';
     const knop = (a, t, aan) => `<button type="button" class="jbknop${aan ? ' actief' : ''}" data-rr="${esc(v.id)}" data-ra="${a}" ${v.online === false ? 'disabled' : ''}>${t}</button>`;
@@ -970,7 +975,7 @@ function verlichtingPagina(s) {
   const hue = s.hue && s.hue.status !== 'uit', jb = jbSchakelaarsHtml(s);
   return (hue || !jb ? huePagina(s) : '') + jb;
 }
-const PAGINAHTML = {beveiliging: beveiligingPagina, stofzuiger: stofzuigerPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: verlichtingPagina, klimaat: klimaatPagina};
+const PAGINAHTML = {beveiliging: beveiligingPagina, stofzuiger: overigPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: verlichtingPagina, klimaat: klimaatPagina};
 // ── volgorde van kaarten per lijst (muziek, kWh-meters, stekkers, omvormers, tado, adax, camera's, jablotron) ──
 // opgeslagen op de server (cfg.volgorde), dus gelijk op alle schermen; muziek bepaalt ook de volgorde op de homepagina
 let VOLGORDE = {}, ORDENEN = false;
