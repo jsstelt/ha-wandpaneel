@@ -263,7 +263,9 @@ $('#opslaan').onclick = async () => {
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
         email: $('#au-email').value.trim(), password: $('#au-pw').value || '__ingevuld__', merk: $('#au-merk').value},
       roborock: {aan: PLUGIN_AAN.roborock, email: $('#rr-email').value.trim(), interval: +$('#rr-int').value || 30,
-        verborgen: [...document.querySelectorAll('#rr-lijst input[data-rr]')].filter(i => !i.checked).map(i => i.dataset.rr)},
+        // alleen de stofzuigers die nu in de lijst staan bijwerken; de rest (nog niet geladen) houdt zijn keuze
+        verborgen: (() => { const vak = [...document.querySelectorAll('#rr-lijst input[data-rr]')], inLijst = new Set(vak.map(i => i.dataset.rr));
+          return [...((cfg.bronnen.roborock || {}).verborgen || []).filter(id => !inLijst.has(id)), ...vak.filter(i => !i.checked).map(i => i.dataset.rr)]; })()},
       homewizard: {aan: PLUGIN_AAN.homewizard, host: $('#hw-host').value.trim(), water: $('#hw-water').value.trim()},
       prijzen: {aan: $('#pr-aan').checked, leverancier: $('#pr-lev').value || 'anders', opslag_stroom: +$('#pr-os').value || 0, opslag_gas: +$('#pr-og').value || 0,
         vast_stroom: +$('#pr-vs').value || 0, vast_gas: +$('#pr-vg').value || 0, btw: $('#pr-btw').value === '' ? 21 : +$('#pr-btw').value},
