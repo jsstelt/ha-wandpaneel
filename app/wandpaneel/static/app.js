@@ -373,7 +373,7 @@ function opbouwen(tegels) {
 const PAGINAS = [
   {id: 'overzicht', naam: 'Overzicht', ico: 'huis', kleur: '#0a84ff'},
   {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length || (s.auto && s.auto.status !== 'uit')},
-  {id: 'energie', naam: 'Zon en accu', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
+  {id: 'energie', naam: 'Energie', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},

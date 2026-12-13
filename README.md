@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.57.0: tabblad "Zon en accu" heet nu "Energie".
 - v0.56.0: instellingen: lukt het laden niet (bv. vlak na bijwerken), dan een melding en vanzelf opnieuw proberen; accupercentage van de auto op de portieren, label in evenwicht.
 - v0.55.0: tekening: muur van de wasruimte naar links, bredere wasmachine en droger, bed op de achtergrond met het nachtkastje ervoor; energielogo boven de bewegende bolletjes; lijn naar de auto blauw (als de accu) met een hoekige bocht bij de laadpaal.
 - v0.54.0: tik in de tekening op auto, zonnepanelen, wasmachine, droger, airco of thuisaccu voor een popup met de actuele stand; wasmachine en droger: "bezig sinds" en "klaar om" (met vinkje in de tekening); Volkswagen via het officiële EU Data Act-portaal (VW blokkeert de oude koppeling); Skoda en VW los van elkaar met duidelijke foutmeldingen; thuisaccu met één module minder.
