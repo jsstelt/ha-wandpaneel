@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.78.0"
+VERSIE = "0.79.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -348,6 +348,8 @@ def state():
         "ezviz": _ezviz(),
         "surepet": _adax_achtig("surepet"),
         "agenda": _adax_achtig("agenda"),
+        "zeromouse": _adax_achtig("zeromouse"),
+        "bambu": _adax_achtig("bambu"),
         "scenes": [{"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
                    for x in (cfg.get("automatisering") or {}).get("scenes", []) if x.get("dashboard", True)],
         "automeldingen": [m for m in motor.meldingen if __import__("time").time() - m["tijd"] < 7200],
@@ -747,6 +749,32 @@ def ezviz_foto(serie: str):
     if not data:
         raise HTTPException(404, "Geen foto")
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/bambu/beeld")
+async def bambu_beeld():
+    """Camerabeeld van de Bambu Lab-printer (lokaal, poort 6000); de toegangscode blijft op de server."""
+    b = verzamelaar.bronnen.get("bambu")
+    if not b or not b.cfg.get("host"):
+        raise HTTPException(404, "Printer staat uit")
+    try:
+        jpg = await b.beeld()
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Printer: {e}")
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/zeromouse/{eid}/foto.jpg")
+async def zeromouse_foto(eid: str):
+    """Foto van een passage door het kattenluik (ZeroMOUSE); de sleutels blijven op de server."""
+    b = verzamelaar.bronnen.get("zeromouse")
+    try:
+        data = await b.foto(verzamelaar.sessie, eid) if b else None
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"ZeroMOUSE: {e}")
+    if not data:
+        raise HTTPException(404, "Geen foto")
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
 
 
 @app.post("/api/admin/ezviz/test")

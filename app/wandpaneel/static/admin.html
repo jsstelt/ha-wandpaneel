@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.78.0">
-<link rel="stylesheet" href="/static/style.css?v=0.78.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.79.0">
+<link rel="stylesheet" href="/static/style.css?v=0.79.0">
 </head>
 <body>
 <div class="admin">
@@ -223,6 +223,27 @@
     <p class="voet">Via de cloud van de MyJABLOTRON-app; Jablotron heeft geen officiële koppeling, dus dit kan stoppen als Jablotron hun dienst verandert. Vul je MyJABLOTRON-account in en de code waarmee je op het bedieningspaneel bedient; die code is nodig om de schakelaars (PG-uitgangen) aan en uit te zetten. Alles staat alleen op de server. Je ziet alleen de uitgangen die je account in de app mag bedienen.</p>
     </section>
 
+    <section data-plugin="zeromouse">
+    <h2>ZeroMOUSE</h2>
+    <div class="card">
+      <div class="rij"><label for="zm-email">E-mail</label><input type="text" id="zm-email" autocomplete="off" placeholder="ZeroMOUSE-account"></div>
+      <div class="rij"><label for="zm-pw">Wachtwoord</label><input type="password" id="zm-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div id="st-zm"></div>
+    </div>
+    <p class="voet">Via de cloud van de ZeroMOUSE-app; ZeroMOUSE heeft geen officiële koppeling, dus dit kan stoppen als zij hun dienst veranderen. Tweestapsverificatie wordt niet ondersteund. Komt een kat binnen, dan staat de foto even op het dashboard op de plek van klok en weer. De laatste passages staan bij Overig. Het paneel leest alleen; het luik bedient het niet.</p>
+    </section>
+
+    <section data-plugin="bambu">
+    <h2>Bambu Lab 3D-printer</h2>
+    <div class="card">
+      <div class="rij"><label for="bb-code">Toegangscode</label><input type="password" id="bb-code" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij"><label for="bb-host">IP-adres</label><input type="text" id="bb-host" autocomplete="off" placeholder="leeg = zelf zoeken"></div>
+      <div class="rij"><label for="bb-serie">Serienummer</label><input type="text" id="bb-serie" autocomplete="off" placeholder="leeg = zelf zoeken"></div>
+      <div id="st-bb"></div>
+    </div>
+    <p class="voet">Lokaal via je eigen netwerk, zonder de cloud van Bambu. De <b>toegangscode</b> staat op het printerscherm: Instellingen → WLAN → Access Code. IP-adres en serienummer zoekt het paneel zelf. Het paneel leest alleen (status, voortgang, temperaturen, filament en camera) en stuurt geen printopdrachten.</p>
+    </section>
+
     <section data-plugin="agenda">
     <h2>Google Agenda</h2>
     <div class="card">
@@ -339,8 +360,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.78.0"></script>
-<script src="/static/admin.js?v=0.78.0"></script>
-<script src="/static/automatisering.js?v=0.78.0"></script>
+<script src="/static/i18n.js?v=0.79.0"></script>
+<script src="/static/admin.js?v=0.79.0"></script>
+<script src="/static/automatisering.js?v=0.79.0"></script>
 </body>
 </html>

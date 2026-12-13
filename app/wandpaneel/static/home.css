@@ -600,3 +600,17 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .weer.agenda .ag-t b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weer.agenda .ag-t .sub{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weer.agenda .ag-meer{padding-left:12px}
+/* ZeroMOUSE: kattenfoto op de plek van de deurbel, passages op Overig */
+#belmelding.katmelding .bm-tekst{background:linear-gradient(90deg,#ff9f0a,#ffcc00)}
+#belmelding.katmelding .bm-foto img{animation:none}
+.zm-lijst{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.zm-rij{display:flex;align-items:center;gap:10px}
+.zm-rij img,.zm-rij>i{width:64px;height:48px;border-radius:8px;object-fit:cover;background:rgba(127,127,127,.18);flex:none}
+.zm-rij>div{flex:1;min-width:0}
+.zm-soort{font-size:12px;font-weight:600;padding:2px 9px;border-radius:10px;color:var(--kl);background:color-mix(in srgb,var(--kl) 16%,transparent)}
+/* Bambu Lab */
+.bb-ams{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bb-ams span{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px 2px 3px;border-radius:10px;background:rgba(127,127,127,.14)}
+.bb-ams span.actief{outline:2px solid #0a84ff}
+.bb-ams i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
+.bb-cam{display:block;width:100%;border-radius:12px;margin-top:10px;background:#000;aspect-ratio:16/9;object-fit:cover}

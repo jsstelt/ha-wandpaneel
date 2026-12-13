@@ -28,6 +28,7 @@ const ICO = {
   weg: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   wasm: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13.5" r="5"/><path d="M7 6h2M14.5 6h2.5"/>',
   kat: '<path d="M5 20c0-5 2-8 4-9L7.5 4.5 11 8h2l3.5-3.5L15 11c2 1 4 4 4 9z"/><path d="M10 13.5h.01M14 13.5h.01"/>',
+  printer: '<path d="M4 3h16v4H4zM6 7v8M18 7v8"/><path d="M10 7l2 6 2-6"/><rect x="3" y="15" width="18" height="6" rx="1"/><path d="M9 18h6"/>',
   vaat: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16M8 6v0M8 11v7M12 11v7M16 11v7"/>',
   camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
@@ -410,7 +411,7 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
+  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -1034,6 +1035,15 @@ function belTonen(b, opnieuw) {
     Object.assign(el.style, {left: l + 'px', top: t + 'px', width: (r - l) + 'px', height: (o - t) + 'px'});
   } else el.classList.add('midden');
   const tijd = new Date(b.tijd * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
+  if (b.kat) {                                   // ZeroMOUSE: foto van de kat bij het kattenluik
+    el.classList.add('katmelding');
+    el.innerHTML = `<div class="bm-foto">${b.kat.foto ? `<img src="/api/zeromouse/${encodeURIComponent(b.kat.id)}/foto.jpg" alt="">` : ''}</div>
+      <div class="bm-tekst"><span class="bm-bel">${icoon('kat', '#ff9f0a')}</span><div><b>${esc(b.kat.kat || 'Kat')} ${b.kat.soort === 'prooi' ? 'met prooi!' : 'bij het kattenluik'}</b><span>${esc(b.naam)} · ${tijd}</span></div></div>`;
+    el.onclick = () => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
+    document.body.appendChild(el); clearInterval(BEL_CAM);
+    BEL_TIMER = setTimeout(() => el.onclick(), 25000);
+    return;
+  }
   el.innerHTML = `<div class="bm-foto">${b.foto ? `<img data-v="${b.v || 0}" src="/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}&v=${b.v || 0}" alt="">` : ''}<i class="bm-golf"></i><i class="bm-golf twee"></i></div>
     <div class="bm-tekst"><span class="bm-bel">${icoon('bel', '#ff9f0a')}</span><div><b>${I18N.t ? I18N.t('Er wordt aangebeld') : 'Er wordt aangebeld'}</b><span>${esc(b.naam)} · ${tijd}</span></div></div>`;
   el.onclick = () => { clearInterval(BEL_CAM); el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
@@ -1065,7 +1075,7 @@ function rrDraai(img) {
 }
 function overigPagina(s) {
   const rr = s.roborock && s.roborock.status !== 'uit';
-  const h = autoKaarten(s) + (rr ? (s.auto && s.auto.status !== 'uit' ? '<h2>Stofzuigers</h2>' : '') + stofzuigerPagina(s) : '') + huisdierKaarten(s);
+  const h = autoKaarten(s) + (rr ? (s.auto && s.auto.status !== 'uit' ? '<h2>Stofzuigers</h2>' : '') + stofzuigerPagina(s) : '') + huisdierKaarten(s) + zeromouseKaarten(s) + bambuKaarten(s);
   return h || leeg('Nog geen gegevens van de auto.');
 }
 // huisdieren (Sure Petcare): binnen of buiten en sinds wanneer
@@ -1078,6 +1088,47 @@ function huisdierKaarten(s) {
     const sinds = d.sinds ? (Date.now() / 1000 - d.sinds < 86400 ? klokTijd(d.sinds * 1000) : new Date(d.sinds * 1000).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'})) : '';
     return `<div class="kaart"><div class="kaartrij">${d.foto ? `<img class="dierfoto" src="${esc(d.foto)}" alt="" onerror="this.remove()">` : icoon('kat', kl)}<div><b>${esc(d.naam)}</b><div class="sub">${d.binnen ? 'Binnen' : d.binnen === false ? 'Buiten' : 'Onbekend'}${sinds ? ' sinds ' + sinds : ''}</div></div></div></div>`;
   }).join('') + (p.luiken || []).filter(l => l.accu != null && l.accu < 25).map(l => `<div class="kaart"><div class="kaartrij">${icoon('accu', '#ff453a')}<div><b>${esc(l.naam)}</b><div class="sub">Batterij bijna leeg (${l.accu} %)</div></div></div></div>`).join('') + '</div>';
+}
+// ZeroMOUSE: laatste passages door het kattenluik, met foto
+const ZMKLEUR = {schoon: '#30d158', prooi: '#ff453a', onduidelijk: '#ff9f0a', 'naar buiten': '#0a84ff'};
+function zmTijd(t) {
+  if (!t) return '';
+  return Date.now() / 1000 - t < 86400 ? klokTijd(t * 1000) : new Date(t * 1000).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'}) + ' ' + klokTijd(t * 1000);
+}
+function zeromouseKaarten(s) {
+  const z = s.zeromouse; if (!z || z.status === 'uit') return '';
+  const pl = z.passages || [];
+  if (z.status === 'fout' && !pl.length) return '<h2>Kattenluik</h2>' + leeg('ZeroMOUSE: ' + esc(z.fout));
+  if (!pl.length) return '<h2>Kattenluik</h2>' + leeg('ZeroMOUSE: verbinden…');
+  return '<h2>Kattenluik</h2><div class="kaarten"><div class="kaart zmkaart"><div class="kaartrij">' + icoon('kat', '#ff9f0a') + `<div><b>${esc((z.luiken || [])[0] || 'ZeroMOUSE')}</b><div class="sub">Laatste passages</div></div></div>
+    <div class="zm-lijst">${pl.slice(0, 6).map(p => `<div class="zm-rij">${p.foto ? `<img src="/api/zeromouse/${encodeURIComponent(p.id)}/foto.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('i'))">` : '<i></i>'}
+      <div><b>${esc(p.kat || 'Kat')}</b><div class="sub">${zmTijd(p.tijd)}</div></div><span class="zm-soort" style="--kl:${ZMKLEUR[p.soort] || '#8e8e93'}">${esc(p.soort)}</span></div>`).join('')}</div></div></div>`;
+}
+// kattenfoto op de plek van de deurbelmelding als de ZeroMOUSE een kat ziet binnenkomen (niet bij naar buiten of een hand)
+let ZM_GEZIEN = localStorage.getItem('zmGezien') || '';
+function katControle(s) {
+  const z = s.zeromouse, p = z && (z.passages || [])[0]; if (!p) return;
+  if (p.id === ZM_GEZIEN) return;
+  const eerste = !ZM_GEZIEN; ZM_GEZIEN = p.id; localStorage.setItem('zmGezien', p.id);
+  const mag = ((s.uiterlijk || {}).meldingen || {}).zeromouse !== false;
+  if (eerste || !mag || !p.tijd || Date.now() / 1000 - p.tijd > 180 || ['naar buiten', 'hand'].includes(p.soort)) return;
+  belTonen({kat: p, tijd: p.tijd, naam: (p.kat || 'Kat') + ' · ' + p.soort});
+}
+// 3D-printer (Bambu Lab, lokaal): status, voortgang, temperaturen, filament en camerabeeld
+function bambuKaarten(s) {
+  const b = s.bambu; if (!b || b.status === 'uit') return '';
+  if (b.status === 'fout' && !b.code) return '<h2>3D-printer</h2>' + leeg('Bambu Lab: ' + esc(b.fout));
+  if (!b.code) return '<h2>3D-printer</h2>' + leeg('Bambu Lab: verbinden met de printer…');
+  const bezig = ['RUNNING', 'PAUSE', 'PREPARE'].includes(b.code);
+  const kl = b.code === 'FAILED' ? '#ff453a' : b.code === 'FINISH' ? '#30d158' : bezig ? '#0a84ff' : '#8e8e93';
+  const rest = b.rest_min != null && bezig ? (b.rest_min >= 60 ? Math.floor(b.rest_min / 60) + ' u ' + (b.rest_min % 60) + ' min' : b.rest_min + ' min') : '';
+  const klaarOm = rest ? klokTijd(Date.now() + b.rest_min * 60000) : '';
+  const temp = (n, d) => n == null ? '–' : Math.round(n) + '°' + (d ? ' / ' + Math.round(d) + '°' : '');
+  return `<h2>3D-printer</h2><div class="kaarten"><div class="kaart bambukaart"><div class="kaartrij">${icoon('printer', kl)}<div><b>${esc(b.naam || '3D-printer')}</b><div class="sub">${esc(b.status)}${b.bestand && b.code !== 'IDLE' ? ' · ' + esc(b.bestand) : ''}</div></div></div>
+    ${bezig && b.procent != null ? `<div class="grootgetal">${pct(b.procent)}</div><div class="balk"><i style="width:${b.procent}%"></i></div>` : ''}
+    <div class="stats">${rest ? stat('Nog', rest, 'klaar om ' + klaarOm) : ''}${bezig && b.lagen ? stat('Laag', (b.laag || 0) + ' / ' + b.lagen) : ''}${stat('Spuitkop', temp(b.spuitkop, b.spuitkop_doel))}${stat('Bed', temp(b.bed, b.bed_doel))}</div>
+    ${(b.ams || []).length ? `<div class="bb-ams">${b.ams.map(a => `<span class="${a.actief ? 'actief' : ''}" title="${esc(a.soort)}"><i style="background:${esc(a.kleur)}"></i>${esc(a.soort)}${a.rest != null ? ' · ' + a.rest + '%' : ''}</span>`).join('')}</div>` : ''}
+    <img class="bb-cam" src="/api/bambu/beeld?t=${Math.floor(Date.now() / 15000)}" alt="Camera van de printer" onerror="this.style.display='none'"></div></div>`;
 }
 function stofzuigerPagina(s) {
   const r = s.roborock || {status: 'uit'}, lijst = volgordeToepassen('stofzuigers', r.stofzuigers || []);
@@ -1280,7 +1331,8 @@ function agendaTekenen(a) {
   if (!a.items) { el.innerHTML = `<div class="sub">${a.status === 'fout' ? esc(a.fout || 'Agenda niet bereikbaar') : 'Agenda laden…'}</div>`; return; }
   if (!k) { el.innerHTML = '<div class="sub">Geen afspraken de komende tijd</div>'; return; }
   const nu = Date.now() / 1000, max = 4;
-  el.innerHTML = '<div class="ag-lijst">' + k.lijst.slice(0, max).map(x => {
+  const lijst = k.lijst.slice().sort((a, b) => b.begin - a.begin || a.hele_dag - b.hele_dag);   // laatste bovenaan
+  el.innerHTML = '<div class="ag-lijst">' + lijst.slice(0, max).map(x => {
     const tijd = x.hele_dag ? (I18N.t ? I18N.t('Hele dag') : 'Hele dag') : klokTijd(Math.max(x.begin, k.dag / 1000) * 1000);
     const bezig = !x.hele_dag && x.begin <= nu && x.eind > nu;
     return `<div class="ag-rij${bezig ? ' nu' : ''}" style="--kl:${AGKLEUR[x.nr % AGKLEUR.length]}"><i class="ag-streep"></i><span class="ag-tijd">${tijd}</span>
@@ -1291,6 +1343,7 @@ function agendaTekenen(a) {
 // ── meldingen: wisselen elke 10 s af met het weer; zonder meldingen staat altijd het weer er ──
 // wasmachine, droger en vaatwasser klaar (2 uur, zoals het vinkje), auto opgeladen (zolang de stekker erin zit, max 12 uur)
 const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]'));
+const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null;
 function meldingenZoeken(s) {
@@ -1299,7 +1352,7 @@ function meldingenZoeken(s) {
   for (const k of Object.keys(toestel)) {
     const m = wasMeter(k, s.meters), p = m && PROG[m.id];
     if (!mag(k) || !m || !p || !p.klaar || !programmaStand(m).net) continue;
-    uit.push({id: k + ':' + p.klaar, ico: toestel[k][1], kleur: '#30d158', tekst: toestel[k][0], sub: 'om ' + klokTijd(p.klaar)});
+    uit.push({t: p.klaar, id: k + ':' + p.klaar, ico: toestel[k][1], kleur: '#30d158', tekst: toestel[k][0], sub: 'om ' + klokTijd(p.klaar)});
   }
   for (const v of autoLijst(s)) {
     const vast = v.stekker && !/disconnect|unplug|los/i.test(v.stekker), id = v.id || v.naam || 'auto';
@@ -1308,7 +1361,7 @@ function meldingenZoeken(s) {
     if (vast && !v.laadt && (vol || gestopt || /complete|full|reached/i.test(v.laden || ''))) { if (!AUTO_VOL[id]) AUTO_VOL[id] = nu; }
     else if (!vast || v.laadt) { delete AUTO_VOL[id]; if (!vast) delete AUTO_LAADDE[id]; }
     if (mag('auto') && AUTO_VOL[id] && nu - AUTO_VOL[id] < 12 * 3600000)
-      uit.push({id: 'auto:' + id + ':' + Math.round(AUTO_VOL[id] / 60000), ico: 'auto', kleur: '#0a84ff', tekst: (v.naam || 'Auto') + ' is opgeladen',
+      uit.push({t: AUTO_VOL[id], id: 'auto:' + id + ':' + Math.round(AUTO_VOL[id] / 60000), ico: 'auto', kleur: '#0a84ff', tekst: (v.naam || 'Auto') + ' is opgeladen',
         sub: (v.soc != null ? Math.round(v.soc) + ' %' : '') + (v.bereik != null ? ' · ' + Math.round(v.bereik) + ' km' : '')});
   }
   // stofzuigers: klaar met zuigen (2 uur) of vastgelopen / fout (zolang de fout er is)
@@ -1318,17 +1371,26 @@ function meldingenZoeken(s) {
     else if (RR_BEZIG[r.id]) { delete RR_BEZIG[r.id]; RR_KLAAR[r.id] = nu; }
     localStorage.setItem('rrKlaar', JSON.stringify(RR_KLAAR));
     if (r.fout || r.code === 'error') { if (mag('roborock_fout'))
-      uit.push({id: 'rrfout:' + r.id + ':' + (r.fout || ''), ico: 'robot', kleur: '#ff453a', tekst: r.naam + ' zit vast', sub: r.fout || r.toestand || ''}); }
+      uit.push({t: nu, id: 'rrfout:' + r.id + ':' + (r.fout || ''), ico: 'robot', kleur: '#ff453a', tekst: r.naam + ' zit vast', sub: r.fout || r.toestand || ''}); }
     else if (mag('roborock') && RR_KLAAR[r.id] && nu - RR_KLAAR[r.id] < 2 * 3600000)
-      uit.push({id: 'rr:' + r.id + ':' + RR_KLAAR[r.id], ico: 'robot', kleur: '#30d158', tekst: r.naam + ' klaar', sub: 'om ' + klokTijd(RR_KLAAR[r.id]) + (r.oppervlak ? ' · ' + Math.round(r.oppervlak) + ' m²' : '')});
+      uit.push({t: RR_KLAAR[r.id], id: 'rr:' + r.id + ':' + RR_KLAAR[r.id], ico: 'robot', kleur: '#30d158', tekst: r.naam + ' klaar', sub: 'om ' + klokTijd(RR_KLAAR[r.id]) + (r.oppervlak ? ' · ' + Math.round(r.oppervlak) + ' m²' : '')});
   }
   // meldingen uit Automatisering (actie 'Melding op het dashboard'), 2 uur
-  for (const m of (mag('automatisering') ? s.automeldingen || [] : [])) uit.push({id: m.id, ico: 'bel', kleur: '#5e5ce6', tekst: m.tekst, sub: 'om ' + klokTijd(m.tijd * 1000)});
+  for (const m of (mag('automatisering') ? s.automeldingen || [] : [])) uit.push({t: m.tijd * 1000, id: m.id, ico: 'bel', kleur: '#5e5ce6', tekst: m.tekst, sub: 'om ' + klokTijd(m.tijd * 1000)});
+  // 3D-printer (Bambu Lab): print klaar of mislukt, 2 uur
+  const bb = s.bambu;
+  if (bb && (bb.code === 'FINISH' || bb.code === 'FAILED') && mag('bambu')) {
+    const sl = 'bambu:' + bb.code + ':' + (bb.bestand || '');
+    if (!BAMBU_KLAAR[sl]) { BAMBU_KLAAR[sl] = nu; localStorage.setItem('bambuKlaar', JSON.stringify(BAMBU_KLAAR)); }
+    if (nu - BAMBU_KLAAR[sl] < 2 * 3600000)
+      uit.push({t: BAMBU_KLAAR[sl], id: sl + ':' + BAMBU_KLAAR[sl], ico: 'printer', kleur: bb.code === 'FAILED' ? '#ff453a' : '#30d158',
+        tekst: bb.code === 'FAILED' ? 'Print mislukt' : 'Print klaar', sub: (bb.bestand || '') + ' · om ' + klokTijd(BAMBU_KLAAR[sl])});
+  }
   // kat (Sure Petcare) net binnengekomen: een uur lang
   for (const d of ((s.surepet || {}).dieren || []))
     if (mag('kat') && d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
-      uit.push({id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
-  return uit.filter(m => !MELDING_WEG.has(m.id));
+      uit.push({t: d.sinds * 1000, id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
+  return uit.filter(m => !MELDING_WEG.has(m.id)).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
 }
 function meldingenTekenen(s) {
   MELDINGEN = meldingenZoeken(s);
@@ -1518,7 +1580,7 @@ function bijwerken(s) {
   PLAATS = s.plaats || '';
   AUTO = (s.uiterlijk && s.uiterlijk.auto) || null;
   TEK = (s.uiterlijk && s.uiterlijk.tekening) || {};
-  belControle(s);
+  belControle(s); katControle(s);
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
   HOOFDCAM = s.uiterlijk && s.uiterlijk.camera_hoofd_aan === false ? null : hcl.find(c => c.id === hc) || null;
   WEER_AAN = !s.bronnen || 'weer' in s.bronnen;

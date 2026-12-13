@@ -281,6 +281,12 @@ def _maak(naam, bcfg, cfg):
         from . import config
         from .surepet import SurePet
         return SurePet(bcfg, lambda: config.opslaan(cfg))
+    if naam == "zeromouse":
+        from .zeromouse import ZeroMouse
+        return ZeroMouse(bcfg)
+    if naam == "bambu":
+        from .bambu import Bambu
+        return Bambu(bcfg)
     if naam == "agenda":
         from .agenda import Agenda
         return Agenda(bcfg)

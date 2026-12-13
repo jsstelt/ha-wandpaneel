@@ -18,6 +18,8 @@ const PLUGINS = [
   ['cameras', 'ONVIF', "IP-camera's (Safire, Dahua, Reolink e.a.) · lokaal"],
   ['hikvision', 'Hikvision', "Camera's en recorders via ISAPI · lokaal"],
   ['ezviz', 'EZVIZ', 'Deurbel en camera\'s: aanbelmelding met foto · cloud'],
+  ['zeromouse', 'ZeroMOUSE', 'Prooidetectie op het kattenluik: foto als de kat binnenkomt · cloud'],
+  ['bambu', 'Bambu Lab', '3D-printer: voortgang, temperaturen en camera · lokaal'],
   ['agenda', 'Google Agenda', 'Afspraken van vandaag op het dashboard, in plaats van het weer · iCal-adres'],
   ['surepet', 'Sure Petcare', 'Kattenluik (SureFlap): wie is binnen of buiten · cloud'],
   ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
@@ -223,7 +225,7 @@ async function laden() {
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
-  spTekenen(d.bronnen.surepet); agTekenen(d.bronnen.agenda);
+  spTekenen(d.bronnen.surepet); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -266,6 +268,8 @@ $('#opslaan').onclick = async () => {
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
     uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
+      zeromouse: {aan: PLUGIN_AAN.zeromouse, email: $('#zm-email').value.trim(), password: $('#zm-pw').value || '__ingevuld__'},
+      bambu: {aan: PLUGIN_AAN.bambu, host: $('#bb-host').value.trim(), serie: $('#bb-serie').value.trim(), toegangscode: $('#bb-code').value.trim() || '__ingevuld__'},
       agenda: {aan: PLUGIN_AAN.agenda, ical: $('#ag-ical').value.trim() || '__ingevuld__'},
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
@@ -625,6 +629,17 @@ $('#cam-zoek').onclick = async e => {
   } catch (err) { $('#cam-melding').textContent = 'Zoeken lukt nu niet.'; }
   e.target.textContent = 'Zoek camera\'s'; e.target.disabled = false;
 };
+// ── ZeroMOUSE en Bambu Lab ──
+function zmTekenen(st) {
+  const e = cfg.bronnen.zeromouse || {};
+  $('#zm-email').value = e.email || ''; $('#zm-pw').value = ''; $('#zm-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
+  $('#st-zm').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {luik: (st.waarden.luiken || []).join(', '), passages: (st.waarden.passages || []).length} : {}}) : '';
+}
+function bbTekenen(st) {
+  const e = cfg.bronnen.bambu || {};
+  $('#bb-host').value = e.host || ''; $('#bb-serie').value = e.serie || ''; $('#bb-code').value = ''; $('#bb-code').placeholder = e.toegangscode ? 'ingevuld' : 'vereist';
+  $('#st-bb').innerHTML = st ? statusHtml({...st, waarden: st.ok && st.waarden.code ? {printer: st.waarden.naam, status: st.waarden.status} : {}}) : '';
+}
 // ── Google Agenda: geheim iCal-adres (wordt niet teruggestuurd naar de browser) ──
 function agTekenen(st) {
   const e = cfg.bronnen.agenda || {};
@@ -784,6 +799,8 @@ const MELDINGSOORTEN = [
   ['was', 'Wasmachine klaar', ''],
   ['droog', 'Droger klaar', ''],
   ['vaat', 'Vaatwasser klaar', ''],
+  ['zeromouse', 'Kattenfoto (ZeroMOUSE)', 'Foto op de plek van klok en weer als de kat binnenkomt'],
+  ['bambu', '3D-print klaar of mislukt', 'Bambu Lab-printer'],
   ['automatisering', 'Meldingen uit Automatisering', 'De actie "Melding op het dashboard"'],
 ];
 function meldingKeuzeTekenen() {
