@@ -1018,6 +1018,7 @@ function belControle(s) {
   if (Date.now() / 1000 - b.tijd > 120) return;            // oude melding (bv. na herladen): niet tonen
   belTonen(b);
 }
+function belFotoTonen(x) { belTonen({terug: x, naam: x.naam, tijd: x.tijd}); }
 function belTonen(b, opnieuw) {
   // aanbellen: altijd naar het overzicht (bovenaan), dan komt de melding op de plek van klok en weer
   const ov = document.querySelector('#tabs [data-p=overzicht]');
@@ -1035,6 +1036,15 @@ function belTonen(b, opnieuw) {
     Object.assign(el.style, {left: l + 'px', top: t + 'px', width: (r - l) + 'px', height: (o - t) + 'px'});
   } else el.classList.add('midden');
   const tijd = new Date(b.tijd * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
+  if (b.terug) {                                 // melding 'Er is aangebeld' aangetikt: bewaarde foto van de voordeur
+    el.classList.add('katmelding', 'belterug');
+    el.innerHTML = `<div class="bm-foto"><img src="/api/bel/${encodeURIComponent(b.terug.id)}/foto.jpg" alt=""></div>
+      <div class="bm-tekst"><span class="bm-bel">${icoon('bel', '#ff375f')}</span><div><b>${I18N.t ? I18N.t('Er is aangebeld') : 'Er is aangebeld'}</b><span>${esc(b.naam)} · ${esc(meldingSub({t: b.tijd * 1000}).tijd)}</span></div></div>`;
+    el.onclick = () => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
+    document.body.appendChild(el); clearInterval(BEL_CAM);
+    BEL_TIMER = setTimeout(() => el.onclick(), 30000);
+    return;
+  }
   if (b.kat) {                                   // ZeroMOUSE: foto van de kat bij het kattenluik
     el.classList.add('katmelding');
     el.innerHTML = `<div class="bm-foto">${b.kat.foto ? `<img src="/api/zeromouse/${encodeURIComponent(b.kat.id)}/foto.jpg" alt="">` : ''}</div>
@@ -1077,7 +1087,10 @@ function overigPagina(s) {
   const rr = s.roborock && s.roborock.status !== 'uit';
   // blokken naast elkaar (raster); de stofzuigers (meerdere kaarten) over de volle breedte eronder
   const blok = (h, breed) => h ? `<section class="ov-blok${breed ? ' breed' : ''}">${h}</section>` : '';
-  const klein = [autoKaarten(s), huisdierKaarten(s), zeromouseKaarten(s), bambuKaarten(s)].map(h => blok(h)).join('');
+  // huisdieren (Sure Petcare) en het kattenluik (ZeroMOUSE) samen in één blok, onder elkaar
+  const dier = huisdierKaarten(s), zm = zeromouseKaarten(s);
+  const dieren = dier && zm ? dier + zm.replace('<h2>Kattenluik</h2>', '') : dier || zm;
+  const klein = [autoKaarten(s), dieren, bambuKaarten(s)].map(h => blok(h)).join('');
   const h = klein + (rr ? blok('<h2>Stofzuigers</h2>' + stofzuigerPagina(s), true) : '');
   if (h) return `<div class="ov-raster">${h}</div>`;
   return h || leeg('Nog geen gegevens van de auto.');
@@ -1350,7 +1363,7 @@ const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]
 const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}');
 // soort van een melding (voor de schuifjes) uit het begin van de id
 const meldingSoort = id => { const p = String(id).split(':')[0];
-  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
+  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null;
@@ -1398,8 +1411,12 @@ function meldingenZoeken(s) {
   for (const d of ((s.surepet || {}).dieren || []))
     if (mag('kat') && d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
       uit.push({t: d.sinds * 1000, id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
+  // aanbellen (EZVIZ): tik = foto van de camera bij de voordeur op het moment van aanbellen
+  for (const b of (mag('deurbel') ? s.belmeldingen || [] : []))
+    uit.push({t: b.tijd * 1000, id: 'bel:' + b.id, ico: 'bel', tekst: 'Er is aangebeld', sub: b.naam + (b.cam || b.ez ? ' · tik voor foto' : ''), bel: b});
   // meldingen blijven staan tot je erop tikt (bewaard per scherm, hooguit 7 dagen); dezelfde melding binnen 12 uur niet dubbel
   for (const m of uit) {
+    if (MELDING_BEWAAR[m.id] && m.bel) MELDING_BEWAAR[m.id] = {...MELDING_BEWAAR[m.id], bel: m.bel, sub: m.sub};   // foto komt net later
     if (MELDING_BEWAAR[m.id] || MELDING_WEG.has(m.id)) continue;
     const dubbel = Object.values(MELDING_BEWAAR).some(x => x.tekst === m.tekst && Math.abs((x.t || 0) - (m.t || 0)) < 12 * 3600000);
     if (!dubbel) MELDING_BEWAAR[m.id] = {...m, t: m.t || nu};
@@ -1410,7 +1427,7 @@ function meldingenZoeken(s) {
 }
 // elk product een eigen kleur voor het bolletje
 const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
-  was: '#64d2ff', droog: '#bf5af2', vaat: '#ffd60a', automatisering: '#5e5ce6'};
+  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', automatisering: '#5e5ce6'};
 // tweede regel: eerst de tijd (van een andere dag met datum: '12 dec 14:18'), daarna de rest
 function meldingSub(m) {
   const rest = String(m.sub || '').split(' · ').filter(x => x && !/^om \d\d?:\d\d$/.test(x)).join(' · ');
@@ -1426,8 +1443,11 @@ function meldingenTekenen(s) {
   el.innerHTML = MELDINGEN.slice(0, 5).map(m => { const o = meldingSub(m);
     return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; }).join('')
     + (MELDINGEN.length > 5 ? `<div class="sub">+${MELDINGEN.length - 5}</div>` : '');
-  el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg
-    ev.stopPropagation(); MELDING_WEG.add(r.dataset.id);
+  el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg (aanbellen: tik = foto, ✕ = weg)
+    ev.stopPropagation();
+    const m = MELDINGEN.find(x => x.id === r.dataset.id);
+    if (m && m.bel && (m.bel.cam || m.bel.ez) && !ev.target.closest('.mld-x')) { belFotoTonen(m.bel); return; }
+    MELDING_WEG.add(r.dataset.id);
     localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));
     meldingenTekenen(LAATST || {});
   });

@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.82.0"
+VERSIE = "0.83.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -36,7 +36,9 @@ async def levensloop(app):
     upd = asyncio.create_task(periodiek(updates, verzamelaar))
     net = asyncio.create_task(netwerk.bewaken(cfg, verzamelaar, config.opslaan, historie))   # verhuisde apparaten (MAC)
     motor.start()                                 # automatisering: regels in de gaten houden
+    bel = asyncio.create_task(_bel_volgen())      # aanbellen: foto van de voordeurcamera bewaren
     yield
+    bel.cancel()
     if motor.taak:
         motor.taak.cancel()
     meet.cancel()
@@ -177,6 +179,84 @@ def _ezviz():
         return {"status": "uit"}
     return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden,
             "camera": cfg["bronnen"].get("ezviz", {}).get("camera", "")}
+
+
+# ── aanbellen: meteen een momentopname van de camera bij de voordeur bewaren, voor de melding op het dashboard ──
+BELFOTO = config.DATA / "belfoto"
+BELLIJST = BELFOTO / "lijst.json"
+
+
+def _voordeur_camera():
+    """Gekozen bij Instellingen → EZVIZ, anders de camera met "voordeur" in de naam (zelfde keuze als het dashboard)."""
+    keuze = cfg["bronnen"].get("ezviz", {}).get("camera", "")
+    if keuze == "geen":
+        return None
+    lijst = _cameras().get("lijst") or []
+    if keuze:
+        return next((c for c in lijst if c["id"] == keuze), None)
+    return (next((c for c in lijst if re.search(r"voordeur|front ?door", c.get("naam") or "", re.I)), None)
+            or next((c for c in lijst if re.search(r"voor|deur|front", c.get("naam") or "", re.I)), None))
+
+
+def _bellijst():
+    import json
+    try:
+        return json.loads(BELLIJST.read_text())
+    except Exception:                           # noqa: BLE001
+        return []
+
+
+def _bellijst_opslaan(lijst):
+    import json
+    import time as _t
+    BELFOTO.mkdir(parents=True, exist_ok=True)
+    lijst = [x for x in lijst if _t.time() - x["tijd"] < 7 * 86400][-20:]
+    houden = {x["id"] for x in lijst}
+    for f in BELFOTO.glob("*.jpg"):             # oude foto's opruimen
+        if f.stem.removesuffix("-ez") not in houden:
+            f.unlink(missing_ok=True)
+    BELLIJST.write_text(json.dumps(lijst))
+    return lijst
+
+
+def _bel_bestand(bid, ez=False):
+    return BELFOTO / (re.sub(r"[^A-Za-z0-9_-]", "_", bid) + ("-ez" if ez else "") + ".jpg")
+
+
+async def _bel_volgen():
+    import time as _t
+    while True:
+        await asyncio.sleep(1)
+        try:
+            b = verzamelaar.bronnen.get("ezviz")
+            bel = getattr(b, "bel", None) if b else None
+            if not bel or _t.time() - bel["tijd"] > 600:
+                continue
+            lijst = _bellijst()
+            item = next((x for x in lijst if x["id"] == bel["id"]), None)
+            if not item:
+                item = {"id": bel["id"], "tijd": bel["tijd"], "naam": bel.get("naam") or "Deurbel", "cam": False, "ez": False}
+                lijst = _bellijst_opslaan(lijst + [item])
+                cam = _voordeur_camera()
+                if cam:
+                    bron = verzamelaar.bronnen.get("hikvision" if cam["id"].startswith("hk-") else "cameras")
+                    try:
+                        BELFOTO.mkdir(parents=True, exist_ok=True)
+                        _bel_bestand(bel["id"]).write_bytes(await bron.beeld(verzamelaar.sessie, cam["id"]))
+                        item["cam"] = True
+                    except Exception as e:      # noqa: BLE001
+                        logging.getLogger("wandpaneel.bel").warning("momentopname voordeur mislukt: %s", e)
+                _bellijst_opslaan([item if x["id"] == item["id"] else x for x in lijst])
+            elif not item.get("ez") and bel.get("foto") and b.foto(bel["serie"]):
+                # de foto van de deurbel zelf komt vaak later binnen: die ook bewaren
+                _bel_bestand(bel["id"], ez=True).write_bytes(b.foto(bel["serie"]))
+                item["ez"] = True
+                _bellijst_opslaan([item if x["id"] == item["id"] else x for x in lijst])
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                  # noqa: BLE001
+            logging.getLogger("wandpaneel.bel").warning("aanbellen volgen: %s", e)
+            await asyncio.sleep(10)
 
 
 def _roborock():
@@ -346,6 +426,7 @@ def state():
         "roborock": _roborock(),
         "auto": _auto_met_afstand(lat, lon),
         "ezviz": _ezviz(),
+        "belmeldingen": _bellijst() if verzamelaar.bronnen.get("ezviz") else [],
         "surepet": _adax_achtig("surepet"),
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
@@ -749,6 +830,16 @@ def ezviz_foto(serie: str):
     if not data:
         raise HTTPException(404, "Geen foto")
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/bel/{bid}/foto.jpg")
+def bel_foto(bid: str):
+    """Momentopname van de voordeurcamera bij het aanbellen (anders de foto van de deurbel zelf)."""
+    for ez in (False, True):
+        f = _bel_bestand(bid, ez)
+        if f.is_file():
+            return Response(f.read_bytes(), media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+    raise HTTPException(404, "Geen foto")
 
 
 @app.get("/api/bambu/beeld")

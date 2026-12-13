@@ -792,6 +792,7 @@ for (const [id, wissen] of [['au-thuis', false], ['au-thuis-weg', true]]) {
 
 // ── meldingen op het dashboard: per soort aan/uit (uiterlijk.meldingen; ontbreekt = aan) ──
 const MELDINGSOORTEN = [
+  ['deurbel', 'Aangebeld', 'EZVIZ: tik op de melding voor de foto van de camera bij de voordeur'],
   ['kat', 'Kat binnen', 'Sure Petcare: een huisdier komt binnen'],
   ['roborock', 'Stofzuiger klaar', 'Roborock is klaar met zuigen'],
   ['roborock_fout', 'Stofzuiger zit vast', 'Roborock is vastgelopen of heeft een fout'],

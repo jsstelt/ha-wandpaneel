@@ -116,6 +116,16 @@ h2::after{border-color:rgba(255,255,255,.75)}
   .overzicht.zonder-scene{grid-template-columns:1fr}
   .ov-rechts{display:flex;flex-direction:column}
   .ov-rechts .sonos{flex:1}
+  /* met de agenda: agenda (en meldingen) krijgt de ruimte, muziek alleen wat hij nodig heeft */
+  .ov-rechts:has(.weer.agenda) .weer{flex:1}
+  .ov-rechts:has(.weer.agenda) .sonos{flex:none}
+  .ov-rechts:has(.weer.agenda) .sonos .media{min-height:0}
+  .ov-rechts:has(.weer.agenda) .sonos .kamers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .ov-rechts:has(.weer.agenda) .sonos .kamers button{flex:none}
+  .ov-rechts:has(.weer.agenda) .sonos .hoes{width:64px;height:64px;min-width:64px}
+  .ov-rechts:has(.weer.agenda) .sonos .bedien{margin:4px 0}
+  .ov-rechts:has(.weer.agenda) .sonos .bedien button{width:40px;height:40px;min-width:40px}
+  .ov-rechts:has(.weer.agenda) .sonos .bedien button.hoofd{width:50px;height:50px;min-width:50px}
 }
 .kaart{border-radius:20px;padding:14px 16px;background:var(--tegel);border:1px solid var(--rand);min-width:0;
   backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7)}
@@ -604,6 +614,9 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 /* ZeroMOUSE: kattenfoto op de plek van de deurbel, passages op Overig */
 #belmelding.katmelding .bm-tekst{background:linear-gradient(90deg,#ff9f0a,#ffcc00)}
 #belmelding.katmelding .bm-foto img{animation:none}
+#belmelding.belterug .bm-tekst{background:linear-gradient(90deg,#ff375f,#ff6b35)}
+#belmelding.belterug .bm-bel{animation:none}
+.ov-blok .kaarten + .kaarten{margin-top:12px}
 .zm-lijst{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .zm-rij{display:flex;align-items:center;gap:10px}
 .zm-rij img,.zm-rij>i{width:64px;height:48px;border-radius:8px;object-fit:cover;background:rgba(127,127,127,.18);flex:none}
