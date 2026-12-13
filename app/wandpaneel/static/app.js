@@ -59,7 +59,7 @@ const STROMEN = {
     'accu-in':  ['M456 276H597V294', '#35a7ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
-    'auto':     ['M440 296V343Q440 355 428 355H264Q252 355 252 343V337', '#2ee6c8'],
+    'auto':     ['M440 296V343Q440 355 428 355H252V337', '#35a7ff'],
     'airco':    ['M440 296V318H422', '#5ac8fa'],
   },
   woning: {
@@ -89,7 +89,7 @@ function autolaag(auto) {
   <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
   <path d="M86 351L110 333M270 333L280 351" stroke="#6b6e73" stroke-width="2"/>
   <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
-  <path d="M440 296V343Q440 355 428 355H264Q252 355 252 343V337" fill="none" stroke="#1f5a56" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M440 296V343Q440 355 428 355H252V337" fill="none" stroke="#22507a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- laadpaal -->
   <rect x="248" y="296" width="12" height="41" rx="3" fill="#eef1f4"/>
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
@@ -156,7 +156,9 @@ function autoAccuBadge(soort) {
     <path class="flits" d="M-9.6 -2.6L-11.6 .4H-10L-10.8 2.8L-8.6 -.6H-10.2Z" fill="#0b1220"/>
     <text class="tekst" x="-1.5" y="3.3" font-size="9" font-weight="600" fill="#fff"></text></g>`;
 }
-const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M524.5 235h15v26h-15Z'], ['droog', 'M541.5 235h15v26h-15Z'],
+// knooppunt (bliksem) nog eens boven de bewegende bolletjes, zodat die er niet overheen lopen
+const KNOOP = '<circle cx="440" cy="280" r="16" style="fill:#141618;stroke:#3ddc4a;stroke-width:2.5;animation:none"/><path d="M443.5 269l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" style="fill:#3ddc4a;stroke:none;animation:none"/>';
+const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M514 235h20v26h-20Z'], ['droog', 'M535.5 235h20v26h-20Z'],
   ...(heeftAccu() ? [['accu', 'M579 294h36v33h-36Z']] : []), ...(buitenUnit() ? [['airco', 'M380 296h44v36h-44Z']] : [])];
 const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan'; const u = new Date().getHours(); return u >= 18 && u < 23; };
 setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
@@ -175,19 +177,19 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   </defs>
   <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
   <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
-  <clipPath id="ei-trommel-w"><circle cx="532" cy="249.5" r="4.1"/></clipPath><clipPath id="ei-trommel-d"><circle cx="549" cy="249.5" r="4.1"/></clipPath>
-  ${[['was', 532, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6']], ['droog', 549, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6']]].map(([k, cx, tint, kl]) => `<g class="ei-${k}">
-    <g clip-path="url(#ei-trommel-${k[0]})"><circle cx="${cx}" cy="249.5" r="4.2" fill="${tint}" opacity=".35"/>
-      <g class="trommel" style="transform-origin:${cx}px 249.5px"><circle cx="${cx - 1.7}" cy="251.3" r="1.7" fill="${kl[0]}"/><circle cx="${cx + 1.9}" cy="250.8" r="1.45" fill="${kl[1]}"/><circle cx="${cx + .3}" cy="247.1" r="1.35" fill="${kl[2]}"/>
-        <path d="M${cx - 4.1} 249.5H${cx + 4.1}M${cx} 245.4V253.6" stroke="#c9d6e2" stroke-width=".45" opacity=".6"/></g></g>
-    <circle cx="${cx + 4.7}" cy="238" r=".75" fill="#3ddc4a" class="lampje"/></g>`).join('')}
+  <clipPath id="ei-trommel-w"><circle cx="524" cy="249.5" r="4.9"/></clipPath><clipPath id="ei-trommel-d"><circle cx="545.5" cy="249.5" r="4.9"/></clipPath>
+  ${[['was', 524, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6']], ['droog', 545.5, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6']]].map(([k, cx, tint, kl]) => `<g class="ei-${k}">
+    <g clip-path="url(#ei-trommel-${k[0]})"><circle cx="${cx}" cy="249.5" r="5" fill="${tint}" opacity=".35"/>
+      <g class="trommel" style="transform-origin:${cx}px 249.5px"><circle cx="${cx - 2}" cy="251.6" r="2" fill="${kl[0]}"/><circle cx="${cx + 2.2}" cy="251" r="1.7" fill="${kl[1]}"/><circle cx="${cx + .3}" cy="246.6" r="1.6" fill="${kl[2]}"/>
+        <path d="M${cx - 4.9} 249.5H${cx + 4.9}M${cx} 244.6V254.4" stroke="#c9d6e2" stroke-width=".45" opacity=".6"/></g></g>
+    <circle cx="${cx + 6.6}" cy="238" r=".8" fill="#3ddc4a" class="lampje"/></g>`).join('')}
   <g class="ei-licht">
     <path class="donker woon" d="M456 267H566V329H456Z" fill="#070b16"/>
     <path class="donker slaap" d="M456 261V241L512 175L566 241V261Z" fill="#070b16"/>
     <circle class="gloed woon" cx="470" cy="302" r="22" fill="url(#ei-gw)"/>
     <path class="kap woon" d="M462 291h16l-3 11h-10z" style="fill:var(--lk-woon,#ffd27a)"/>
-    <circle class="gloed slaap" cx="465.2" cy="244" r="13" fill="url(#ei-gs)"/>
-    <path class="kap slaap" d="M461.9 240.3h6.6l1.3 4.6h-9.2z" style="fill:var(--lk-slaap,#ffd27a)"/>
+    <circle class="gloed slaap" cx="469.2" cy="244" r="13" fill="url(#ei-gs)"/>
+    <path class="kap slaap" d="M465.9 240.3h6.6l1.3 4.6h-9.2z" style="fill:var(--lk-slaap,#ffd27a)"/>
     <g class="bundel"><path d="M322.4 285.2H326.6L333.5 258H315.5Z" fill="url(#ei-bo)"/><path d="M322.4 297.8H326.6L332.5 326H316.5Z" fill="url(#ei-bn)"/>
       <rect x="322.3" y="284.6" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/><rect x="322.3" y="297.5" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/></g>
   </g>
@@ -230,7 +232,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
     <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
   <!-- vinkje boven wasmachine/droger als het programma net klaar is -->
-  ${[['was', 532], ['droog', 549]].map(([k, cx]) => `<g class="ei-klaar ei-klaar-${k}"><circle cx="${cx}" cy="230.5" r="3.6" fill="#30d158" stroke="#fff" stroke-width=".7"/><path d="M${cx - 1.7} 230.6l1.2 1.3 2.3-2.6" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
+  ${[['was', 524], ['droog', 545.5]].map(([k, cx]) => `<g class="ei-klaar ei-klaar-${k}"><circle cx="${cx}" cy="230.5" r="3.6" fill="#30d158" stroke="#fff" stroke-width=".7"/><path d="M${cx - 1.7} 230.6l1.2 1.3 2.3-2.6" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
   <!-- tikvlakken: popup met de actuele stand -->
   ${INFOVLAK().map(([k, p]) => `<path class="infoklik" data-info="${k}" d="${p}" fill="transparent"/>`).join('')}
   <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/>
@@ -260,7 +262,8 @@ const SCENE = () => {
   const weg = k => (!heeftAccu() && k.startsWith('accu')) || (k === 'auto' && !heeftLader()) || (k === 'airco' && !buitenUnit());
   return `<div class="scene sc-${SCENEKEUZE}${heeftAccu() ? '' : ' zonderaccu'}">${tek}
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).filter(([k]) => !weg(k)).map(([k, [d, c]]) =>
-    `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`).join('')}</svg>
+    `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`).join('')}
+    ${SCENEKEUZE === 'klassiek' ? KNOOP : ''}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
   <div class="w" data-v="huis" style="left:37.5%;top:94.7%">–</div>
