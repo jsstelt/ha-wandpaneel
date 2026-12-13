@@ -14,12 +14,12 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, config, hue_indeling, netwerk, zon
+from . import auth, automatisering, config, hue_indeling, netwerk, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.67.0"
+VERSIE = "0.68.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -35,7 +35,10 @@ async def levensloop(app):
     meet = asyncio.create_task(meten(historie, verzamelaar, cfg))
     upd = asyncio.create_task(periodiek(updates, verzamelaar))
     net = asyncio.create_task(netwerk.bewaken(cfg, verzamelaar, config.opslaan, historie))   # verhuisde apparaten (MAC)
+    motor.start()                                 # automatisering: regels in de gaten houden
     yield
+    if motor.taak:
+        motor.taak.cancel()
     meet.cancel()
     upd.cancel()
     net.cancel()
@@ -223,6 +226,75 @@ def _auto_met_afstand(lat, lon):
     return a
 
 
+# ── automatisering: scènes en regels ──
+motor = automatisering.Motor({
+    "verzamelaar": verzamelaar, "cfg": cfg, "staat": lambda: state(), "speler_bron": lambda sid: _speler_bron(sid),
+    "hue_leden": lambda hid: hue_indeling.leden(cfg.get("hue_indeling") or {}, hid)})
+
+
+@app.post("/api/scene/{sid}")
+async def scene_uitvoeren(sid: str):
+    """Scèneknop op het paneel (zonder inloggen, net als lampen schakelen)."""
+    sc = next((x for x in (cfg.get("automatisering") or {}).get("scenes", []) if x["id"] == sid), None)
+    if not sc:
+        raise HTTPException(404, "Onbekende scène")
+    if any(a.get("soort") == "wacht" for a in sc["acties"]):
+        motor.starten_op_achtergrond(sc["acties"], "Scène " + sc["naam"])
+        return {"ok": True, "achtergrond": True}
+    fouten = await motor.scene(sid)
+    if fouten and len(fouten) == len(sc["acties"]):
+        raise HTTPException(502, "; ".join(fouten)[:300])
+    return {"ok": True, "fouten": fouten}
+
+
+@app.get("/api/admin/automatisering")
+def automatisering_lezen(request: Request):
+    eis_admin(request)
+    return {**(cfg.get("automatisering") or automatisering.leeg()), "logboek": motor.logboek, "opties": _automatisering_opties()}
+
+
+@app.put("/api/admin/automatisering")
+async def automatisering_opslaan(request: Request):
+    eis_admin(request)
+    cfg["automatisering"] = automatisering.schoon(await request.json())
+    config.opslaan(cfg)
+    return {"ok": True, **cfg["automatisering"]}
+
+
+@app.post("/api/admin/automatisering/test")
+async def automatisering_test(request: Request):
+    """Acties van een regel of scène nu één keer uitvoeren, om te proberen."""
+    eis_admin(request)
+    body = await request.json()
+    lijst = [x for x in map(automatisering._actie_schoon, (body.get("acties") or [])[:30]) if x]
+    fouten = await motor.acties([a for a in lijst if a["soort"] != "wacht"], "Test " + str(body.get("naam") or "")[:40])
+    return {"ok": not fouten, "fouten": fouten}
+
+
+def _automatisering_opties():
+    """Keuzelijsten voor de instellingen: wat er te bedienen is en waar een regel op kan letten."""
+    s = state()
+    hue = s.get("hue") or {}
+    lampen = []
+    for k in hue.get("kamers") or []:
+        lampen.append({"id": "groep:" + str(k["id"]), "naam": k["naam"] + " (hele kamer)"})
+        lampen += [{"id": "lamp:" + str(l["id"]), "naam": k["naam"] + " · " + str(l.get("naam"))} for l in k.get("lampen") or []]
+    for x in (hue.get("indeling") or {}).get("samen") or []:
+        lampen.append({"id": "lamp:s:" + str(x["id"]), "naam": str(x.get("naam")) + " (samengevoegd)"})
+    meters = s.get("meters") or []
+    return {
+        "hue": lampen,
+        "stekker": [{"id": m["id"], "naam": m["naam"]} for m in meters if m.get("aan") is not None],
+        "meters": [{"id": m["id"], "naam": m["naam"]} for m in meters],
+        "jablotron": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("jablotron") or {}).get("schakelaars") or [] if x.get("kan")],
+        "muziek": [{"id": x["id"], "naam": x["naam"]} for x in s.get("sonos") or []],
+        "tado": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("tado") or {}).get("zones") or []],
+        "adax": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("adax") or {}).get("kamers") or []],
+        "stofzuiger": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("roborock") or {}).get("stofzuigers") or []],
+        "dieren": [{"id": str(x["id"]), "naam": x["naam"]} for x in (s.get("surepet") or {}).get("dieren") or []],
+    }
+
+
 @app.get("/api/state")
 def state():
     lat, lon = cfg["locatie"]["lat"], cfg["locatie"]["lon"]
@@ -244,6 +316,9 @@ def state():
         "auto": _auto_met_afstand(lat, lon),
         "ezviz": _ezviz(),
         "surepet": _adax_achtig("surepet"),
+        "scenes": [{"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
+                   for x in (cfg.get("automatisering") or {}).get("scenes", []) if x.get("dashboard", True)],
+        "automeldingen": [m for m in motor.meldingen if __import__("time").time() - m["tijd"] < 7200],
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),
         "tado": _tado(),

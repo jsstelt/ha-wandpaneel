@@ -23,6 +23,9 @@ const ICO = {
   lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
   robot: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.5"/><path d="M6.5 16.5h11"/>',
   bel: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  maan: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
+  weg: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   wasm: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13.5" r="5"/><path d="M7 6h2M14.5 6h2.5"/>',
   kat: '<path d="M5 20c0-5 2-8 4-9L7.5 4.5 11 8h2l3.5-3.5L15 11c2 1 4 4 4 9z"/><path d="M10 13.5h.01M14 13.5h.01"/>',
   vaat: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16M8 6v0M8 11v7M12 11v7M16 11v7"/>',
@@ -392,7 +395,8 @@ function opbouwen(tegels) {
   const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
       ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t]()).join('')}</div>` : ''}</div>` : '';
   if (PAGINA !== 'overzicht') { $('#inhoud').innerHTML = '<div id="pg"></div>'; pgHtml = ''; return; }
-  $('#inhoud').innerHTML = ov || groepen.length ? ov + groepen.map(t => GROEPEN[t]()).join('')
+  SCENEHTML = '';
+  $('#inhoud').innerHTML = ov || groepen.length ? ov + '<div id="scenebalk"></div>' + groepen.map(t => GROEPEN[t]()).join('')
     : '<div class="leeg">Nog niets ingesteld. Open de <a href="/admin">instellingen</a>.</div>';
   woningLaden();
   sonosKoppelen();
@@ -505,6 +509,26 @@ function autoLocatie(v) {
   return `<div class="stats">${stat('Locatie', af || 'Onderweg')}</div>
     <iframe class="autokaart" loading="lazy" title="Locatie van de auto" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${v.lat.toFixed(5)},${v.lon.toFixed(5)}"></iframe>`;
 }
+// scèneknoppen (Instellingen → Automatisering) onder Nu op het overzicht
+let SCENEHTML = '';
+function scenesTekenen(s) {
+  const el = document.getElementById('scenebalk'); if (!el) return;
+  const l = s.scenes || [];
+  const html = l.length ? '<div class="scenes">' + l.map(x => `<button type="button" class="sceneknop" data-scene="${esc(x.id)}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span>${esc(x.naam)}</span></button>`).join('') + '</div>' : '';
+  if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-scene]'); if (!b || b.classList.contains('bezig')) return;
+  b.classList.add('bezig');
+  try {
+    const r = await fetch('/api/scene/' + encodeURIComponent(b.dataset.scene), {method: 'POST'});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) toon(d.detail || 'Dat lukte niet'); else if ((d.fouten || []).length) toon('Niet alles lukte: ' + d.fouten.join('; '));
+    b.classList.add(r.ok ? 'gelukt' : 'mislukt');
+  } catch (err) { toon('Geen verbinding'); }
+  setTimeout(() => b.classList.remove('bezig', 'gelukt', 'mislukt'), 1500);
+  setTimeout(verversen, 600);
+});
 // auto alleen in de tekening als hij thuis is (binnen 100 m, volgens de locatie uit de auto); rijdt van links aan en naar links weg
 let AUTO_THUIS = null;
 function autoThuis(s) {
@@ -1242,6 +1266,8 @@ function meldingenZoeken(s) {
     else if (RR_KLAAR[r.id] && nu - RR_KLAAR[r.id] < 2 * 3600000)
       uit.push({id: 'rr:' + r.id + ':' + RR_KLAAR[r.id], ico: 'robot', kleur: '#30d158', tekst: r.naam + ' klaar', sub: 'om ' + klokTijd(RR_KLAAR[r.id]) + (r.oppervlak ? ' · ' + Math.round(r.oppervlak) + ' m²' : '')});
   }
+  // meldingen uit Automatisering (actie 'Melding op het dashboard'), 2 uur
+  for (const m of (s.automeldingen || [])) uit.push({id: m.id, ico: 'bel', kleur: '#5e5ce6', tekst: m.tekst, sub: 'om ' + klokTijd(m.tijd * 1000)});
   // kat (Sure Petcare) net binnengekomen: een uur lang
   for (const d of ((s.surepet || {}).dieren || []))
     if (d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
@@ -1505,6 +1531,7 @@ function bijwerken(s) {
   histHalen();
   autoBadge(s);
   autoThuis(s);
+  scenesTekenen(s);
   meterTekenen(s);
 }
 

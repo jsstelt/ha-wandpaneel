@@ -93,3 +93,23 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 .mkleur{appearance:none;-webkit-appearance:none;width:30px;height:30px;padding:0;border:2px solid rgba(127,127,127,.35);border-radius:50%;background:none;cursor:pointer;flex:none;margin-left:8px}
 .mkleur::-webkit-color-swatch-wrapper{padding:0}.mkleur::-webkit-color-swatch{border:0;border-radius:50%}.mkleur::-moz-color-swatch{border:0;border-radius:50%}
 .rij>span+.mkleur{margin-left:auto}.mkleur+.mkleur{margin-left:6px}.mkleur+.schakel{margin-left:14px}
+
+/* ── Automatisering ── */
+#au-inhoud .au-kaart{margin-bottom:16px}
+#au-inhoud .au-kaart.uit{opacity:.55}
+#au-inhoud .au-kaart .rij>input[type=text]{text-align:left;color:var(--tekst);font-weight:600}
+#au-inhoud .au-kaart .rij>label,#au-inhoud .au-kaart .rij>span:first-child{min-width:0}
+#au-inhoud .au-als,#au-inhoud .au-actie{flex-wrap:wrap}
+#au-inhoud .au-als>b,#au-inhoud .au-dan b{min-width:54px;color:var(--acc)}
+#au-inhoud .au-dan{padding:8px 16px 0}
+#au-inhoud .au-acties{display:flex;flex-direction:column;gap:6px;padding:6px 16px}
+#au-inhoud .au-actie{display:flex;align-items:center;gap:8px}
+#au-inhoud select,#au-inhoud input[type=number],#au-inhoud input[type=time],#au-inhoud .au-actie input[type=text]{
+  flex:none;background:var(--pre);border:0;border-radius:8px;color:var(--tekst);font:inherit;font-size:15px;padding:7px 9px;text-align:left;appearance:auto}
+#au-inhoud .au-actie input[type=text]{flex:1;min-width:160px}
+#au-inhoud input[type=number]{width:72px}
+#au-inhoud label.klein{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--sub)}
+#au-inhoud .au-dagen{display:inline-flex;gap:6px;font-size:14px}
+#au-inhoud .au-dagen label{display:inline-flex;align-items:center;gap:2px}
+#au-inhoud .au-actie .knop.rood{width:auto;padding:4px 8px}
+#au-inhoud .fout{color:var(--rood);font-size:14px}

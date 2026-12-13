@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.68.0: nieuw tabblad Automatisering in de instellingen: scènes (één knop op het dashboard die meerdere dingen tegelijk schakelt) en regels (als dit, dan dat), met Hue, stekkers, Jablotron, muziek, tado, Adax, stofzuigers en meldingen
 - v0.67.0: de auto staat alleen in de tekening als hij thuis is (binnen 100 m); hij rijdt van links aan en achteruit naar links weg
 - v0.66.0: parkeerplek van de auto (Skoda) op de pagina Overig: thuis of een kaartje met de afstand; nieuwe plugin Sure Petcare (SureFlap-kattenluik): huisdieren binnen/buiten op Overig en een melding als de kat binnenkomt
 - v0.65.0: kat komt natuurlijker de deur uit (zit achter de deur, wandelt, staat stil, springt in een boogje, rent weg); na 5 tikken op de deur kijkt de kat even om het hoekje

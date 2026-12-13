@@ -45,7 +45,10 @@ $('#admintabs').onclick = e => {
   $('#tab-instellingen').hidden = t !== 'instellingen';
   $('#tab-plugins').hidden = t !== 'plugins';
   $('#tab-koppelingen').hidden = t !== 'koppelingen';
+  $('#tab-automatisering').hidden = t !== 'automatisering';
+  document.querySelector('.opslaanbalk').hidden = t === 'automatisering';       // automatisering bewaart zichzelf
   if (t === 'koppelingen') onderdelenTonen();
+  if (t === 'automatisering') auLaden();
 };
 function pluginsTekenen(bronnen) {
   $('#plugins').innerHTML = PLUGINS.map(([id, naam, uitleg]) => {
