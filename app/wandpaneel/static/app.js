@@ -1017,7 +1017,15 @@ function belControle(s) {
   if (Date.now() / 1000 - b.tijd > 120) return;            // oude melding (bv. na herladen): niet tonen
   belTonen(b);
 }
-function belTonen(b) {
+function belTonen(b, opnieuw) {
+  // aanbellen: altijd naar het overzicht (bovenaan), dan komt de melding op de plek van klok en weer
+  const ov = document.querySelector('#tabs [data-p=overzicht]');
+  if (!opnieuw && (PAGINA !== 'overzicht' || window.scrollY > 0) && ov) {
+    if (PAGINA !== 'overzicht') ov.click();
+    window.scrollTo(0, 0);
+    setTimeout(() => belTonen(b, true), 250);
+    return;
+  }
   document.getElementById('belmelding')?.remove(); clearTimeout(BEL_TIMER);
   const el = document.createElement('div'); el.id = 'belmelding';
   const doel = [...document.querySelectorAll('.kaart.klok, .kaart.weer')].map(k => k.getBoundingClientRect()).filter(r => r.width);
