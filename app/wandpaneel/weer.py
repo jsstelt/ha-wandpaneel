@@ -40,6 +40,9 @@ class Weer(Bron):
             "dagen": [{"datum": dg["time"][i], "code": dg["weather_code"][i], "max": dg["temperature_2m_max"][i],
                        "min": dg["temperature_2m_min"][i], "regen": dg["precipitation_probability_max"][i]}
                       for i in range(1, min(5, len(dg["time"])))],
+            # vandaag (voor naast de klok als de agenda de weerkaart inneemt)
+            "vandaag": {"code": dg["weather_code"][0], "max": dg["temperature_2m_max"][0], "min": dg["temperature_2m_min"][0],
+                        "regen": dg["precipitation_probability_max"][0]} if dg.get("time") else None,
         }
 
     async def _buienradar(self, sessie):

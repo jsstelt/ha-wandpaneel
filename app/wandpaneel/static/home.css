@@ -582,3 +582,21 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .eieren.was-bezig .ei-bezig-was,.eieren.droog-bezig .ei-bezig-droog{display:inline}
 .eieren .ei-bezig .draai{animation:trommel 1.6s linear infinite}
 .eieren.was-klaar .ei-klaar-was,.eieren.droog-klaar .ei-klaar-droog{display:inline;animation:knipperlamp 2.4s ease-in-out infinite}
+
+/* Google Agenda: weerkaart wordt agenda, weer van vandaag naast de klok */
+.klok.met-weer,.ov-rechts .klok.met-weer{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.klok .klokdeel{min-width:0}
+.klokweer{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:2px;flex:none}
+.klokweer .kw-nu{display:flex;align-items:center;gap:6px}
+.klokweer .kw-temp{font-size:34px;font-weight:600;letter-spacing:-1px;line-height:1}
+.klokweer .sub{margin:0;font-size:13px;white-space:nowrap}
+.klokweer .kw-mm b{color:var(--tekst);font-weight:600}
+.weer.agenda .ag-lijst{display:flex;flex-direction:column;gap:8px}
+.weer.agenda .ag-rij{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.weer.agenda .ag-streep{width:3px;align-self:stretch;min-height:18px;border-radius:2px;background:var(--kl);flex:none}
+.weer.agenda .ag-tijd{min-width:50px;font-size:14px;font-weight:600;color:var(--sub);padding-top:1px;font-variant-numeric:tabular-nums}
+.weer.agenda .ag-rij.nu .ag-tijd{color:var(--kl)}
+.weer.agenda .ag-t{min-width:0;flex:1}
+.weer.agenda .ag-t b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weer.agenda .ag-t .sub{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weer.agenda .ag-meer{padding-left:12px}

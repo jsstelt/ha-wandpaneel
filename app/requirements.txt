@@ -5,3 +5,5 @@ python-roborock>=7.40,<8
 pyezvizapi>=2.9,<3
 carconnectivity-connector-skoda>=0.13,<1
 carconnectivity-connector-vw-eu-data-act>=0.3,<1
+icalendar>=6,<8
+recurring-ical-events>=3,<4

@@ -72,7 +72,7 @@
     'Wachten op de updater…': 'Waiting for the updater…', 'Nieuwe versie ophalen': 'Fetching the new version',
     'Nieuwe versie bouwen (enkele minuten)': 'Building the new version (a few minutes)', 'Herstarten': 'Restarting',
     // algemeen
-    'Plaats': 'Place', 'bv. Utrecht of Straat 12, Plaats': 'e.g. Utrecht or Street 12, Town', 'Zoek': 'Search', 'Breedtegraad': 'Latitude', 'Lengtegraad': 'Longitude',
+    'Plaats': 'Place', 'Vandaag': 'Today', 'Morgen': 'Tomorrow', 'Hele dag': 'All day', 'meer': 'more', 'bv. Utrecht of Straat 12, Plaats': 'e.g. Utrecht or Street 12, Town', 'Zoek': 'Search', 'Breedtegraad': 'Latitude', 'Lengtegraad': 'Longitude',
     'Niets gevonden': 'Nothing found', 'Zoeken lukt nu niet': 'Search is not possible right now', 'Zoeken lukt nu niet.': 'Search is not possible right now.',
     // uiterlijk
     'Weergave': 'Display', 'Automatisch': 'Automatic', 'Licht': 'Light', 'Donker': 'Dark', 'Foto vervagen': 'Blur photo',

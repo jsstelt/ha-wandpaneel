@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.76.0"
+VERSIE = "0.77.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -347,6 +347,7 @@ def state():
         "auto": _auto_met_afstand(lat, lon),
         "ezviz": _ezviz(),
         "surepet": _adax_achtig("surepet"),
+        "agenda": _adax_achtig("agenda"),
         "scenes": [{"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
                    for x in (cfg.get("automatisering") or {}).get("scenes", []) if x.get("dashboard", True)],
         "automeldingen": [m for m in motor.meldingen if __import__("time").time() - m["tijd"] < 7200],

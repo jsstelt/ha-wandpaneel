@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.76.0">
-<link rel="stylesheet" href="/static/style.css?v=0.76.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=0.77.0">
+<link rel="stylesheet" href="/static/style.css?v=0.77.0">
 </head>
 <body>
 <div class="admin">
@@ -219,6 +219,15 @@
     <p class="voet">Via de cloud van de MyJABLOTRON-app; Jablotron heeft geen officiële koppeling, dus dit kan stoppen als Jablotron hun dienst verandert. Vul je MyJABLOTRON-account in en de code waarmee je op het bedieningspaneel bedient; die code is nodig om de schakelaars (PG-uitgangen) aan en uit te zetten. Alles staat alleen op de server. Je ziet alleen de uitgangen die je account in de app mag bedienen.</p>
     </section>
 
+    <section data-plugin="agenda">
+    <h2>Google Agenda</h2>
+    <div class="card">
+      <div class="rij"><label for="ag-ical">Geheim iCal-adres</label><textarea id="ag-ical" rows="2" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"></textarea></div>
+      <div id="st-ag"></div>
+    </div>
+    <p class="voet">In Google Agenda op de computer: Instellingen → kies je agenda → Agenda integreren → <b>Geheim adres in iCal-indeling</b>. Kopieer dat adres hierheen; meerdere agenda's: één adres per regel. Staat de agenda aan, dan staat hij op het dashboard op de plek van het weer (wisselend met meldingen) en komt het weer van vandaag naast de klok. Je ziet de afspraken van vandaag, of anders van de eerstvolgende dag met afspraken. Het adres is geheim: het staat alleen op de server.</p>
+    </section>
+
     <section data-plugin="surepet">
     <h2>Sure Petcare</h2>
     <div class="card">
@@ -326,8 +335,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.76.0"></script>
-<script src="/static/admin.js?v=0.76.0"></script>
-<script src="/static/automatisering.js?v=0.76.0"></script>
+<script src="/static/i18n.js?v=0.77.0"></script>
+<script src="/static/admin.js?v=0.77.0"></script>
+<script src="/static/automatisering.js?v=0.77.0"></script>
 </body>
 </html>

@@ -113,3 +113,4 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 #au-inhoud .au-dagen label{display:inline-flex;align-items:center;gap:2px}
 #au-inhoud .au-actie .knop.rood{width:auto;padding:4px 8px}
 #au-inhoud .fout{color:var(--rood);font-size:14px}
+.rij textarea{flex:1;min-width:0;background:transparent;border:0;color:var(--tekst);font:inherit;font-size:14px;outline:none;resize:vertical;text-align:right;padding:4px 0}

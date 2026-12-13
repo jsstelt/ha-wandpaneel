@@ -348,7 +348,7 @@ const KORTEDAG = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'], KORTEDAG_EN = ['Sun
 const datumTekst = d => I18N.taal === 'en' ? d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}) : `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`;
 
 const RECHTS = {
-  klok: () => `<div class="kaart klok"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div></div>`,
+  klok: () => `<div class="kaart klok"><div class="klokdeel"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div></div><div class="klokweer" id="klokweer"></div></div>`,
   weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div class="wisselvak"><div id="weer"><div class="sub">Laden…</div></div><div id="meldingen"></div></div></div>`,
   sonos: () => `<div class="kaart sonos"><div class="kaartkop">Muziek</div><div class="kamers" id="kamers"></div>
       <div class="media"><div class="hoes" id="hoes">${knop('noot')}</div>
@@ -1233,6 +1233,12 @@ function sonosTekenen() {
 
 // ── weer en klok ──
 function weerTekenen(wd) {
+  // Google Agenda aan: de weerkaart wordt de agenda, het weer van vandaag staat naast de klok
+  const ag = !!(LAATST && LAATST.agenda && LAATST.agenda.status !== 'uit');
+  klokWeer(ag ? wd : null);
+  document.querySelector('.kaart.weer')?.classList.toggle('agenda', ag);
+  if (ag) { agendaTekenen(LAATST.agenda); if (!document.querySelector('.kaart.weer.toon-meldingen')) kopZetten(false); return; }
+  AGENDA_KOP = '';
   if (!document.querySelector('.kaart.weer.toon-meldingen')) kopZetten(false);
   const el = $('#weer'); if (!el) return;
   if (!wd) { el.innerHTML = '<div class="sub">Geen weergegevens</div>'; return; }
@@ -1242,7 +1248,45 @@ function weerTekenen(wd) {
     <div class="dagen">${wd.dagen.map(d => `<div><span>${(I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[new Date(d.datum).getDay()]}</span>${weerIcoon(d.code, true, 26)}
       <b>${Math.round(d.max)}°</b><span>${Math.round(d.min)}°</span></div>`).join('')}</div>`;
 }
-const weerKop = () => PLAATS ? 'Weer · ' + PLAATS : 'Weer';
+const weerKop = () => AGENDA_KOP || (PLAATS ? 'Weer · ' + PLAATS : 'Weer');
+let AGENDA_KOP = '';
+// weer van vandaag rechts naast de klok (alleen als de agenda de weerkaart inneemt)
+function klokWeer(wd) {
+  const el = $('#klokweer'); if (!el) return;
+  el.closest('.klok').classList.toggle('met-weer', !!wd);
+  if (!wd) { el.innerHTML = ''; return; }
+  const v = wd.vandaag || wd, [, tekst] = weerSoort(v.code, true);
+  el.innerHTML = `<div class="kw-nu">${weerIcoon(wd.code, wd.dag, 42)}<span class="kw-temp">${Math.round(wd.temp)}°</span></div>
+    <div class="sub">${esc(I18N.t ? I18N.t(tekst) : tekst)}</div>
+    ${wd.vandaag ? `<div class="sub kw-mm"><b>${Math.round(v.max)}°</b> / ${Math.round(v.min)}°${v.regen != null && v.regen >= 20 ? ' · ' + Math.round(v.regen) + '% regen' : ''}</div>` : ''}`;
+}
+// agenda: afspraken van vandaag (die nog niet voorbij zijn); geen meer, dan de eerstvolgende dag met afspraken
+const AGKLEUR = ['#0a84ff', '#30d158', '#ff9f0a', '#bf5af2', '#ff375f'];
+function agendaKeuze(items) {
+  const nu = Date.now() / 1000, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 60; i++) {
+    const b = new Date(d0); b.setDate(b.getDate() + i); const e = new Date(b); e.setDate(e.getDate() + 1);
+    const l = items.filter(x => x.begin < e / 1000 && x.eind > b / 1000 && (i > 0 || x.hele_dag || x.eind > nu));
+    if (l.length) return {dag: b, i, lijst: l};
+  }
+  return null;
+}
+function agendaTekenen(a) {
+  const el = $('#weer'); if (!el) return;
+  const k = a.items ? agendaKeuze(a.items) : null;
+  const dagnaam = !k ? '' : k.i === 0 ? 'Vandaag' : k.i === 1 ? 'Morgen'
+    : `${(I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[k.dag.getDay()]} ${k.dag.getDate()} ${(I18N.taal === 'en' ? k.dag.toLocaleDateString('en-GB', {month: 'short'}) : MAANDEN[k.dag.getMonth()].slice(0, 3))}`;
+  AGENDA_KOP = 'Agenda' + (dagnaam ? ' · ' + (I18N.t ? I18N.t(dagnaam) : dagnaam) : '');
+  if (!a.items) { el.innerHTML = `<div class="sub">${a.status === 'fout' ? esc(a.fout || 'Agenda niet bereikbaar') : 'Agenda laden…'}</div>`; return; }
+  if (!k) { el.innerHTML = '<div class="sub">Geen afspraken de komende tijd</div>'; return; }
+  const nu = Date.now() / 1000, max = 4;
+  el.innerHTML = '<div class="ag-lijst">' + k.lijst.slice(0, max).map(x => {
+    const tijd = x.hele_dag ? (I18N.t ? I18N.t('Hele dag') : 'Hele dag') : klokTijd(Math.max(x.begin, k.dag / 1000) * 1000);
+    const bezig = !x.hele_dag && x.begin <= nu && x.eind > nu;
+    return `<div class="ag-rij${bezig ? ' nu' : ''}" style="--kl:${AGKLEUR[x.nr % AGKLEUR.length]}"><i class="ag-streep"></i><span class="ag-tijd">${tijd}</span>
+      <div class="ag-t"><b>${esc(x.titel)}</b>${x.plaats ? `<div class="sub">${esc(x.plaats)}</div>` : ''}</div></div>`;
+  }).join('') + (k.lijst.length > max ? `<div class="sub ag-meer">+${k.lijst.length - max} ${I18N.t ? I18N.t('meer') : 'meer'}</div>` : '') + '</div>';
+}
 
 // ── meldingen: wisselen elke 10 s af met het weer; zonder meldingen staat altijd het weer er ──
 // wasmachine, droger en vaatwasser klaar (2 uur, zoals het vinkje), auto opgeladen (zolang de stekker erin zit, max 12 uur)

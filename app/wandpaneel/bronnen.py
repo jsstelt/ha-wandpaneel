@@ -281,6 +281,9 @@ def _maak(naam, bcfg, cfg):
         from . import config
         from .surepet import SurePet
         return SurePet(bcfg, lambda: config.opslaan(cfg))
+    if naam == "agenda":
+        from .agenda import Agenda
+        return Agenda(bcfg)
     if naam == "auto":
         from .auto import Auto
         return Auto(bcfg)
