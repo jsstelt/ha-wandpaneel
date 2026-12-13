@@ -104,7 +104,7 @@ $('#taal').onclick = e => {
 function prSoort() { const o = $('#pr-lev').selectedOptions[0], vast = o && o.dataset.soort === 'vast';
   document.querySelectorAll('.pr-dyn').forEach(r => r.style.display = vast ? 'none' : ''); document.querySelectorAll('.pr-vast').forEach(r => r.style.display = vast ? '' : 'none'); }
 $('#pr-lev').onchange = prSoort;
-const MKLEUR_STD = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', zelf: '#ff9f0a', gas: '#ff5eb8', water: '#64d2ff'};
+const MKLEUR_STD = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', zelf: '#30d158', gas: '#ff5eb8', water: '#64d2ff'};
 const METER_STD = {stijl: 'balk', max_w: 8000, net: true, accu: true, gas: true, water: true, zelf: false, zelf_periode: 'nu', kleuren: {}, gas_max: 5, water_max: 500};
 function meterInstTekenen() {
   const m = {...METER_STD, ...(cfg.uiterlijk.meter || {})};

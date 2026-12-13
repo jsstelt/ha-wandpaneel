@@ -133,7 +133,7 @@ function buitenLaag(soort) {
 </svg>`;
 }
 
-// ── easter eggs: konijntje (dag), uil op de schoorsteen (avond), autolichten bij een tik op de auto ──
+// ── easter eggs: autolichten bij een tik op de auto, maan, deur met kat ──
 // koplamp en achterlicht als fractie van de afbeelding (x, y)
 const AUTOLICHT = {enyaq: [[.93, .43], [.05, .365]], tiguan: [[.925, .49], [.045, .405]], transporter: [[.875, .495], [.032, .495]], idbuzz: [[.95, .43], [.03, .40]]};
 function autoLichten(soort) {
@@ -161,7 +161,14 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <linearGradient id="ei-bo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
     <linearGradient id="ei-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
   </defs>
-  <g class="ei-accu">${[585.5, 591.3, 597.1, 602.9].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.4" width="5" height="1.8" rx=".9" fill="#3ddc4a"/>`).join('')}</g>
+  <g class="ei-accu">${[591.8, 594.9, 598, 601.1].map((x, i) => `<rect class="led l${i}" x="${x}" y="291.3" width="2.4" height="3.4" rx=".5" fill="#3ddc4a"/>`).join('')}</g>
+  <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
+  <clipPath id="ei-trommel-w"><circle cx="533.5" cy="246.5" r="4.6"/></clipPath><clipPath id="ei-trommel-d"><circle cx="553" cy="246.5" r="4.6"/></clipPath>
+  ${[['was', 533.5, '#5aa9e6', ['#ff6b6b', '#ffd166', '#f4f4f6']], ['droog', 553, '#ffb066', ['#9b8cff', '#6fd3a8', '#f4f4f6']]].map(([k, cx, tint, kl]) => `<g class="ei-${k}">
+    <g clip-path="url(#ei-trommel-${k[0]})"><circle cx="${cx}" cy="246.5" r="4.8" fill="${tint}" opacity=".35"/>
+      <g class="trommel" style="transform-origin:${cx}px 246.5px"><circle cx="${cx - 2}" cy="248.6" r="2" fill="${kl[0]}"/><circle cx="${cx + 2.2}" cy="248" r="1.7" fill="${kl[1]}"/><circle cx="${cx + .4}" cy="243.6" r="1.6" fill="${kl[2]}"/>
+        <path d="M${cx - 4.6} 246.5H${cx + 4.6}M${cx} 241.9V251.1" stroke="#c9d6e2" stroke-width=".5" opacity=".6"/></g></g>
+    <circle cx="${cx + 4.6}" cy="233" r=".8" fill="#3ddc4a" class="lampje"/></g>`).join('')}
   <g class="ei-licht">
     <path class="donker woon" d="M456 267H566V329H456Z" fill="#070b16"/>
     <path class="donker slaap" d="M456 261V241L512 175L566 241V261Z" fill="#070b16"/>
@@ -210,93 +217,11 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <path d="M-6 -4Q-6 -6.6 -2.5 -6.4Q1 -6.2 3.5 -5.6Q5.4 -5 5 -3Q4.6 -1.9 2 -2L-4 -2.1Q-6 -2.3 -6 -4Z" fill="#141416"/>
     <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
     <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
-  <g class="konijn"><g class="kn-hop"><g transform="scale(.85)">
-    <ellipse cx="-4" cy="-1.6" rx="5.5" ry="2.2" fill="#8f7357"/>
-    <ellipse cx="0" cy="-7.5" rx="9.5" ry="6.8" fill="#a98c6f"/>
-    <circle cx="-9.5" cy="-9" r="3.2" fill="#f4efe8"/>
-    <ellipse cx="6.5" cy="-21" rx="1.8" ry="6.5" fill="#a98c6f" transform="rotate(-18 6.5 -21)"/>
-    <ellipse cx="9.5" cy="-21" rx="1.8" ry="6.5" fill="#b69a7d" transform="rotate(8 9.5 -21)"/>
-    <ellipse cx="9.6" cy="-21" rx=".7" ry="4.5" fill="#e8b4b8" transform="rotate(8 9.6 -21)"/>
-    <ellipse cx="8.5" cy="-12.5" rx="5.4" ry="4.8" fill="#a98c6f"/>
-    <circle cx="10.6" cy="-13.6" r="1.1" fill="#1d1d1f"/><circle cx="10.9" cy="-13.9" r=".35" fill="#fff"/>
-    <circle cx="13.6" cy="-11.8" r=".9" fill="#e58c9a"/>
-    <ellipse cx="5.5" cy="-1.2" rx="2.6" ry="1.4" fill="#8f7357"/></g></g></g>
-  <g class="uil"><g transform="scale(1.5)">
-    <path class="vleugel vl" d="M-5 -5Q-20 -16 -27 -2Q-17 -4 -6 5Z" fill="#5e4430"/>
-    <path class="vleugel vr" d="M5 -5Q20 -16 27 -2Q17 -4 6 5Z" fill="#5e4430"/>
-    <path d="M-7 -9L-6.5 -16L-2.5 -10.5ZM7 -9L6.5 -16L2.5 -10.5Z" fill="#5e4430"/>
-    <ellipse cx="0" cy="0" rx="8.5" ry="10.5" fill="#86664a"/>
-    <ellipse cx="0" cy="3.5" rx="5.5" ry="6.2" fill="#d2b48c"/>
-    <path d="M-3 2.5h1.4M1.6 2.5H3M-1.5 5.5h1.2M.6 5.5h1.2M-3 8.5h1.4M1.6 8.5H3" stroke="#9c7b58" stroke-width=".8" stroke-linecap="round"/>
-    <g class="ogen"><circle cx="-3.3" cy="-5" r="3.3" fill="#f6efe2"/><circle cx="3.3" cy="-5" r="3.3" fill="#f6efe2"/>
-      <circle cx="-3.3" cy="-5" r="2.2" fill="#ffc928"/><circle cx="3.3" cy="-5" r="2.2" fill="#ffc928"/>
-      <circle cx="-3.3" cy="-5" r="1.1" fill="#111"/><circle cx="3.3" cy="-5" r="1.1" fill="#111"/></g>
-    <path d="M-1.1 -2.3H1.1L0 .4Z" fill="#e0a23a"/>
-    <path d="M-2.5 10v1.8M-1.2 10v2M1.2 10v2M2.5 10v1.8" stroke="#e0a23a" stroke-width=".9" stroke-linecap="round"/></g></g>
-  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/><rect class="tuinklik" x="0" y="330" width="120" height="40" fill="transparent"/>
+  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/>
 </svg>`;
-let eiTimer = 0;
-// konijn: losse sprongetjes (afzetten met de neus omhoog, landen met de neus omlaag, even inzakken),
-// na een paar sprongen een pauze om rond te snuffelen; halverwege een langere pauze
-function konijnHuppel(el) {
-  const hop = el.querySelector('.kn-hop'), Y = 356, r = (a, b) => a + Math.random() * (b - a);
-  let x = -25, fase = 'rust', t0 = performance.now(), duur = 300, x0 = x, d = 0, sprongen = 0, midden = false;
-  const zet = (px, py, rot, sx, sy) => {
-    el.setAttribute('transform', `translate(${px.toFixed(1)} ${Y})`);
-    hop.setAttribute('transform', `translate(0 ${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
-  };
-  const stap = nu => {
-    if (!el.isConnected) return;
-    const t = Math.min(1, (nu - t0) / duur);
-    if (fase === 'sprong') {
-      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;          // snel weg, zacht neer
-      const hoog = 4 * t * (1 - t) * Math.min(9, d * .4);
-      const sy = t < .12 ? 1 - .1 * Math.sin(t / .12 * Math.PI) : t > .88 ? 1 - .12 * Math.sin((t - .88) / .12 * Math.PI) : 1 + .05 * Math.sin(t * Math.PI);
-      zet(x0 + d * e, -hoog, -16 * Math.cos(t * Math.PI), 2 - sy, sy);
-    } else {
-      const snuf = fase === 'snuffel' ? Math.max(0, Math.sin(nu / 90)) * .6 : 0;  // snuffelen: neusje op en neer
-      zet(x, 0, snuf * 4, 1, 1 - snuf * .02);
-    }
-    if (t >= 1) {
-      if (fase === 'sprong') { x = x0 + d; sprongen++; }
-      if (x > 830) { el.classList.remove('loop'); el.removeAttribute('transform'); hop.removeAttribute('transform'); return; }
-      if (fase === 'sprong' && !midden && x > 330) { midden = true; fase = 'snuffel'; duur = r(2200, 3600); sprongen = 0; }
-      else if (fase === 'sprong' && sprongen >= 3 && Math.random() < .35) { fase = 'snuffel'; duur = r(700, 1700); sprongen = 0; }
-      else if (fase === 'sprong') { fase = 'rust'; duur = r(70, 160); }
-      else { fase = 'sprong'; x0 = x; d = r(20, 30); duur = r(380, 460); }
-      t0 = nu;
-    }
-    requestAnimationFrame(stap);
-  };
-  zet(x, 0, 0, 1, 1);
-  requestAnimationFrame(stap);
-}
-function eiSpelen(soort) {
-  const sc = document.querySelector('.scene'), el = sc && sc.querySelector('.eieren .' + soort);
-  if (!el || el.classList.contains('loop')) return;
-  el.classList.add('loop');
-  if (soort === 'konijn') return konijnHuppel(el);
-  if (soort === 'uil') {                     // aanvliegen – even op de schoorsteen – wegvliegen
-    el.classList.add('vliegt');
-    setTimeout(() => el.classList.remove('vliegt'), 4300);
-    setTimeout(() => el.classList.add('vliegt'), 9600);
-  }
-  setTimeout(() => el.classList.remove('loop', 'vliegt'), 14500);
-}
-function eiPlannen() {
-  clearTimeout(eiTimer);
-  const test = new URLSearchParams(location.search).get('ei');
-  eiTimer = setTimeout(() => {
-    const sc = document.querySelector('.scene');
-    if (sc && !document.hidden) eiSpelen(test || (sc.classList.contains('nacht') ? 'uil' : 'konijn'));
-    eiPlannen();
-  }, test ? 16000 : (15 + Math.random() * 30) * 60000);   // heel af en toe: elke 15–45 minuten
-}
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
 const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 15500], ['.deurklik', 'kat', 6200]];
 document.addEventListener('click', e => {
-  // tik op het gras linksvoor: overdag het konijn, 's nachts de uil
-  if (e.target.closest && e.target.closest('.tuinklik')) { const sc = e.target.closest('.scene'); eiSpelen(sc && sc.classList.contains('nacht') ? 'uil' : 'konijn'); return; }
   for (const [sel, kl, duur] of EIKLIK) {
     const k = e.target.closest && e.target.closest(sel); if (!k) continue;
     const svg = k.closest('svg');
@@ -1183,6 +1108,13 @@ function lichtTekenen(s) {
 }
 
 // ── lampjes op de thuisaccu: 1 per 25 %, bij laden knippert het volgende lampje ──
+// wasmachine en droger (HomeWizard-stekkers, herkend aan de naam): trommel draait boven de drempel
+function wasDraait(meters) {
+  const e = document.querySelector('.eieren'); if (!e) return;
+  const bezig = re => meters.some(m => re.test(m.naam || '') && !/vaat/i.test(m.naam || '') && (m.w || 0) > Math.max(5, +m.drempel || 0));
+  e.classList.toggle('was', bezig(/was|washer|washing/i));
+  e.classList.toggle('droog', bezig(/droger|droog|dryer/i));
+}
 function accuLampjes(w) {
   const e = document.querySelector('.eieren'); if (!e) return;
   const soc = w.accu_soc, laadt = (w.accu || 0) < -5;
@@ -1276,12 +1208,13 @@ function bijwerken(s) {
   neerslagTekenen(s);
   lichtTekenen(s);
   accuLampjes(s.waarden || {});
+  wasDraait(s.meters || []);
   meterTekenen(s);
 }
 
 // ── verbruiksmeter onder de tekening: balk of cirkels (Instellingen → Verbruiksmeter) ──
 // paars = verbruik van het net, blauw = uit de accu, groen = teruglevering; gas rood, water lichtblauw
-const MKLEUR = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', zelf: '#ff9f0a', gas: '#ff5eb8', water: '#64d2ff'};   // standaard; zelf te kiezen bij Verbruiksmeter
+const MKLEUR = {net: '#bf5af2', terug: '#30d158', accu: '#0a84ff', zelf: '#30d158', gas: '#ff5eb8', water: '#64d2ff'};   // standaard; zelf te kiezen bij Verbruiksmeter
 const meterKleur = k => ((LAATST && meterCfg(LAATST).kleuren) || {})[k] || MKLEUR[k];
 const ZELFPERIODE = {dag: 'vandaag', week: 'deze week', maand: 'deze maand', jaar: 'dit jaar'};
 // zelfvoorzienend: deel van het verbruik van nu dat niet van het net komt (zon en accu)
@@ -1397,5 +1330,3 @@ async function verversen() {
 }
 verversen();
 setInterval(verversen, 3000);
-eiPlannen();
-if (new URLSearchParams(location.search).get('ei')) setTimeout(() => eiSpelen(new URLSearchParams(location.search).get('ei')), 1500);

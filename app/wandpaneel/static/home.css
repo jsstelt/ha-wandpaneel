@@ -219,25 +219,6 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren.lichten .rem{animation:koplamp 4.2s ease-out}
 @keyframes koplamp{0%{opacity:0}6%,80%{opacity:1}100%{opacity:0}}
 @keyframes pinker{0%{opacity:1}50%{opacity:0}}
-/* konijntje: huppelt van links naar rechts door het gras */
-.eieren .konijn{visibility:hidden}
-.eieren .konijn.loop{visibility:visible}
-
-/* uil: komt van rechts aanvliegen, zit even op de schoorsteen en vliegt naar links weg */
-.eieren .uil{transform:translate(860px,70px) scale(.6);visibility:hidden}
-.eieren .uil.loop{visibility:visible;animation:uil-vlucht 14s ease-in-out forwards}
-@keyframes uil-vlucht{0%{transform:translate(860px,70px) scale(.6)}30%{transform:translate(500.5px,124px) scale(1)}
-  68%{transform:translate(500.5px,124px) scale(1)}100%{transform:translate(-60px,40px) scale(.6)}}
-.eieren .vleugel{transition:transform .3s}
-.eieren .vl{transform-origin:-5px -3px;transform:scale(.38)}
-.eieren .vr{transform-origin:5px -3px;transform:scale(.38)}
-.eieren .uil.vliegt .vl{animation:flap-l .24s ease-in-out infinite alternate}
-.eieren .uil.vliegt .vr{animation:flap-r .24s ease-in-out infinite alternate}
-@keyframes flap-l{from{transform:rotate(-28deg)}to{transform:rotate(26deg)}}
-@keyframes flap-r{from{transform:rotate(28deg)}to{transform:rotate(-26deg)}}
-.eieren .uil .ogen{transform-box:fill-box;transform-origin:center;animation:knipper 3.4s infinite}
-@keyframes knipper{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
-.scene.nacht .eieren .uil .ogen circle:nth-child(3),.scene.nacht .eieren .uil .ogen circle:nth-child(4){filter:drop-shadow(0 0 1.5px #ffd84a)}
 
 /* ── Klimaat (tado°) ── */
 .klimaat .kl-nu{display:flex;align-items:baseline;gap:12px;margin:10px 0 6px}
@@ -283,7 +264,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .kaartrij .schakelaar{margin-left:auto;flex:none}
 
 /* ── maan: shuttle landt achter de maan, astronautje loopt over de rand ── */
-.eieren .maanklik,.eieren .deurklik,.eieren .tuinklik{pointer-events:all;cursor:pointer}
+.eieren .maanklik,.eieren .deurklik{pointer-events:all;cursor:pointer}
 .scene:not(.nacht) .eieren .maanklik{pointer-events:none}
 .eieren .ei-shuttle,.eieren .ei-astro,.eieren .ei-vlag{visibility:hidden}
 .eieren.maan .ei-shuttle{visibility:visible;animation:shuttle 5s cubic-bezier(.3,.1,.5,1) forwards}
@@ -510,3 +491,12 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 .bevrij .bev-bel .kaarten{grid-template-columns:1fr}
 .bevrij .bev-cam{min-width:0}
 @media (max-width:760px){.bevrij{grid-template-columns:1fr}}
+
+/* wasmachine en droger: trommel draait als de stekker stroom meet */
+.eieren .ei-was,.eieren .ei-droog{display:none}
+.eieren.was .ei-was,.eieren.droog .ei-droog{display:inline}
+.eieren .trommel{animation:trommel 1.1s linear infinite}
+.eieren .ei-droog .trommel{animation-duration:2.4s;animation-direction:reverse}
+@keyframes trommel{to{transform:rotate(360deg)}}
+.eieren .ei-was .lampje,.eieren .ei-droog .lampje{animation:knipperlamp 1.6s ease-in-out infinite}
+@keyframes knipperlamp{50%{opacity:.25}}
