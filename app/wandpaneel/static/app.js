@@ -1075,7 +1075,11 @@ function rrDraai(img) {
 }
 function overigPagina(s) {
   const rr = s.roborock && s.roborock.status !== 'uit';
-  const h = autoKaarten(s) + (rr ? (s.auto && s.auto.status !== 'uit' ? '<h2>Stofzuigers</h2>' : '') + stofzuigerPagina(s) : '') + huisdierKaarten(s) + zeromouseKaarten(s) + bambuKaarten(s);
+  // blokken naast elkaar (raster); de stofzuigers (meerdere kaarten) over de volle breedte eronder
+  const blok = (h, breed) => h ? `<section class="ov-blok${breed ? ' breed' : ''}">${h}</section>` : '';
+  const klein = [autoKaarten(s), huisdierKaarten(s), zeromouseKaarten(s), bambuKaarten(s)].map(h => blok(h)).join('');
+  const h = klein + (rr ? blok('<h2>Stofzuigers</h2>' + stofzuigerPagina(s), true) : '');
+  if (h) return `<div class="ov-raster">${h}</div>`;
   return h || leeg('Nog geen gegevens van de auto.');
 }
 // huisdieren (Sure Petcare): binnen of buiten en sinds wanneer
@@ -1102,7 +1106,7 @@ function zeromouseKaarten(s) {
   if (!pl.length) return '<h2>Kattenluik</h2>' + leeg('ZeroMOUSE: verbinden…');
   return '<h2>Kattenluik</h2><div class="kaarten"><div class="kaart zmkaart"><div class="kaartrij">' + icoon('kat', '#ff9f0a') + `<div><b>${esc((z.luiken || [])[0] || 'ZeroMOUSE')}</b><div class="sub">Laatste passages</div></div></div>
     <div class="zm-lijst">${pl.slice(0, 6).map(p => `<div class="zm-rij">${p.foto ? `<img src="/api/zeromouse/${encodeURIComponent(p.id)}/foto.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('i'))">` : '<i></i>'}
-      <div><b>${esc(p.kat || 'Kat')}</b><div class="sub">${zmTijd(p.tijd)}</div></div><span class="zm-soort" style="--kl:${ZMKLEUR[p.soort] || '#8e8e93'}">${esc(p.soort)}</span></div>`).join('')}</div></div></div>`;
+      <div><b>${esc(p.kat || p.luik || 'Kat')}</b><div class="sub">${zmTijd(p.tijd)}</div></div><span class="zm-soort" style="--kl:${ZMKLEUR[p.soort] || '#8e8e93'}">${esc(p.soort)}</span></div>`).join('')}</div></div></div>`;
 }
 // kattenfoto op de plek van de deurbelmelding als de ZeroMOUSE een kat ziet binnenkomen (niet bij naar buiten of een hand)
 let ZM_GEZIEN = localStorage.getItem('zmGezien') || '';
@@ -1112,7 +1116,7 @@ function katControle(s) {
   const eerste = !ZM_GEZIEN; ZM_GEZIEN = p.id; localStorage.setItem('zmGezien', p.id);
   const mag = ((s.uiterlijk || {}).meldingen || {}).zeromouse !== false;
   if (eerste || !mag || !p.tijd || Date.now() / 1000 - p.tijd > 180 || ['naar buiten', 'hand'].includes(p.soort)) return;
-  belTonen({kat: p, tijd: p.tijd, naam: (p.kat || 'Kat') + ' · ' + p.soort});
+  belTonen({kat: {...p, kat: p.kat || p.luik}, tijd: p.tijd, naam: (p.kat || p.luik || 'Kat') + ' · ' + p.soort});
 }
 // 3D-printer (Bambu Lab, lokaal): status, voortgang, temperaturen, filament en camerabeeld
 function bambuKaarten(s) {
@@ -1124,7 +1128,7 @@ function bambuKaarten(s) {
   const rest = b.rest_min != null && bezig ? (b.rest_min >= 60 ? Math.floor(b.rest_min / 60) + ' u ' + (b.rest_min % 60) + ' min' : b.rest_min + ' min') : '';
   const klaarOm = rest ? klokTijd(Date.now() + b.rest_min * 60000) : '';
   const temp = (n, d) => n == null ? '–' : Math.round(n) + '°' + (d ? ' / ' + Math.round(d) + '°' : '');
-  return `<h2>3D-printer</h2><div class="kaarten"><div class="kaart bambukaart"><div class="kaartrij">${icoon('printer', kl)}<div><b>${esc(b.naam || '3D-printer')}</b><div class="sub">${esc(b.status)}${b.bestand && b.code !== 'IDLE' ? ' · ' + esc(b.bestand) : ''}</div></div></div>
+  return `<h2>3D-printer</h2><div class="kaarten"><div class="kaart bambukaart"><div class="kaartrij">${icoon('printer', kl)}<div><b>${esc(b.naam || '3D-printer')}</b><div class="sub">${esc(b.toestand || '')}${b.bestand && b.code !== 'IDLE' ? ' · ' + esc(b.bestand) : ''}</div></div></div>
     ${bezig && b.procent != null ? `<div class="grootgetal">${pct(b.procent)}</div><div class="balk"><i style="width:${b.procent}%"></i></div>` : ''}
     <div class="stats">${rest ? stat('Nog', rest, 'klaar om ' + klaarOm) : ''}${bezig && b.lagen ? stat('Laag', (b.laag || 0) + ' / ' + b.lagen) : ''}${stat('Spuitkop', temp(b.spuitkop, b.spuitkop_doel))}${stat('Bed', temp(b.bed, b.bed_doel))}</div>
     ${(b.ams || []).length ? `<div class="bb-ams">${b.ams.map(a => `<span class="${a.actief ? 'actief' : ''}" title="${esc(a.soort)}"><i style="background:${esc(a.kleur)}"></i>${esc(a.soort)}${a.rest != null ? ' · ' + a.rest + '%' : ''}</span>`).join('')}</div>` : ''}

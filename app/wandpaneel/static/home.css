@@ -614,3 +614,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .bb-ams span.actief{outline:2px solid #0a84ff}
 .bb-ams i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
 .bb-cam{display:block;width:100%;border-radius:12px;margin-top:10px;background:#000;aspect-ratio:16/9;object-fit:cover}
+/* Overig: blokken naast elkaar */
+.ov-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 14px;align-items:start}
+.ov-blok{min-width:0}
+.ov-blok.breed{grid-column:1/-1}
+.ov-blok:not(.breed) .kaarten{grid-template-columns:1fr}

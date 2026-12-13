@@ -638,7 +638,7 @@ function zmTekenen(st) {
 function bbTekenen(st) {
   const e = cfg.bronnen.bambu || {};
   $('#bb-host').value = e.host || ''; $('#bb-serie').value = e.serie || ''; $('#bb-code').value = ''; $('#bb-code').placeholder = e.toegangscode ? 'ingevuld' : 'vereist';
-  $('#st-bb').innerHTML = st ? statusHtml({...st, waarden: st.ok && st.waarden.code ? {printer: st.waarden.naam, status: st.waarden.status} : {}}) : '';
+  $('#st-bb').innerHTML = st ? statusHtml({...st, waarden: st.ok && st.waarden.code ? {printer: st.waarden.naam, status: st.waarden.toestand} : {}}) : '';
 }
 // ── Google Agenda: geheim iCal-adres (wordt niet teruggestuurd naar de browser) ──
 function agTekenen(st) {

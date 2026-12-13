@@ -69,6 +69,13 @@ class Bambu(Bron):
 
     async def _vinden(self):
         if self.cfg.get("host") and self.cfg.get("serie"):
+            if self.naam_printer is None:                  # naam (bv. "Bambu P1S") eenmalig via SSDP, mag mislukken
+                self.naam_printer = ""
+                try:
+                    gevonden = await asyncio.get_running_loop().run_in_executor(None, zoeken, 6)
+                    self.naam_printer = next((p["naam"] for p in gevonden if p["host"] == self.cfg["host"]), "")
+                except Exception:                          # noqa: BLE001
+                    pass
             return
         gevonden = await asyncio.get_running_loop().run_in_executor(None, zoeken, 8)
         p = next((x for x in gevonden if not self.cfg.get("host") or x["host"] == self.cfg["host"]), None)
@@ -127,13 +134,13 @@ class Bambu(Bron):
                                   "rest": tr.get("remain") if isinstance(tr.get("remain"), int) and tr.get("remain") >= 0 else None,
                                   "actief": str(tr.get("id")) == str((s.get("ams") or {}).get("tray_now")) and ams.get("id") in ("0", 0)})
         return {
-            "naam": self.naam_printer or "3D-printer", "code": code, "status": STATUS.get(code, code.title() or "Onbekend"),
+            "naam": self.naam_printer or "3D-printer", "code": code, "toestand": STATUS.get(code, code.title() or "Onbekend"),
             "bestand": (s.get("subtask_name") or s.get("gcode_file") or "").removesuffix(".gcode").removesuffix(".3mf"),
             "procent": s.get("mc_percent"), "rest_min": s.get("mc_remaining_time"),
             "laag": s.get("layer_num"), "lagen": s.get("total_layer_num"),
             "spuitkop": s.get("nozzle_temper"), "spuitkop_doel": s.get("nozzle_target_temper"),
             "bed": s.get("bed_temper"), "bed_doel": s.get("bed_target_temper"),
-            "kast": s.get("chamber_temper"), "fout": s.get("print_error") or 0,
+            "printfout": s.get("print_error") or 0,
             "ams": trays, "bijgewerkt": int(self.laatst), "verbonden": time.time() - self.laatst < 300,
         }
 
