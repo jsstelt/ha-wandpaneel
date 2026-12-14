@@ -648,6 +648,18 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .ov-blok .jbknoppen{flex-wrap:wrap}.ov-blok .jbknoppen+.jbknoppen{margin-top:8px}
 .tv-app{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit}
 .tv-app option{color:#000}
+/* Sonos-favorieten */
+.favspelers{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.favspelers .sub{margin-right:4px}
+.favspelers .kamerknop{border:0;border-radius:99px;padding:7px 13px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.favspelers .kamerknop.actief{background:#fff;color:#111}
+.favlijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.favtegel{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}
+.favplaat{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.08);margin-bottom:6px}
+.favplaat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.favplaat svg{width:30%;height:30%;opacity:.5}.favplaat img+svg{display:none}
+.favtegel b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.favtegel small{display:block;font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.favtegel:active .favplaat{transform:scale(.96)}.favtegel.laadt .favplaat{outline:2px solid #30d158;outline-offset:2px}
 /* blokken per pagina (Volgorde) */
 .pg-blok{display:block;min-width:0}.ordenen .pg-blok{padding:2px 6px 8px;margin-bottom:10px}
 /* Roborock: obstakelfoto's */

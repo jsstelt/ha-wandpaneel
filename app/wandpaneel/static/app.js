@@ -786,8 +786,32 @@ function prijsKaart(p) {
 // Sonos geeft na stoppen soms een interne bron-URI als titel (x-rincon…, x-sonos…, lange tekst zonder spaties): niet tonen
 const sonosRommel = x => x && (/^(x-|aac:|hls|http)|:\/\/|[?&]sid=|^RINCON_/i.test(x) || (x.length > 40 && !/\s/.test(x)));
 const sonosNet = p => p ? {...p, titel: sonosRommel(p.titel) ? '' : p.titel, zender: sonosRommel(p.zender) ? '' : p.zender, artiest: sonosRommel(p.artiest) ? '' : p.artiest} : p;
+// Sonos-favorieten (radio, Spotify-lijsten …): kies een speler en tik op een favoriet
+let FAV = null, FAV_TIJD = 0, FAV_SPELER = localStorage.getItem('fav-speler') || '';
+function favHalen() {
+  if (DEMO || Date.now() - FAV_TIJD < 600000) return;
+  FAV_TIJD = Date.now();
+  fetch('/api/sonos-favorieten').then(r => r.json()).then(d => { FAV = d.favorieten || []; pgHtml = ''; paginaTekenen(LAATST); }).catch(() => { FAV_TIJD = 0; });
+}
+function favorietenBlok() {
+  favHalen();
+  const sp = SPELERS.filter(p => p.merk === 'sonos' && p.ok); if (!FAV || !FAV.length || !sp.length) return '';
+  const doel = sp.find(p => p.id === FAV_SPELER) || sp.find(p => p.speelt) || sp[0];
+  const soort = {radio: 'Radio', lijst: 'Afspeellijst', nummer: 'Nummer'};
+  return `<h2>Favorieten</h2><div class="kaart favkaart"><div class="favspelers"><span class="sub">Speel af op</span>${sp.map(p => `<button type="button" class="kamerknop${p.id === doel.id ? ' actief' : ''}" data-favsp="${esc(p.id)}">${esc(p.naam)}</button>`).join('')}</div>
+    <div class="favlijst">${FAV.map(f => `<button type="button" class="favtegel" data-fav="${esc(f.id)}" data-sp="${esc(doel.id)}" aria-label="${esc(f.naam)} afspelen">
+      <span class="favplaat">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
+      <b>${esc(f.naam)}</b><small>${esc(f.dienst || soort[f.soort] || '')}</small></button>`).join('')}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const sp = e.target.closest && e.target.closest('[data-favsp]');
+  if (sp) { FAV_SPELER = sp.dataset.favsp; localStorage.setItem('fav-speler', FAV_SPELER); pgHtml = ''; paginaTekenen(LAATST); return; }
+  const f = e.target.closest && e.target.closest('[data-fav]'); if (!f || ORDENEN || DEMO) return;
+  f.classList.add('laadt');
+  post(`/api/sonos/${encodeURIComponent(f.dataset.sp)}/favoriet`, {id: f.dataset.fav}).finally(() => setTimeout(() => f.classList.remove('laadt'), 1500));
+});
 function sonosPagina() {
-  return `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(sonosNet).map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">
+  return favorietenBlok() + `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(sonosNet).map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">
     <div class="kaartkop">${p.speelt ? '<i class="eq"><i></i><i></i><i></i></i> ' : ''}${esc(p.naam)}</div>
     <div class="media"><div class="hoes">${p.hoes ? `<img src="${esc(p.hoes)}" alt="" onerror="this.remove()">` : knop('noot')}</div>
       <div class="titels"><b>${esc(!p.ok ? 'Niet bereikbaar' : p.titel || p.zender || (p.speelt ? 'Speelt' : 'Niets aan het afspelen'))}</b>

@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.10.0"
+VERSIE = "1.11.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -819,6 +819,8 @@ async def fout(request, exc):
 # ── Sonos bedienen (vanaf het paneel, zonder inloggen: alleen afspelen en volume) ──
 @app.post("/api/sonos/{sid}/{actie}")
 async def sonos_bedienen(sid: str, actie: str, request: Request):
+    if actie == "favoriet":                         # Sonos-favoriet afspelen (radio, Spotify-lijst …)
+        return await sonos_favoriet(sid, request)
     b = _speler_bron(sid)
     if not b or actie not in ("play", "pause", "next", "previous", "volume", "mute"):
         raise HTTPException(404, "Onbekend")
@@ -850,6 +852,51 @@ async def wiim_zoeken(request: Request):
     from . import wiim
     async with aiohttp.ClientSession() as s:
         return {"spelers": await wiim.zoeken(s, _net(request))}
+
+
+@app.get("/api/sonos-favorieten")
+async def sonos_favorieten():
+    b = verzamelaar.bronnen.get("sonos")
+    if not b:
+        return {"favorieten": []}
+    try:
+        lijst = await b.favorieten(verzamelaar.sessie)
+    except Exception:                               # noqa: BLE001
+        lijst = []
+    return {"favorieten": [{k: f[k] for k in ("id", "naam", "soort", "dienst")} | {"plaat": bool(f["plaat"])} for f in lijst]}
+
+
+@app.get("/api/sonos-favorieten/plaat")
+async def sonos_fav_plaat(id: str):
+    """Plaatje van een favoriet via de server (de bron mag http of een adres op de speler zijn)."""
+    import aiohttp
+    b = verzamelaar.bronnen.get("sonos")
+    f = next((x for x in (b.fav if b else []) if x["id"] == id), None)
+    if not f or not f["plaat"].startswith(("http://", "https://")):
+        raise HTTPException(404, "Geen plaatje")
+    try:
+        async with verzamelaar.sessie.get(f["plaat"], timeout=aiohttp.ClientTimeout(total=6)) as r:
+            data, soort = await r.read(), r.headers.get("Content-Type", "image/jpeg")
+        if not r.ok or not soort.startswith("image/"):
+            raise HTTPException(404, "Geen plaatje")
+    except HTTPException:
+        raise
+    except Exception:                               # noqa: BLE001
+        raise HTTPException(404, "Geen plaatje")
+    return Response(data, media_type=soort, headers={"Cache-Control": "max-age=86400"})
+
+
+async def sonos_favoriet(sid: str, request: Request):
+    b = verzamelaar.bronnen.get("sonos")
+    if not b or not b.host(sid):
+        raise HTTPException(404, "Onbekende speler")
+    try:
+        await b.favoriet(verzamelaar.sessie, sid, str((await request.json()).get("id") or ""))
+    except KeyError:
+        raise HTTPException(404, "Onbekende favoriet")
+    except Exception as e:                          # noqa: BLE001
+        raise HTTPException(502, str(e)[:120])
+    return {"ok": True}
 
 
 @app.get("/api/sonos/{sid}/hoes")
