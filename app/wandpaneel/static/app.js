@@ -76,8 +76,8 @@ function flowDemping(wens) {
 const STROMEN = {
   klassiek: {
     'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-    'accu-uit': ['M597 294V276H456', '#35a7ff'],
-    'accu-in':  ['M456 276H597V294', '#35a7ff'],
+    'accu-uit': ['M597 294V276H456', '#1677ff'],
+    'accu-in':  ['M456 276H597V294', '#1677ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
     'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
     'auto':     ['M440 296V343Q440 355 428 355H252V337', '#35a7ff'],
@@ -85,8 +85,8 @@ const STROMEN = {
   },
   woning: {
     'zon':      ['M175 80L330 150M390 168V237', '#ffd54f'],
-    'accu-uit': ['M580 282V250H403', '#35a7ff'],
-    'accu-in':  ['M403 250H580V282', '#35a7ff'],
+    'accu-uit': ['M580 282V250H403', '#1677ff'],
+    'accu-in':  ['M403 250H580V282', '#1677ff'],
     'net-in':   ['M800 340H400Q390 340 390 330V263', '#3ddc4a'],
     'net-uit':  ['M390 263V330Q390 340 400 340H800', '#c158ff'],
     'auto':     ['M390 263V330Q390 340 380 340H322', '#2ee6c8'],
