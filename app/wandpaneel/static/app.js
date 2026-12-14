@@ -189,12 +189,36 @@ const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); 
 setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
 // van 6 december tot en met 1 januari staat er een kerstboom in de woonkamer in plaats van de staande lamp
 const KERST = () => { const d = new Date(), m = d.getMonth(), g = d.getDate(); return (m === 11 && g >= 6) || (m === 0 && g === 1) || new URLSearchParams(location.search).get('kerst') === 'aan'; };
-const KERSTBOOM = `<g class="kerst">
-      <rect x="466" y="321.5" width="8" height="6.5" rx="1" fill="#9c3b2e"/><rect x="465" y="321" width="10" height="1.8" rx=".6" fill="#b8493a"/>
-      <path d="M470 300.5L456.8 321.8H483.2Z" fill="#1f6b3a"/><path d="M470 292L459.2 309.5H480.8Z" fill="#23783f"/><path d="M470 284.5L461.8 298.5H478.2Z" fill="#288546"/>
-      <path d="M461 318.5Q470 322 479.5 316M462.5 306.5Q470 309.5 478 304.5M464.3 296.2Q470 298.5 475.6 294.8" fill="none" stroke="#e8c66a" stroke-width=".7" opacity=".7"/>
-      <path class="ster" d="M470 279.3l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z" fill="#ffd54a"/>
-      <g class="lichtjes">${[[466, 296.5, '#ff4d4d'], [473.5, 295.5, '#ffd54a'], [470, 290.5, '#5ab4ff'], [462.5, 307.5, '#ffd54a'], [467, 307.5, '#ff4d4d'], [473, 306.5, '#5ab4ff'], [477.5, 305, '#7dff8a'], [459.5, 319.5, '#5ab4ff'], [464, 319.5, '#7dff8a'], [469, 320, '#ffd54a'], [474, 319, '#ff4d4d'], [479.5, 317.5, '#ffd54a'], [470, 301.5, '#ff9de2']].map(([x, y, k], i) => `<circle cx="${x}" cy="${y}" r="1.05" fill="${k}" style="--k:${k};animation-delay:-${(i * .37) % 2.2}s"/>`).join('')}</g></g>`;
+// kerstboom: vier lagen met takpunten (links licht, rechts schaduw), slingers met lichtjes, ballen, mand en cadeautjes
+const KERSTBOOM = (() => {
+  const X = 470, LAGEN = [[283.5, 296, 7], [289.5, 305, 10], [296.5, 314, 12.2], [304, 323.5, 14.2]];
+  const laag = ([top, yb, hw], kant) => {          // kant: 'heel' of 'rechts' (schaduwhelft)
+    const n = Math.round(hw / 2.4) * 2, pts = [];
+    for (let i = 0; i <= n; i++) pts.push(`${(X - hw + (2 * hw * i) / n).toFixed(1)} ${(yb - (i % 2 ? 2.2 : 0)).toFixed(1)}`);
+    if (kant === 'rechts') return `M${X} ${top}L${X} ${yb - 1.1}L${pts.slice(n / 2).join('L')}Z`;
+    return `M${X} ${top}L${pts.join('L')}Z`;
+  };
+  const SLINGERS = [[465.3, 293, 470, 295.8, 474.7, 291.6], [462.2, 302.2, 470, 306, 477.8, 300.4], [459.6, 311.2, 470, 315.2, 480.4, 309.2], [458, 320.2, 470, 323.4, 482, 318]];
+  const q = ([x0, y0, cx, cy, x1, y1], s) => [(1 - s) ** 2 * x0 + 2 * (1 - s) * s * cx + s * s * x1, (1 - s) ** 2 * y0 + 2 * (1 - s) * s * cy + s * s * y1];
+  const KL = ['#ff4d4d', '#ffd54a', '#5ab4ff', '#7dff8a', '#ff9de2', '#ffb347'];
+  let i = 0;
+  const lichtjes = SLINGERS.flatMap((sl, si) => Array.from({length: 3 + si}, (_, k) => q(sl, (k + .5) / (3 + si))))
+    .map(([x, y]) => { const k = KL[i % KL.length], d = ((i++) * .41) % 2.2; return `<circle cx="${x.toFixed(1)}" cy="${(y + .5).toFixed(1)}" r=".8" fill="${k}" style="--k:${k};animation-delay:-${d.toFixed(2)}s"/>`; }).join('');
+  const BALLEN = [[467.2, 299.6, '#d4283a'], [473.6, 298.6, '#e9b949'], [464.6, 308.8, '#e9b949'], [471.2, 309.6, '#c9ced6'], [476.6, 307.4, '#d4283a'],
+    [462.4, 318.4, '#c9ced6'], [468, 319.4, '#d4283a'], [474.4, 318, '#e9b949'], [479.4, 315.6, '#d4283a'], [469.6, 289.8, '#c9ced6']];
+  const ballen = BALLEN.map(([x, y, k]) => `<circle cx="${x}" cy="${y}" r="1.25" fill="${k}"/><circle cx="${x - .4}" cy="${y - .4}" r=".38" fill="#fff" opacity=".7"/>`).join('');
+  return `<g class="kerst">
+      <rect x="468.6" y="322" width="2.8" height="3" fill="#5a3a22"/>
+      <path d="M464.2 324.2H475.8L474.6 328H465.4Z" fill="#a06a3a"/><path d="M464.4 325.4H475.6M464.8 326.7H475.2" stroke="#7a4e28" stroke-width=".5"/><rect x="463.8" y="323.6" width="12.4" height="1.2" rx=".5" fill="#b77d45"/>
+      <rect x="476.6" y="324" width="6" height="4" rx=".4" fill="#c8323e"/><path d="M479.6 324V328M476.6 326H482.6" stroke="#f2d06b" stroke-width=".7"/><path d="M479.6 324q-1.3-1.4-1.9-.2q.8.6 1.9.2q1.3-1.4 1.9-.2q-.8.6-1.9.2" fill="none" stroke="#f2d06b" stroke-width=".5"/>
+      <rect x="457.6" y="325" width="5.6" height="3" rx=".4" fill="#2f6fd0"/><path d="M460.4 325V328M457.6 326.5H463.2" stroke="#e9eef6" stroke-width=".6"/>
+      ${LAGEN.slice().reverse().map(l => `<path d="${laag(l, 'heel')}" fill="#23793f"/><path d="${laag(l, 'rechts')}" fill="#165c2f"/>`).join('')}
+      <path d="${LAGEN.map(([top, yb, hw]) => `M${X - 1} ${top + 4}L${X - hw * .55} ${yb - 2.5}`).join('')}" stroke="#3aa35a" stroke-width=".6" stroke-linecap="round" opacity=".55"/>
+      <path d="${SLINGERS.map(([x0, y0, cx, cy, x1, y1]) => `M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}`).join('')}" fill="none" stroke="#e8c66a" stroke-width=".55" opacity=".75"/>
+      ${ballen}
+      <path class="ster" d="M470 278.6l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z" fill="#ffd54a" stroke="#fff3b0" stroke-width=".3"/>
+      <g class="lichtjes">${lichtjes}</g></g>`;
+})();
 const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 800 450" aria-hidden="true">
   <defs>
     <radialGradient id="gl-wit"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#fff4c8" stop-opacity=".7"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
