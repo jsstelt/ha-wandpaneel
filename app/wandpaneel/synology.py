@@ -87,6 +87,35 @@ class Synology(Bron):
                 return None
         return None
 
+    async def uploaden(self, sessie, map_, naam, data: bytes):
+        """Bestand naar een gedeelde map op de NAS (File Station); maakt de map aan als die er nog niet is."""
+        if not self.paden:
+            await self._api_info(sessie)
+        if not self.sid:
+            await self._inloggen(sessie)
+        info = self.paden.get("SYNO.FileStation.Upload")
+        if not info:
+            raise RuntimeError("File Station is niet beschikbaar op de NAS")
+        for poging in range(2):
+            form = aiohttp.FormData()
+            for k, w in (("api", "SYNO.FileStation.Upload"), ("version", str(min(2, info.get("maxVersion", 2)))),
+                         ("method", "upload"), ("path", map_), ("create_parents", "true"), ("overwrite", "true")):
+                form.add_field(k, w)
+            form.add_field("file", data, filename=naam, content_type="application/octet-stream")
+            async with sessie.post(self.basis + info.get("path", "entry.cgi"), params={"_sid": self.sid}, data=form,
+                                   ssl=False, timeout=aiohttp.ClientTimeout(total=60)) as r:
+                d = await r.json(content_type=None)
+            if d.get("success"):
+                return
+            code = (d.get("error") or {}).get("code", 0)
+            if code in SESSIEFOUT and poging == 0:
+                self.sid = None
+                await self._inloggen(sessie)
+                continue
+            uitleg = {105: "geen rechten (geef het account schrijfrechten op die gedeelde map)", 408: "map bestaat niet",
+                      407: "geen rechten op de map", 414: "bestand bestaat al", 415: "schijf vol"}
+            raise RuntimeError("uploaden mislukt: " + uitleg.get(code, f"DSM-fout {code}"))
+
     async def ophalen(self, sessie):
         if not self.host or not self.account or not self.password:
             raise RuntimeError("vul het IP-adres, het account en het wachtwoord van de NAS in")

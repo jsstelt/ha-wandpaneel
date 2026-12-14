@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.05.0"
+VERSIE = "1.06.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -39,10 +39,12 @@ async def levensloop(app):
     bel = asyncio.create_task(_bel_volgen())      # aanbellen: foto van de voordeurcamera bewaren
     lijn = asyncio.create_task(_lijnen_starten())  # lijnoverschrijding van de ONVIF-camera's
     nas = asyncio.create_task(_nas_meldingen())    # NAS: schijf vol, schijf niet in orde, back-up mislukt
+    bkp = asyncio.create_task(_nachtelijke_backup())  # elke nacht alle instellingen naar de NAS
     yield
     bel.cancel()
     lijn.cancel()
     nas.cancel()
+    bkp.cancel()
     if motor.taak:
         motor.taak.cancel()
     meet.cancel()
@@ -343,6 +345,83 @@ async def _nas_meldingen():
             logging.getLogger("wandpaneel.nas").warning("NAS-meldingen: %s", e)
 
 
+# ── back-up van het hele paneel: alle instellingen van alle plugins (config.json, met wachtwoorden en sleutels),
+#    automatiseringen, volgorde, historie, meldingen en kaarten; als zip, naar de NAS of als download ──
+BACKUPSTATUS = config.DATA / "backup-status.json"
+
+
+def _backup_zip():
+    import io
+    import time as _t
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(config.DATA.rglob("*")):
+            rel = f.relative_to(config.DATA).as_posix()
+            if f.is_file() and not rel.endswith((".tmp", ".log")) and rel not in ("update-status.json", "backup-status.json"):
+                z.write(f, rel)
+        z.writestr("LEESMIJ.txt", f"Back-up van het wandpaneel, versie {VERSIE}, gemaakt {_t.strftime('%Y-%m-%d %H:%M')}.\n"
+                   "Bevat alle instellingen, ook wachtwoorden en sleutels: bewaar hem op een veilige plek.\n"
+                   "Terugzetten: pak de bestanden uit in de datamap van het paneel (/data) en herstart de container.\n")
+    return buf.getvalue()
+
+
+def _backup_naam():
+    import time as _t
+    return f"wandpaneel-{_t.strftime('%Y-%m-%d-%H%M')}.zip"
+
+
+async def _backup_naar_nas():
+    import json
+    import time as _t
+    b = verzamelaar.bronnen.get("nas")
+    map_ = ((cfg["bronnen"].get("nas") or {}).get("backup_map") or "").strip()
+    st = {"t": _t.time(), "ok": False}
+    try:
+        if not b:
+            raise RuntimeError("zet eerst de plugin Synology NAS aan")
+        if not map_.startswith("/"):
+            raise RuntimeError("vul een back-upmap in, bijvoorbeeld /backup/wandpaneel")
+        naam = _backup_naam()
+        data = _backup_zip()
+        await b.uploaden(verzamelaar.sessie, map_, naam, data)
+        st.update(ok=True, bestand=f"{map_.rstrip('/')}/{naam}", grootte=len(data))
+    except Exception as e:                          # noqa: BLE001
+        st["fout"] = str(e)[:200]
+        logging.getLogger("wandpaneel.backup").warning("back-up naar NAS: %s", e)
+    BACKUPSTATUS.write_text(json.dumps(st))
+    return st
+
+
+async def _nachtelijke_backup():
+    """Elke nacht om 03:30 een back-up naar de NAS (als dat aan staat)."""
+    import json
+    import time as _t
+    while True:
+        await asyncio.sleep(60)
+        try:
+            n = cfg["bronnen"].get("nas") or {}
+            if not n.get("aan") or not n.get("backup_nacht") or not n.get("backup_map"):
+                continue
+            nu = _t.localtime()
+            if (nu.tm_hour, nu.tm_min) < (3, 30):
+                continue
+            try:
+                st = json.loads(BACKUPSTATUS.read_text())
+            except Exception:                       # noqa: BLE001
+                st = {}
+            vorige = _t.localtime(st.get("t") or 0)
+            if (vorige.tm_year, vorige.tm_yday) == (nu.tm_year, nu.tm_yday) and (st.get("ok") or st.get("nacht")):
+                continue                            # vandaag al gedaan (of nachtelijke poging mislukt: morgen weer)
+            st = await _backup_naar_nas()
+            st["nacht"] = True
+            BACKUPSTATUS.write_text(json.dumps(st))
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                      # noqa: BLE001
+            logging.getLogger("wandpaneel.backup").warning("nachtelijke back-up: %s", e)
+
+
 async def _bel_volgen():
     import time as _t
     while True:
@@ -608,8 +687,27 @@ def logout(response: Response):
 @app.get("/api/admin/config")
 def config_lezen(request: Request):
     eis_admin(request)
+    import json
     bronnen = {n: b.status() for n, b in verzamelaar.bronnen.items()}
-    return {"config": config.voor_browser(cfg), "bronnen": bronnen}
+    try:
+        backup = json.loads(BACKUPSTATUS.read_text())
+    except Exception:                               # noqa: BLE001
+        backup = None
+    return {"config": config.voor_browser(cfg), "bronnen": bronnen, "backup": backup}
+
+
+@app.get("/api/admin/backup")
+def backup_download(request: Request):
+    """Back-up van het hele paneel als zip om te downloaden."""
+    eis_admin(request)
+    return Response(_backup_zip(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{_backup_naam()}"', "Cache-Control": "no-store"})
+
+
+@app.post("/api/admin/backup/nas")
+async def backup_nas(request: Request):
+    eis_admin(request)
+    return await _backup_naar_nas()
 
 
 @app.put("/api/admin/config")

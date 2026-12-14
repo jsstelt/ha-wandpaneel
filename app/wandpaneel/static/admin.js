@@ -228,6 +228,7 @@ async function laden() {
   tvTekenen(d.bronnen.tv);
   { const n = cfg.bronnen.nas || {}, st = d.bronnen.nas;
     $('#nas-host').value = n.host || ''; $('#nas-poort').value = n.poort || 5000; $('#nas-account').value = n.account || '';
+    $('#nas-bmap').value = n.backup_map || ''; $('#nas-bnacht').checked = !!n.backup_nacht; backupStatus(d.backup);
     $('#nas-pw').value = ''; $('#nas-pw').placeholder = n.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
     $('#st-nas').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {model: st.waarden.model, volumes: (st.waarden.volumes || []).length, schijven: (st.waarden.schijven || []).length} : {}}) : ''; }
   tadoTekenen(d.bronnen.tado);
@@ -306,7 +307,8 @@ $('#opslaan').onclick = async () => {
       hue: {aan: PLUGIN_AAN.hue, host: $('#hue-host').value.trim()},
       tv: {aan: PLUGIN_AAN.tv, host: $('#tv-host').value.trim(), naam: $('#tv-naam').value.trim()},
       nas: {aan: PLUGIN_AAN.nas, host: $('#nas-host').value.trim(), poort: +$('#nas-poort').value || 5000,
-        account: $('#nas-account').value.trim(), password: $('#nas-pw').value || '__ingevuld__'},
+        account: $('#nas-account').value.trim(), password: $('#nas-pw').value || '__ingevuld__',
+        backup_map: $('#nas-bmap').value.trim(), backup_nacht: $('#nas-bnacht').checked},
       tado: {aan: PLUGIN_AAN.tado, interval: +$('#tado-int').value || 900},
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
@@ -599,6 +601,20 @@ function tvTekenen(st) {
   $('#tv-pinrij').hidden = true;
   $('#st-tv').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {stand: st.waarden.stand, app: st.waarden.app || '–'} : {}}) : '';
 }
+// back-up van het paneel
+function backupStatus(b) {
+  const el = $('#nas-bstatus'); if (!el) return;
+  if (!b) { el.textContent = 'Nog geen back-up naar de NAS gemaakt.'; return; }
+  const t = new Date(b.t * 1000).toLocaleString('nl-NL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+  el.textContent = b.ok ? `Laatste back-up ${t}: ${b.bestand} (${Math.round((b.grootte || 0) / 1000)} kB)` : `Back-up ${t} mislukt: ${b.fout || 'onbekend'}`;
+}
+$('#nas-bnu').onclick = async e => {
+  e.target.disabled = true; $('#nas-bstatus').textContent = 'Back-up maken…';
+  try { backupStatus(await api('/api/admin/backup/nas', {method: 'POST'})); }
+  catch (err) { $('#nas-bstatus').textContent = 'Mislukt: ' + err.message; }
+  e.target.disabled = false;
+};
+$('#nas-bdown').onclick = () => { location.href = '/api/admin/backup'; };
 $('#tv-zoek').onclick = async e => {
   e.target.textContent = 'Zoeken…'; e.target.disabled = true;
   try {
