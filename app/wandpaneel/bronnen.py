@@ -104,7 +104,8 @@ class Anker(Bron):
     def pauzeren(self, fout):
         import json
         # 26161/429 = Anker blokkeert het IP-adres 24 uur (elke poging verlengt dat); andere weigeringen: 6 uur
-        uren = 24 if any(c in str(fout) for c in ("26161", "429", "too soon")) else 6
+        # 36 uur i.p.v. 24: een poging precies na 24 uur valt vaak nog net in de ban en verlengt hem weer
+        uren = 36 if any(c in str(fout) for c in ("26161", "429", "too soon")) else 6
         self.login_na, self.login_fout = time.time() + uren * 3600, str(fout)[:200]
         try:
             with open(ANKER_PAUZE, "w") as f:
