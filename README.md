@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.99.0: up/down-lamp buiten is vierkant
 - v0.98.0: hanglamp in de wasruimte; het lampje kleurt mee met de Hue-lamp
 - v0.97.0: Accu-lijn met een donkere leiding onder de bolletjes, zodat ze in de verlichte woonkamer blauw blijven.
 - v0.96.0: Accu-lijn dieper blauw met donkerder randje: op het gele lamplicht leek hij paars.

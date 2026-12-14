@@ -261,9 +261,9 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     ${KERST() ? KERSTBOOM : '<path class="kap woon" d="M462 291h16l-3 11h-10z" style="fill:var(--lk-woon,#ffd27a)"/>'}
     <circle class="gloed slaap" cx="469.2" cy="244" r="13" fill="url(#ei-gs)"/>
     <path class="kap slaap" d="M465.9 240.3h6.6l1.3 4.6h-9.2z" style="fill:var(--lk-slaap,#ffd27a)"/>
-    <rect x="363.4" y="285" width="5.2" height="13.2" rx="1.2" fill="#2b2f36"/><rect x="364.2" y="286" width="3.6" height="11.2" rx=".8" fill="#3a3f48"/>
-    <g class="bundel"><path d="M363.9 285.2H368.1L375 258H357Z" fill="url(#ei-bo)"/><path d="M363.9 297.8H368.1L374 326H358Z" fill="url(#ei-bn)"/>
-      <rect x="363.8" y="284.6" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/><rect x="363.8" y="297.5" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/></g>
+    <rect x="362.5" y="288.1" width="7" height="7" rx="1.1" fill="#2b2f36"/><rect x="363.3" y="288.9" width="5.4" height="5.4" rx=".7" fill="#3a3f48"/>
+    <g class="bundel"><path d="M363.4 288.3H368.6L375.5 258H356.5Z" fill="url(#ei-bo)"/><path d="M363.4 294.9H368.6L374.5 326H357.5Z" fill="url(#ei-bn)"/>
+      <rect x="363.2" y="287.7" width="5.6" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/><rect x="363.2" y="294.6" width="5.6" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/></g>
   </g>
   <!-- tv in de woonkamer: beeld en ambilight van 18 tot 23 uur -->
   <defs>
