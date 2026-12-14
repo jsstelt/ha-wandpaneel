@@ -1212,12 +1212,14 @@ function rrDraai(img) {
 function overigPagina(s) {
   const rr = s.roborock && s.roborock.status !== 'uit';
   // blokken naast elkaar (raster); de stofzuigers (meerdere kaarten) over de volle breedte eronder
-  const blok = (h, breed) => h ? `<section class="ov-blok${breed ? ' breed' : ''}">${h}</section>` : '';
   // huisdieren (Sure Petcare) en het kattenluik (ZeroMOUSE) samen in één blok, onder elkaar
   const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
-  const klein = [autoKaarten(s), dieren, bambuKaarten(s), tvKaart(s)].map(h => blok(h)).join('');
-  const h = klein + (rr ? blok('<h2>Stofzuigers</h2>' + stofzuigerPagina(s), true) : '');
-  if (h) return `<div class="ov-raster">${h}</div>`;
+  // blokken; met de knop Volgorde te verschuiven (lijst "overig", opgeslagen op de server)
+  const blokken = volgordeToepassen('overig', [
+    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)},
+    {id: 'stofzuigers', h: rr ? '<h2>Stofzuigers</h2>' + stofzuigerPagina(s) : '', breed: true}].filter(b => b.h));
+  const h = blokken.map(b => `<section class="ov-blok${b.breed ? ' breed' : ''}" data-vk="${b.id}">${b.h}</section>`).join('');
+  if (h) return `<div class="ov-raster" data-vl="overig">${h}</div>`;
   return h || leeg('Nog geen gegevens van de auto.');
 }
 // huisdieren (Sure Petcare): binnen of buiten en sinds wanneer
@@ -1280,7 +1282,16 @@ function tvKaart(s) {
   const kl = t.aan ? '#0a84ff' : '#8e8e93';
   const wat = t.aan ? [t.app, t.zender].filter(Boolean).join(' · ') : '';
   return `<h2>Tv</h2><div class="kaarten"><div class="kaart"><div class="kaartrij">${icoon('tv', kl)}<div><b>${esc(t.naam || 'Tv')}</b><div class="sub">${esc(t.stand || (t.aan ? 'Aan' : 'Uit'))}${wat ? ' · ' + esc(wat) : ''}</div></div></div>
-    ${t.aan && t.volume != null ? `<div class="stats">${stat('Volume', t.stil ? 'Stil' : t.volume + (t.volume_max ? ' / ' + t.volume_max : ''))}</div>` : ''}</div></div>`;
+    ${t.aan && t.volume != null ? `<div class="stats">${stat('Volume', t.stil ? 'Stil' : t.volume + (t.volume_max ? ' / ' + t.volume_max : ''))}</div>` : ''}
+    ${t.status === 'ok' ? tvKnoppen(t) : ''}</div></div>`;
+}
+// bediening: aan/uit, volume, zender, home/terug en een app openen
+function tvKnoppen(t) {
+  const k = (a, w, tekst, label) => `<button type="button" class="jbknop" data-tv="${a}"${w ? ` data-w="${w}"` : ''} aria-label="${label || tekst}">${tekst}</button>`;
+  if (!t.aan) return `<div class="jbknoppen">${k('aan', '', 'Aanzetten')}</div>`;
+  return `<div class="jbknoppen">${k('uit', '', 'Uit')}${k('toets', 'VolumeDown', 'Vol −', 'Zachter')}${k('toets', 'Mute', t.stil ? 'Geluid aan' : 'Stil')}${k('toets', 'VolumeUp', 'Vol +', 'Harder')}</div>
+    <div class="jbknoppen">${k('toets', 'ChannelStepDown', 'Zender −', 'Vorige zender')}${k('toets', 'ChannelStepUp', 'Zender +', 'Volgende zender')}${k('toets', 'Home', 'Home')}${k('toets', 'Back', 'Terug')}</div>
+    ${(t.apps || []).length ? `<select id="tv-app" class="tv-app" aria-label="App openen op de tv"><option value="">App openen…</option>${t.apps.map(a => `<option value="${esc(a.id)}">${esc(a.naam)}</option>`).join('')}</select>` : ''}`;
 }
 function bambuKaarten(s) {
   const b = s.bambu; if (!b || b.status === 'uit') return '';
@@ -1370,6 +1381,11 @@ function toon(t) {
   m.textContent = t; m.className = 'zicht'; clearTimeout(toon.t); toon.t = setTimeout(() => m.className = '', 3500);
 }
 $('#inhoud').addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) druk = true; });
+// app openen op de tv (keuzelijst in de tv-kaart bij Overig)
+$('#inhoud').addEventListener('change', e => {
+  if (e.target.id !== 'tv-app' || !e.target.value || DEMO) return;
+  post('/api/tv/app', {waarde: e.target.value}); e.target.value = '';
+});
 addEventListener('pointerup', () => { druk = false; });
 $('#inhoud').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -1378,6 +1394,7 @@ $('#inhoud').addEventListener('click', e => {
   if (b.dataset.tz) tadoKlik(b);
   else if (b.dataset.ax) adaxKlik(b);
   else if (b.dataset.rr) { b.classList.add('actief'); post(`/api/roborock/${encodeURIComponent(b.dataset.rr)}`, {actie: b.dataset.ra}); }
+  else if (b.dataset.tv) post(`/api/tv/${b.dataset.tv}`, {waarde: b.dataset.w || null});
   else if (b.dataset.ja) { if (b.dataset.st === 'DISARM') codeKlavier(b.dataset.ja); else post(`/api/jablotron/${encodeURIComponent(b.dataset.ja)}`, {stand: b.dataset.st}); }
   else if (b.dataset.jb) { b.classList.toggle('aan'); post(`/api/jablotron/${encodeURIComponent(b.dataset.jb)}`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }

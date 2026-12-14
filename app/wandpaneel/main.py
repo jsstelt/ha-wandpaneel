@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.02.0"
+VERSIE = "1.03.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -784,6 +784,22 @@ async def jablotron_schakelen(sid: str, request: Request):
     except Exception as e:                      # noqa: BLE001
         logging.getLogger("wandpaneel.jablotron").warning("schakelen %s: %s", sid, e)
         raise HTTPException(502, f"Jablotron: {e}")
+    return {"ok": True}
+
+
+@app.post("/api/tv/{actie}")
+async def tv_bedienen(actie: str, request: Request):
+    """Philips-tv bedienen: aan, uit, toets (VolumeUp, Mute, …) of app (id uit de lijst)."""
+    b = verzamelaar.bronnen.get("tv")
+    if not b or actie not in ("aan", "uit", "toets", "app"):
+        raise HTTPException(404, "Onbekend")
+    waarde = (await request.json()).get("waarde") if actie in ("toets", "app") else None
+    try:
+        await b.bedienen(verzamelaar.sessie, actie, waarde)
+    except KeyError:
+        raise HTTPException(404, "Onbekende toets of app")
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Tv: {e}")
     return {"ok": True}
 
 

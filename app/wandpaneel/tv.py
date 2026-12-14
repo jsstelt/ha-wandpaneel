@@ -88,6 +88,11 @@ async def koppel_pin(sessie, k, pin):
         raise RuntimeError("pincode niet geaccepteerd – vraag een nieuwe aan en probeer opnieuw")
 
 
+# toetsen van de afstandsbediening die het paneel mag sturen
+TOETSEN = {"Standby", "VolumeUp", "VolumeDown", "Mute", "ChannelStepUp", "ChannelStepDown", "Home", "Back",
+           "PlayPause", "Confirm", "CursorUp", "CursorDown", "CursorLeft", "CursorRight", "Source", "Options"}
+
+
 class TV(Bron):
     naam = "tv"
     interval = 5
@@ -97,6 +102,43 @@ class TV(Bron):
         self.host = (cfg.get("host") or "").strip()
         self.gebruiker, self.sleutel = cfg.get("gebruiker", ""), cfg.get("sleutel", "")
         self.naam_tv = cfg.get("naam") or ""
+        self.apps, self.apps_tijd = [], 0.0
+
+    async def _post(self, sessie, pad, body):
+        status, _ = await _verzoek(sessie, "POST", self._url(pad), self.gebruiker, self.sleutel, json=body)
+        if status == 401:
+            raise RuntimeError("de tv weigert de sleutel – koppel opnieuw in de instellingen")
+        if status not in (200, 204):
+            raise RuntimeError(f"de tv antwoordt {status}")
+
+    async def _apps_ophalen(self, sessie):
+        """Geïnstalleerde apps (eens per uur, alleen als de tv aan staat)."""
+        import time
+        if self.apps and time.time() - self.apps_tijd < 3600:
+            return
+        d = await self._get(sessie, "applications") or {}
+        lijst = [{"id": a.get("id") or a.get("label"), "naam": a.get("label"), "intent": a.get("intent")}
+                 for a in d.get("applications") or [] if a.get("label") and a.get("intent")]
+        if lijst:
+            self.apps, self.apps_tijd = sorted(lijst, key=lambda a: a["naam"].lower()), time.time()
+
+    async def bedienen(self, sessie, actie, waarde=None):
+        if actie == "aan":
+            try:
+                await self._post(sessie, "powerstate", {"powerstate": "On"})
+            except Exception:                                   # noqa: BLE001 – oudere software: aan/uit-toets
+                await self._post(sessie, "input/key", {"key": "Standby"})
+        elif actie == "uit":
+            await self._post(sessie, "powerstate", {"powerstate": "Standby"})
+        elif actie == "toets" and waarde in TOETSEN:
+            await self._post(sessie, "input/key", {"key": waarde})
+        elif actie == "app":
+            app = next((a for a in self.apps if a["id"] == waarde), None)
+            if not app:
+                raise KeyError(waarde)
+            await self._post(sessie, "activities/launch", {"intent": app["intent"]})
+        else:
+            raise KeyError(actie)
 
     def _url(self, pad):
         return f"https://{self.host}:1926/6/{pad}"
@@ -127,6 +169,8 @@ class TV(Bron):
                 vol = await self._get(sessie, "audio/volume") or {}
                 if "current" in vol:
                     uit.update(volume=vol.get("current"), volume_max=vol.get("max"), stil=bool(vol.get("muted")))
+                await self._apps_ophalen(sessie)
             except Exception:                                   # noqa: BLE001 – aan/uit is het belangrijkste
                 pass
+        uit["apps"] = [{"id": a["id"], "naam": a["naam"]} for a in self.apps]
         return uit

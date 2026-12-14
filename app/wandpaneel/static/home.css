@@ -645,6 +645,9 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 /* Overig: blokken naast elkaar */
 .ov-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 14px;align-items:start}
 .ov-blok{min-width:0}
+.ov-blok .jbknoppen{flex-wrap:wrap}.ov-blok .jbknoppen+.jbknoppen{margin-top:8px}
+.tv-app{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit}
+.tv-app option{color:#000}
 .ov-blok.breed{grid-column:1/-1}
 .ov-blok:not(.breed) .kaarten{grid-template-columns:1fr}
 
