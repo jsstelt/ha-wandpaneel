@@ -1308,10 +1308,8 @@ function nasKaart(s) {
 // bediening: aan/uit, volume, zender, home/terug en een app openen
 function tvKnoppen(t) {
   const k = (a, w, tekst, label) => `<button type="button" class="jbknop" data-tv="${a}"${w ? ` data-w="${w}"` : ''} aria-label="${label || tekst}">${tekst}</button>`;
-  if (!t.aan) return `<div class="jbknoppen">${k('aan', '', 'Aanzetten')}</div>`;
-  return `<div class="jbknoppen">${k('uit', '', 'Uit')}${k('toets', 'VolumeDown', 'Vol −', 'Zachter')}${k('toets', 'Mute', t.stil ? 'Geluid aan' : 'Stil')}${k('toets', 'VolumeUp', 'Vol +', 'Harder')}</div>
-    <div class="jbknoppen">${k('toets', 'ChannelStepDown', 'Zender −', 'Vorige zender')}${k('toets', 'ChannelStepUp', 'Zender +', 'Volgende zender')}${k('toets', 'Home', 'Home')}${k('toets', 'Back', 'Terug')}</div>
-    ${(t.apps || []).length ? `<select id="tv-app" class="tv-app" aria-label="App openen op de tv"><option value="">App openen…</option>${t.apps.map(a => `<option value="${esc(a.id)}">${esc(a.naam)}</option>`).join('')}</select>` : ''}`;
+  if (!t.aan) return '';                          // alleen bediening als hij aan staat: uit en volume
+  return `<div class="jbknoppen">${k('uit', '', 'Uit')}${k('toets', 'VolumeDown', 'Vol −', 'Zachter')}${k('toets', 'VolumeUp', 'Vol +', 'Harder')}</div>`;
 }
 function bambuKaarten(s) {
   const b = s.bambu; if (!b || b.status === 'uit') return '';
