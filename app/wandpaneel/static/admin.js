@@ -12,6 +12,7 @@ const PLUGINS = [
   ['anker', 'Anker Solix', 'Thuisaccu en Anker-meter · cloud'],
   ['hue', 'Philips Hue', 'Lampen per kamer · lokaal'],
   ['tv', 'Philips TV', 'Staat de tv aan, welke app of zender · lokaal'],
+  ['nas', 'Synology NAS', 'Opslag, schijven, systeem en back-ups · lokaal'],
   ['sonos', 'Sonos', 'Muziek en volume · lokaal'],
   ['wiim', 'WiiM', 'Muziek en volume (ook andere LinkPlay-spelers) · lokaal'],
   ['tado', 'tado°', 'Thermostaten per kamer · cloud'],
@@ -225,6 +226,10 @@ async function laden() {
   $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
   hueTekenen(d.bronnen.hue);
   tvTekenen(d.bronnen.tv);
+  { const n = cfg.bronnen.nas || {}, st = d.bronnen.nas;
+    $('#nas-host').value = n.host || ''; $('#nas-poort').value = n.poort || 5000; $('#nas-account').value = n.account || '';
+    $('#nas-pw').value = ''; $('#nas-pw').placeholder = n.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
+    $('#st-nas').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {model: st.waarden.model, volumes: (st.waarden.volumes || []).length, schijven: (st.waarden.schijven || []).length} : {}}) : ''; }
   tadoTekenen(d.bronnen.tado);
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
@@ -300,6 +305,8 @@ $('#opslaan').onclick = async () => {
       weer: {aan: PLUGIN_AAN.weer},
       hue: {aan: PLUGIN_AAN.hue, host: $('#hue-host').value.trim()},
       tv: {aan: PLUGIN_AAN.tv, host: $('#tv-host').value.trim(), naam: $('#tv-naam').value.trim()},
+      nas: {aan: PLUGIN_AAN.nas, host: $('#nas-host').value.trim(), poort: +$('#nas-poort').value || 5000,
+        account: $('#nas-account').value.trim(), password: $('#nas-pw').value || '__ingevuld__'},
       tado: {aan: PLUGIN_AAN.tado, interval: +$('#tado-int').value || 900},
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
@@ -838,6 +845,7 @@ for (const [id, wissen] of [['au-thuis', false], ['au-thuis-weg', true]]) {
 const MELDINGSOORTEN = [
   ['deurbel', 'Aangebeld', 'EZVIZ: tik op de melding voor de foto van de camera bij de voordeur'],
   ['lijn', 'Iemand bij de voordeur', 'Camera Voordeur: iemand loopt over de lijn (lijndetectie op de camera); tik voor de foto'],
+  ['nas', 'NAS', 'Synology: volume bijna vol, schijf of opslag niet in orde, back-up mislukt, te warm'],
   ['kat', 'Kat binnen', 'Sure Petcare: een huisdier komt binnen'],
   ['roborock', 'Stofzuiger klaar', 'Roborock is klaar met zuigen'],
   ['roborock_fout', 'Stofzuiger zit vast', 'Roborock is vastgelopen of heeft een fout'],
@@ -860,7 +868,7 @@ function meldingKeuze() {
   return uit;
 }
 // ── Instellingen → Meldingen: logboek van alle meldingen (30 dagen) ──
-const LOGKLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff', was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', automatisering: '#5e5ce6'};
+const LOGKLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff', was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', nas: '#ff9f0a', automatisering: '#5e5ce6'};
 async function meldingLogLaden() {
   let d;
   try { d = await api('/api/admin/meldingen'); } catch (e) { $('#meldingen-log').innerHTML = `<div class="sub">Laden mislukt: ${esc(e.message)}</div>`; return; }

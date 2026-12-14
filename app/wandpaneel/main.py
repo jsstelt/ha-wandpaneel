@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.04.0"
+VERSIE = "1.05.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -38,9 +38,11 @@ async def levensloop(app):
     motor.start()                                 # automatisering: regels in de gaten houden
     bel = asyncio.create_task(_bel_volgen())      # aanbellen: foto van de voordeurcamera bewaren
     lijn = asyncio.create_task(_lijnen_starten())  # lijnoverschrijding van de ONVIF-camera's
+    nas = asyncio.create_task(_nas_meldingen())    # NAS: schijf vol, schijf niet in orde, back-up mislukt
     yield
     bel.cancel()
     lijn.cancel()
+    nas.cancel()
     if motor.taak:
         motor.taak.cancel()
     meet.cancel()
@@ -315,6 +317,32 @@ async def _lijn_meldingen():
             await asyncio.sleep(10)
 
 
+async def _nas_meldingen():
+    """Problemen van de NAS als melding: elk probleem hooguit één keer per dag (en niet als het uitgezet is)."""
+    import json
+    import time as _t
+    while True:
+        await asyncio.sleep(60)
+        try:
+            b = verzamelaar.bronnen.get("nas")
+            if not b or not b.ok or ((cfg.get("uiterlijk") or {}).get("meldingen") or {}).get("nas") is False:
+                continue
+            dag = _t.strftime("%Y%m%d")
+            log_ = _meldinglog()
+            bekend = {x["id"] for x in log_}
+            nieuw = [p for p in b.waarden.get("problemen") or [] if f"nas:{p['id']}:{dag}" not in bekend]
+            if not nieuw:
+                continue
+            for p in nieuw:
+                log_.append({"id": f"nas:{p['id']}:{dag}", "t": _t.time() * 1000, "tekst": p["tekst"][:120],
+                             "sub": "Synology", "ruw": b.waarden.get("model") or "NAS", "soort": "nas", "ico": "nas"})
+            MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                      # noqa: BLE001
+            logging.getLogger("wandpaneel.nas").warning("NAS-meldingen: %s", e)
+
+
 async def _bel_volgen():
     import time as _t
     while True:
@@ -528,6 +556,7 @@ def state():
         "zeromouse": _adax_achtig("zeromouse"),
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
+        "nas": _adax_achtig("nas"),
         "scenes": [{"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
                    for x in (cfg.get("automatisering") or {}).get("scenes", []) if x.get("dashboard", True)],
         "automeldingen": [m for m in motor.meldingen if __import__("time").time() - m["tijd"] < 7200],

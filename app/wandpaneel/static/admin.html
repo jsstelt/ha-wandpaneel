@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.04.0">
-<link rel="stylesheet" href="/static/style.css?v=1.04.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.05.0">
+<link rel="stylesheet" href="/static/style.css?v=1.05.0">
 </head>
 <body>
 <div class="admin">
@@ -182,6 +182,18 @@
       <div id="st-hue"></div>
     </div>
     <p class="voet">Lokaal, zonder Hue-account. Koppelen: druk op de ronde knop bovenop de bridge en klik daarna binnen 30 seconden op <b>Koppelen</b>. De sleutel staat alleen op de server.</p>
+    </section>
+
+    <section data-plugin="nas">
+    <h2>Synology NAS</h2>
+    <div class="card">
+      <div class="rij"><label for="nas-host">IP-adres NAS</label><input type="text" id="nas-host" placeholder="192.168.2.x"></div>
+      <div class="rij"><label for="nas-poort">Poort</label><input type="number" id="nas-poort" placeholder="5000"></div>
+      <div class="rij"><label for="nas-account">Account</label><input type="text" id="nas-account" autocomplete="off"></div>
+      <div class="rij"><label for="nas-pw">Wachtwoord</label><input type="password" id="nas-pw" autocomplete="new-password"></div>
+      <div id="st-nas"></div>
+    </div>
+    <p class="voet">Lokaal via DSM. Maak bij voorkeur een apart account voor het paneel, zonder tweestapsverificatie. Voor opslag en systeemgegevens moet het in de groep administrators zitten (DSM kent geen alleen-lezen-beheerder). Poort 5000 = http, 5001 = https. Het wachtwoord staat alleen op de server.</p>
     </section>
 
     <section data-plugin="tv">
@@ -389,8 +401,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.04.0"></script>
-<script src="/static/admin.js?v=1.04.0"></script>
-<script src="/static/automatisering.js?v=1.04.0"></script>
+<script src="/static/i18n.js?v=1.05.0"></script>
+<script src="/static/admin.js?v=1.05.0"></script>
+<script src="/static/automatisering.js?v=1.05.0"></script>
 </body>
 </html>

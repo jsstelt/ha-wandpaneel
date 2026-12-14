@@ -648,6 +648,14 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .ov-blok .jbknoppen{flex-wrap:wrap}.ov-blok .jbknoppen+.jbknoppen{margin-top:8px}
 .tv-app{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit}
 .tv-app option{color:#000}
+/* NAS-kaart */
+.naskaart .nas-vol{margin-top:12px}.nas-volkop{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
+.nas-schijven{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.nas-schijven span{font-size:12px;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.1);display:inline-flex;align-items:center;gap:5px}
+.nas-schijven i{width:7px;height:7px;border-radius:50%;background:#30d158}.nas-schijven .mis i{background:#ff453a}
+.nas-bks{margin-top:12px}.nas-bk{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.nas-bk .sub{margin-left:auto}
+.nas-bk .stip{width:8px;height:8px;border-radius:50%;background:#8e8e93;flex:none}.nas-bk .stip.ok{background:#30d158}.nas-bk .stip.bad{background:#ff453a}
+.nas-upd{margin-top:10px}
 .ov-blok.breed{grid-column:1/-1}
 .ov-blok:not(.breed) .kaarten{grid-template-columns:1fr}
 

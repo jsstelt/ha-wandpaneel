@@ -278,6 +278,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "hue":
         from .hue import Hue
         return Hue(bcfg)
+    if naam == "nas":
+        from .synology import Synology
+        return Synology(bcfg)
     if naam == "tv":
         from .tv import TV
         return TV(bcfg)

@@ -18,6 +18,7 @@ const ICO = {
   airco: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 5l2.5-1.5M9.5 20.5L12 19l2.5 1.5M3.7 10.2l2.6-.7-.7-2.6M20.3 13.8l-2.6.7.7 2.6M3.7 13.8l2.6.7-.7 2.6M20.3 10.2l-2.6-.7.7-2.6"/>',
   schakel: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10 7h4M10 17h4M10 12h4"/>',
   tv: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/>',
+  nas: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3"/><path d="M15.5 17.5h.01" stroke-width="2.6"/>',
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   schild: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -526,7 +527,7 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit') || (s.tv && s.tv.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
+  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit') || (s.tv && s.tv.status !== 'uit') || (s.nas && s.nas.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -1216,7 +1217,7 @@ function overigPagina(s) {
   const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
   // blokken; met de knop Volgorde te verschuiven (lijst "overig", opgeslagen op de server)
   const blokken = volgordeToepassen('overig', [
-    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)},
+    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'nas', h: nasKaart(s)},
     {id: 'stofzuigers', h: rr ? '<h2>Stofzuigers</h2>' + stofzuigerPagina(s) : '', breed: true}].filter(b => b.h));
   const h = blokken.map(b => `<section class="ov-blok${b.breed ? ' breed' : ''}" data-vk="${b.id}">${b.h}</section>`).join('');
   if (h) return `<div class="ov-raster" data-vl="overig">${h}</div>`;
@@ -1284,6 +1285,25 @@ function tvKaart(s) {
   return `<h2>Tv</h2><div class="kaarten"><div class="kaart"><div class="kaartrij">${icoon('tv', kl)}<div><b>${esc(t.naam || 'Tv')}</b><div class="sub">${esc(t.stand || (t.aan ? 'Aan' : 'Uit'))}${wat ? ' · ' + esc(wat) : ''}</div></div></div>
     ${t.aan && t.volume != null ? `<div class="stats">${stat('Volume', t.stil ? 'Stil' : t.volume + (t.volume_max ? ' / ' + t.volume_max : ''))}</div>` : ''}
     ${t.status === 'ok' ? tvKnoppen(t) : ''}</div></div>`;
+}
+// Synology NAS: volumes (hoe vol), schijven, systeem, back-ups en een DSM-update
+function nasKaart(s) {
+  const n = s.nas; if (!n || n.status === 'uit') return '';
+  if (n.status === 'fout' && !n.model && !(n.volumes || []).length) return '<h2>NAS</h2>' + leeg('Synology: ' + esc(n.fout || 'verbinden…'));
+  const tb = b => b >= 1e12 ? getal(b / 1e12, 1) + ' TB' : Math.round(b / 1e9) + ' GB';
+  const probleem = (n.problemen || []).length, kl = probleem ? '#ff9f0a' : '#30d158';
+  const vols = (n.volumes || []).map(v => { const p = v.totaal ? v.gebruikt / v.totaal * 100 : 0;
+    return `<div class="nas-vol"><div class="nas-volkop"><span>${esc(v.naam)}</span><span class="sub">${tb(v.gebruikt)} van ${tb(v.totaal)} · ${Math.round(p)} %</span></div>
+      <div class="balk"><i style="width:${p.toFixed(1)}%${p >= 90 ? ';background:#ff453a' : p >= 80 ? ';background:#ff9f0a' : ''}"></i></div></div>`; }).join('');
+  const schijven = (n.schijven || []).length ? `<div class="nas-schijven">${n.schijven.map(d => `<span class="${d.ok ? '' : 'mis'}" title="${esc(d.model || '')}"><i></i>${esc(d.naam)}${d.temp != null ? ' · ' + d.temp + '°' : ''}</span>`).join('')}</div>` : '';
+  const bk = (n.backups || []).map(b => { const ok = b.resultaat === 'done' || b.resultaat === 'success';
+    const wanneer = b.laatst ? (typeof b.laatst === 'number' ? new Date(b.laatst * 1000).toLocaleString('nl-NL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : String(b.laatst)) : '–';
+    return `<div class="nas-bk"><span class="stip ${b.bezig ? '' : ok ? 'ok' : b.resultaat ? 'bad' : ''}"></span><b>${esc(b.naam)}</b><span class="sub">${b.bezig ? 'Bezig…' : esc(wanneer)}${!b.bezig && b.resultaat && !ok ? ' · ' + esc(b.resultaat) : ''}</span></div>`; }).join('');
+  return `<h2>NAS</h2><div class="kaarten"><div class="kaart naskaart"><div class="kaartrij">${icoon('nas', kl)}<div><b>${esc(n.model || 'Synology')}</b><div class="sub">${probleem ? esc(n.problemen[0].tekst) + (probleem > 1 ? ` (+${probleem - 1})` : '') : 'Alles in orde'}${n.dsm ? ' · ' + esc(n.dsm) : ''}</div></div></div>
+    ${vols}${schijven}
+    <div class="stats">${n.cpu != null ? stat('Processor', n.cpu + ' %') : ''}${n.geheugen != null ? stat('Geheugen', n.geheugen + ' %') : ''}${n.temp != null ? stat('Temperatuur', n.temp + '°') : ''}</div>
+    ${bk ? `<div class="nas-bks"><div class="sub">Back-ups</div>${bk}</div>` : ''}
+    ${n.update ? `<div class="sub nas-upd">DSM-update beschikbaar: ${esc(n.update)}</div>` : ''}</div></div>`;
 }
 // bediening: aan/uit, volume, zender, home/terug en een app openen
 function tvKnoppen(t) {
@@ -1531,7 +1551,7 @@ const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]
 const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}');
 // soort van een melding (voor de schuifjes) uit het begin van de id
 const meldingSoort = id => { const p = String(id).split(':')[0];
-  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel', lijn: 'lijn'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
+  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null, MELDING_NAAR_LOG = [], MELDING_LOG_START = false;
@@ -1607,7 +1627,7 @@ function meldingenZoeken(s) {
 }
 // elk product een eigen kleur voor het bolletje
 const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
-  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', automatisering: '#5e5ce6'};
+  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', nas: '#ff9f0a', automatisering: '#5e5ce6'};
 // tweede regel: eerst de tijd (van een andere dag met datum: '12 dec 14:18'), daarna de rest
 function meldingSub(m) {
   const rest = String(m.sub || '').split(' · ').filter(x => x && !/^om \d\d?:\d\d$/.test(x)).join(' · ');
