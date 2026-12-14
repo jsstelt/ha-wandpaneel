@@ -349,7 +349,9 @@ function updateTekenen() {
       (u.updater ? `<button type="button" class="knop klein" id="update-knop">Bijwerken</button>` : '<span class="sub">uitrollen met deploy.sh</span>') + '</div>';
     if (u.notities.length) h += `<div class="notities">${u.notities.map(n => `<p><b>${esc(n.versie)}</b> ${esc(n.tekst)}</p>`).join('')}</div>`;
   }
-  if (v && v.klaar && !bezig) h += `<div class="rij"><span class="sub">${v.ok ? '<span class="stip ok"></span>' : '<span class="stip bad"></span>'}${esc(v.melding)}</span></div>`;
+  // uitslag van de laatste update: gelukt alleen tonen als die over de versie gaat die nu draait (anders is hij oud)
+  const oud = v && v.ok && !String(v.versie || v.melding || '').replace(/^.*?v?(\d+\.\d+\.\d+).*$/, '$1').includes(String(u.huidig).replace(/^v/, ''));
+  if (v && v.klaar && !bezig && !oud) h += `<div class="rij"><span class="sub">${v.ok ? '<span class="stip ok"></span>' : '<span class="stip bad"></span>'}${esc(v.melding)}</span></div>`;
   if (v && !v.ok && v.klaar && u.log.length) h += `<pre>${esc(u.log.join('\n'))}</pre>`;
   h += `<div class="rij"><span class="sub">${u.fout ? esc(u.fout) : u.gecontroleerd ? 'Gecontroleerd om ' + new Date(u.gecontroleerd * 1000).toLocaleTimeString(I18N.locale(), {hour: '2-digit', minute: '2-digit'}) : ''}</span>
     <button type="button" class="knop grijs klein" id="update-controle">Controleer</button></div>`;

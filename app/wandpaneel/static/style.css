@@ -125,6 +125,6 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 /* Instellingen → Meldingen: logboek */
 .logdag{padding:10px 16px 4px;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.4px}
 .logrij{justify-content:flex-start!important;gap:10px}
-.logrij .stip{width:12px;height:12px;min-width:12px;margin:0}
+.rij.logrij>span.stip{flex:none;width:12px;height:12px;min-width:12px;margin:0}
 .logtekst{flex:1;min-width:0}
 .logfoto{width:72px;height:48px;object-fit:cover;border-radius:8px;display:block}
