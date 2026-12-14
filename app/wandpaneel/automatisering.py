@@ -76,7 +76,7 @@ def _actie_schoon(a):
 
 
 TRIGGERS = ("tijd", "zon_op", "zon_onder", "auto_thuis", "auto_weg", "auto_vol", "kat_binnen", "kat_buiten", "deurbel",
-            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar")
+            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar", "camera_lijn")
 
 
 def schoon(d):
@@ -104,6 +104,8 @@ def schoon(d):
             als["w"] = int(_getal(a.get("w"), 1000, 0, 50000))
         if als["soort"] == "prijs_onder":
             als["prijs"] = _getal(a.get("prijs"), 0.1, -2, 5)
+        if als["soort"] == "camera_lijn":
+            als["doel"] = _tekst(a.get("doel"), 40)
         if als["soort"] == "schakelaar":                  # Hue-schakelaar: welke, welke knop (* = elke), kort of lang (* = beide)
             als["doel"] = _tekst(a.get("doel"), 40)
             als["knop"] = str(a.get("knop")) if str(a.get("knop")) in ("1", "2", "3", "4") else "*"
@@ -262,6 +264,8 @@ class Motor:
                 return None
             # teller: elke keer dat een dier binnen/buiten komt, verandert 'sinds'
             return "|".join(f"{d.get('id')}:{d.get('sinds')}" for d in dieren if d.get("binnen") is (k == "kat_binnen")) or False
+        if k == "camera_lijn":
+            return ((s.get("cameralijn") or {}).get(als.get("doel") or "") or {}).get("teller", 0)
         if k == "schakelaar":
             if not als.get("doel"):
                 return None

@@ -177,3 +177,74 @@ class Cameras(Bron):
             jpg = await momentopname(sessie, self.snap[cid], self.cfg.get("gebruiker", ""), self.cfg.get("password", ""))
             self.cache[cid] = (time.time(), jpg)
             return jpg
+
+
+# ── lijnoverschrijding (ONVIF RuleEngine/LineDetector/Crossed): het paneel luistert mee, voor Automatisering ──
+NS_EV = "http://www.onvif.org/ver10/events/wsdl"
+LIJN = {}                     # camera-id → {"tijd": epoch, "teller": n}
+
+
+async def _soap_wsa(sessie, adres, actie, body, gebruiker, wachtwoord, timeout=20):
+    """SOAP met WS-Addressing (To + Action): verplicht voor PullMessages op een pull-point."""
+    sec = _beveiliging(gebruiker, wachtwoord)[len("<s:Header>"):-len("</s:Header>")]
+    x = ('<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" '
+         'xmlns:a="http://www.w3.org/2005/08/addressing"><s:Header>'
+         f'<a:Action s:mustUnderstand="1">{actie}</a:Action><a:MessageID>urn:uuid:{uuid.uuid4()}</a:MessageID>'
+         f'<a:To s:mustUnderstand="1">{_xml(adres)}</a:To>{sec}</s:Header><s:Body>{body}</s:Body></s:Envelope>')
+    async with sessie.post(adres, data=x.encode(), headers={"Content-Type": "application/soap+xml; charset=utf-8"},
+                           timeout=aiohttp.ClientTimeout(total=timeout)) as r:
+        t = await r.text(errors="ignore")
+        if r.status >= 400:
+            raise RuntimeError(f"camera gaf HTTP {r.status}")
+        return t
+
+
+async def _lijn_een(sessie, c, gebruiker, wachtwoord):
+    """Eén camera: pull-point aanmaken en blijven ophalen; na 9 minuten (of een fout) opnieuw aanmaken."""
+    t = await soap(sessie, f"http://{c['host']}/onvif/Events",
+                   f'<CreatePullPointSubscription xmlns="{NS_EV}"><InitialTerminationTime>PT600S</InitialTerminationTime>'
+                   '</CreatePullPointSubscription>', gebruiker, wachtwoord)
+    m = re.search(r"Address>\s*([^<\s]+)\s*<", t)
+    if not m:
+        raise RuntimeError("geen pull-point")
+    adres, eind = m.group(1).replace("&amp;", "&"), time.time() + 540
+    while time.time() < eind:
+        t = await _soap_wsa(sessie, adres, f"{NS_EV}/PullPointSubscription/PullMessagesRequest",
+                            f'<PullMessages xmlns="{NS_EV}"><Timeout>PT10S</Timeout><MessageLimit>20</MessageLimit></PullMessages>',
+                            gebruiker, wachtwoord)
+        for blok in re.findall(r"NotificationMessage>(.*?)</[\w:]*NotificationMessage", t, re.S):
+            top = re.search(r"Topic[^>]*>\s*([^<]+?)\s*<", blok)
+            if not top or "LineDetector" not in top.group(1) or 'PropertyOperation="Initialized"' in blok:
+                continue
+            st = re.search(r'Name="(?:State|IsMotion)" Value="(\w+)"', blok)
+            if st and st.group(1).lower() != "true":
+                continue
+            x = LIJN.setdefault(c["id"], {"tijd": None, "teller": 0})
+            x["tijd"], x["teller"] = time.time(), x["teller"] + 1
+
+
+async def lijnen_volgen(bron):
+    """Achtergrondtaak: per ONVIF-camera meeluisteren met lijnoverschrijding. Camera's zonder events vallen stil af."""
+    taken = {}
+
+    async def volg(c):
+        wacht = 10
+        async with aiohttp.ClientSession() as sessie:
+            while True:
+                try:
+                    await _lijn_een(sessie, c, bron.cfg.get("gebruiker", ""), bron.cfg.get("password", ""))
+                    wacht = 10
+                except asyncio.CancelledError:
+                    raise
+                except Exception:                        # noqa: BLE001 – camera uit, geen events: rustig opnieuw
+                    wacht = min(wacht * 2, 600)
+                await asyncio.sleep(wacht)
+    while True:
+        lijst = {c["id"]: c for c in bron._lijst()} if bron.cfg.get("gebruiker") else {}
+        for cid in list(taken):
+            if cid not in lijst:
+                taken.pop(cid).cancel()
+        for cid, c in lijst.items():
+            if cid not in taken:
+                taken[cid] = asyncio.create_task(volg(c))
+        await asyncio.sleep(60)

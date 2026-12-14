@@ -797,6 +797,7 @@ for (const [id, wissen] of [['au-thuis', false], ['au-thuis-weg', true]]) {
 // ── meldingen op het dashboard: per soort aan/uit (uiterlijk.meldingen; ontbreekt = aan) ──
 const MELDINGSOORTEN = [
   ['deurbel', 'Aangebeld', 'EZVIZ: tik op de melding voor de foto van de camera bij de voordeur'],
+  ['lijn', 'Iemand bij de voordeur', 'Camera Voordeur: iemand loopt over de lijn (lijndetectie op de camera); tik voor de foto'],
   ['kat', 'Kat binnen', 'Sure Petcare: een huisdier komt binnen'],
   ['roborock', 'Stofzuiger klaar', 'Roborock is klaar met zuigen'],
   ['roborock_fout', 'Stofzuiger zit vast', 'Roborock is vastgelopen of heeft een fout'],
@@ -819,7 +820,7 @@ function meldingKeuze() {
   return uit;
 }
 // ── Instellingen → Meldingen: logboek van alle meldingen (30 dagen) ──
-const LOGKLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff', was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', automatisering: '#5e5ce6'};
+const LOGKLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff', was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', automatisering: '#5e5ce6'};
 async function meldingLogLaden() {
   let d;
   try { d = await api('/api/admin/meldingen'); } catch (e) { $('#meldingen-log').innerHTML = `<div class="sub">Laden mislukt: ${esc(e.message)}</div>`; return; }
@@ -829,8 +830,8 @@ async function meldingLogLaden() {
   let vorige = '';
   $('#meldingen-log').innerHTML = lijst.map(m => {
     const dg = dag(m.t), kop = dg !== vorige ? `<div class="logdag">${esc(dg)}</div>` : ''; vorige = dg;
-    const bel = m.id.startsWith('bel:') ? m.id.slice(4) : '';
+    const bel = m.id.startsWith('bel:') ? '/api/bel/' + encodeURIComponent(m.id.slice(4)) + '/foto.jpg' : m.id.startsWith('lijn:') ? '/api/lijn/' + encodeURIComponent(m.id.slice(5)) + '/foto.jpg' : '';
     return kop + `<div class="rij logrij"><span class="stip" style="background:${LOGKLEUR[m.soort] || '#8e8e93'}"></span><span class="logtekst"><b>${esc(m.tekst)}</b><br><small class="sub">${esc(m.sub || '')}</small></span>`
-      + (bel ? `<a href="/api/bel/${encodeURIComponent(bel)}/foto.jpg" target="_blank"><img class="logfoto" src="/api/bel/${encodeURIComponent(bel)}/foto.jpg" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : '') + '</div>';
+      + (bel ? `<a href="${bel}" target="_blank"><img class="logfoto" src="${bel}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : '') + '</div>';
   }).join('');
 }

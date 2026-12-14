@@ -156,6 +156,10 @@ class Anker(Bron):
         uit = {"accu_soc": None, "zon": None, "accu_uit": None, "accu": None, "geen_accu": bank is None}
         if bank:
             laden = f(bank, "charging_power")            # + = laden, − = ontladen
+            # de losse velden laden/ontladen zijn betrouwbaarder: charging_power bleef soms op een oude 0 staan
+            bl, bo = f(bank, "bat_charge_power"), f(bank, "bat_discharge_power")
+            if bl is not None or bo is not None:
+                laden = (bl or 0) - (bo or 0)
             uit.update(accu_soc=f(bank, "battery_soc"), zon=f(bank, "input_power"),
                        accu_uit=f(bank, "output_power"),   # wat de Solarbank aan huis levert
                        accu=-laden if laden is not None else None,

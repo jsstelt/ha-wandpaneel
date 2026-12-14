@@ -1089,8 +1089,8 @@ function belTonen(b, opnieuw) {
   const tijd = new Date(b.tijd * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
   if (b.terug) {                                 // melding 'Er is aangebeld' aangetikt: bewaarde foto van de voordeur
     el.classList.add('katmelding', 'belterug');
-    el.innerHTML = `<div class="bm-foto"><img src="/api/bel/${encodeURIComponent(b.terug.id)}/foto.jpg" alt=""></div>
-      <div class="bm-tekst"><span class="bm-bel">${icoon('bel', '#ff375f')}</span><div><b>${I18N.t ? I18N.t('Er is aangebeld') : 'Er is aangebeld'}</b><span>${esc(b.naam)} · ${esc(meldingSub({t: b.tijd * 1000}).tijd)}</span></div></div>`;
+    el.innerHTML = `<div class="bm-foto"><img src="${b.terug.foto || '/api/bel/' + encodeURIComponent(b.terug.id) + '/foto.jpg'}" alt=""></div>
+      <div class="bm-tekst"><span class="bm-bel">${icoon('bel', '#ff375f')}</span><div><b>${I18N.t ? I18N.t(b.terug.titel || 'Er is aangebeld') : (b.terug.titel || 'Er is aangebeld')}</b><span>${esc(b.naam)} · ${esc(meldingSub({t: b.tijd * 1000}).tijd)}</span></div></div>`;
     el.onclick = () => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
     document.body.appendChild(el); clearInterval(BEL_CAM);
     BEL_TIMER = setTimeout(() => el.onclick(), 30000);
@@ -1430,7 +1430,7 @@ const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]
 const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}');
 // soort van een melding (voor de schuifjes) uit het begin van de id
 const meldingSoort = id => { const p = String(id).split(':')[0];
-  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
+  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel', lijn: 'lijn'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null, MELDING_NAAR_LOG = [], MELDING_LOG_START = false;
@@ -1506,7 +1506,7 @@ function meldingenZoeken(s) {
 }
 // elk product een eigen kleur voor het bolletje
 const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
-  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', automatisering: '#5e5ce6'};
+  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', automatisering: '#5e5ce6'};
 // tweede regel: eerst de tijd (van een andere dag met datum: '12 dec 14:18'), daarna de rest
 function meldingSub(m) {
   const rest = String(m.sub || '').split(' · ').filter(x => x && !/^om \d\d?:\d\d$/.test(x)).join(' · ');
@@ -1525,6 +1525,8 @@ function meldingenTekenen(s) {
     ev.stopPropagation();
     const m = MELDINGEN.find(x => x.id === r.dataset.id);
     if (m && m.bel && (m.bel.cam || m.bel.ez) && !ev.target.closest('.mld-x')) { belFotoTonen(m.bel); return; }
+    if (m && m.id.startsWith('lijn:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // iemand bij de voordeur: foto van dat moment
+      belTonen({terug: {id: m.id.slice(5), foto: '/api/lijn/' + encodeURIComponent(m.id.slice(5)) + '/foto.jpg', titel: 'Iemand bij de voordeur'}, naam: String(m.sub).split(' · ')[0], tijd: m.t / 1000}); return; }
     MELDING_WEG.add(r.dataset.id);
     fetch('/api/meldingen/weg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: r.dataset.id})}).catch(() => {});   // ook op de andere schermen weg
     localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));

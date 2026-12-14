@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.92.0"
+VERSIE = "0.93.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -37,8 +37,10 @@ async def levensloop(app):
     net = asyncio.create_task(netwerk.bewaken(cfg, verzamelaar, config.opslaan, historie))   # verhuisde apparaten (MAC)
     motor.start()                                 # automatisering: regels in de gaten houden
     bel = asyncio.create_task(_bel_volgen())      # aanbellen: foto van de voordeurcamera bewaren
+    lijn = asyncio.create_task(_lijnen_starten())  # lijnoverschrijding van de ONVIF-camera's
     yield
     bel.cancel()
+    lijn.cancel()
     if motor.taak:
         motor.taak.cancel()
     meet.cancel()
@@ -246,6 +248,69 @@ def _bel_bestand(bid, ez=False):
     return BELFOTO / (re.sub(r"[^A-Za-z0-9_-]", "_", bid) + ("-ez" if ez else "") + ".jpg")
 
 
+async def _lijnen_starten():
+    from .camera import lijnen_volgen
+    while not verzamelaar.bronnen.get("cameras"):
+        await asyncio.sleep(30)
+    asyncio.create_task(_lijn_meldingen())
+    await lijnen_volgen(verzamelaar.bronnen["cameras"])
+
+
+def _lijn_camera():
+    """Camera voor de melding bij de voordeur: de ONVIF-camera met voordeur in de naam (anders die van aanbellen)."""
+    b = verzamelaar.bronnen.get("cameras")
+    lijst = b._lijst() if b else []
+    c = next((c for c in lijst if re.search(r"voordeur|front ?door", c.get("naam") or "", re.I)), None)
+    return c or next((c for c in lijst if c["id"] == (_voordeur_camera() or {}).get("id")), None)
+
+
+async def _lijn_meldingen():
+    """Iemand over de lijn bij de voordeur: momentopname bewaren en een melding in de lijst (hooguit één per 2 minuten)."""
+    import json
+    import time as _t
+    from .camera import LIJN
+    gezien, laatst = None, 0
+    while True:
+        await asyncio.sleep(1)
+        try:
+            c = _lijn_camera()
+            if not c:
+                continue
+            teller = (LIJN.get(c["id"]) or {}).get("teller", 0)
+            if gezien is None or teller < gezien:
+                gezien = teller
+                continue
+            if teller == gezien:
+                continue
+            gezien = teller
+            if ((cfg.get("uiterlijk") or {}).get("meldingen") or {}).get("lijn") is False:
+                continue                                # uitgezet bij Instellingen → Meldingen
+            if _t.time() - laatst < 120:
+                continue
+            laatst = int(_t.time())
+            foto = False
+            try:
+                BELFOTO.mkdir(parents=True, exist_ok=True)
+                jpg = await verzamelaar.bronnen["cameras"].beeld(verzamelaar.sessie, c["id"], 0)
+                (BELFOTO / f"lijn-{laatst}.jpg").write_bytes(jpg)
+                foto = True
+                for f in BELFOTO.glob("lijn-*.jpg"):     # na 7 dagen weg
+                    if f.stat().st_mtime < _t.time() - 7 * 86400:
+                        f.unlink(missing_ok=True)
+            except Exception as e:                  # noqa: BLE001
+                logging.getLogger("wandpaneel.lijn").warning("momentopname bij lijn mislukt: %s", e)
+            naam = c.get("naam") or "Voordeur"
+            log_ = _meldinglog()
+            log_.append({"id": f"lijn:{laatst}", "t": laatst * 1000, "tekst": "Iemand bij de voordeur", "sub": naam,
+                         "ruw": naam + (" · tik voor foto" if foto else ""), "soort": "lijn", "ico": "camera"})
+            MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                      # noqa: BLE001
+            logging.getLogger("wandpaneel.lijn").warning("lijn volgen: %s", e)
+            await asyncio.sleep(10)
+
+
 async def _bel_volgen():
     import time as _t
     while True:
@@ -427,6 +492,7 @@ def _automatisering_opties():
         "stofzuiger": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("roborock") or {}).get("stofzuigers") or []],
         "dieren": [{"id": str(x["id"]), "naam": x["naam"]} for x in (s.get("surepet") or {}).get("dieren") or []],
         "schakelaars": [{"id": x["id"], "naam": x["naam"], "knoppen": x.get("knoppen", 1)} for x in hue.get("schakelaars") or []],
+        "cameras": [{"id": c["id"], "naam": c.get("naam") or c["host"]} for c in (verzamelaar.bronnen["cameras"]._lijst() if verzamelaar.bronnen.get("cameras") else [])],
     }
 
 
@@ -452,6 +518,7 @@ def state():
         "ezviz": _ezviz(),
         "belmeldingen": _bellijst() if verzamelaar.bronnen.get("ezviz") else [],
         "meldingen": _meldingen_nu(),
+        "cameralijn": _cameralijn(),
         "surepet": _adax_achtig("surepet"),
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
@@ -907,6 +974,11 @@ async def melding_weg(request: Request):
     return {"ok": True}
 
 
+def _cameralijn():
+    from .camera import LIJN
+    return {k: dict(v) for k, v in LIJN.items()}
+
+
 def _meldingen_nu():
     """Meldingen voor het dashboard: laatste 7 dagen, niet weggetikt (op elk scherm dezelfde)."""
     import time as _t
@@ -918,6 +990,15 @@ def _meldingen_nu():
 def meldingen_lezen(request: Request):
     eis_admin(request)
     return {"meldingen": list(reversed(_meldinglog()))}
+
+
+@app.get("/api/lijn/{lid}/foto.jpg")
+def lijn_foto(lid: str):
+    """Momentopname van de voordeurcamera toen iemand over de lijn liep."""
+    f = BELFOTO / f"lijn-{lid}.jpg"
+    if not lid.isdigit() or not f.is_file():
+        raise HTTPException(404, "Geen foto")
+    return Response(f.read_bytes(), media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
 
 
 @app.get("/api/bel/{bid}/foto.jpg")
@@ -954,6 +1035,19 @@ async def zeromouse_foto(eid: str):
     if not data:
         raise HTTPException(404, "Geen foto")
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+
+
+@app.post("/api/admin/lijn/test")
+def lijn_test(request: Request):
+    """Doet alsof iemand bij de voordeur over de lijn loopt (melding + momentopname)."""
+    eis_admin(request)
+    from .camera import LIJN
+    c = _lijn_camera()
+    if not c:
+        raise HTTPException(400, "Geen camera met Voordeur in de naam")
+    x = LIJN.setdefault(c["id"], {"tijd": None, "teller": 0})
+    x["tijd"], x["teller"] = __import__("time").time(), x["teller"] + 1
+    return {"ok": True, "camera": c.get("naam")}
 
 
 @app.post("/api/admin/ezviz/test")

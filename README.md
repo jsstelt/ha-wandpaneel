@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.93.0: Accu: ontladen/laden uit de losse Anker-velden (bleef soms op 0 W staan); camera's: lijnoverschrijding (ONVIF) als trigger in Automatisering; melding 'Iemand bij de voordeur' met foto (tik erop), aan/uit bij Instellingen → Meldingen.
 - v0.92.0: Gekleurde bolletjes in Alle meldingen (Instellingen) niet meer uitgerekt; bij Software geen oude 'Bijgewerkt naar …' meer.
 - v0.91.0: Van 6 december t/m 1 januari staat er een kerstboom met twinkelende lichtjes in de woonkamer in plaats van de staande lamp.
 - v0.90.0: Scènes: duidelijke schakelaar 'Knop op het dashboard', nieuwe scènes staan standaard niet op het dashboard.
