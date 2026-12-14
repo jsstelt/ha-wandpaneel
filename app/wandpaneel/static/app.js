@@ -58,6 +58,19 @@ function zet(id, status, aan) {
   el.classList.toggle('aan', !!aan);
 }
 
+// stroomlijnen van accu en net pas omzetten als de nieuwe stand 20 s aanhoudt (eerste keer meteen)
+const FLOW_STAND = {}, FLOW_WENS = {};
+function flowDemping(wens) {
+  const nu = Date.now(), uit = {};
+  for (const [k, v] of Object.entries(wens)) {
+    if (!/^(accu|net)-/.test(k) || !(k in FLOW_STAND)) { FLOW_STAND[k] = v; uit[k] = v; continue; }
+    if (v === FLOW_STAND[k]) delete FLOW_WENS[k];
+    else if (!FLOW_WENS[k] || FLOW_WENS[k].v !== v) FLOW_WENS[k] = {v, sinds: nu};
+    else if (nu - FLOW_WENS[k].sinds >= 20000) { FLOW_STAND[k] = v; delete FLOW_WENS[k]; }
+    uit[k] = FLOW_STAND[k];
+  }
+  return uit;
+}
 // bewegende stroomlijnen over de tekening (klassiek = zelfde paden als config/www/paneel/flow-*.svg)
 const STROMEN = {
   klassiek: {
@@ -667,8 +680,11 @@ function prijsKaart(p) {
       ${p.gas != null ? stat('Gas vandaag', euro(p.gas, 2) + ' /m³', p.gas_morgen != null ? 'morgen ' + euro(p.gas_morgen, 2) : '') : ''}</div>
     <svg class="prijsgrafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stroomprijs per kwartier">${staven}${nuLijn}${labels}</svg></div>`;
 }
+// Sonos geeft na stoppen soms een interne bron-URI als titel (x-rincon…, x-sonos…, lange tekst zonder spaties): niet tonen
+const sonosRommel = x => x && (/^(x-|aac:|hls|http)|:\/\/|[?&]sid=|^RINCON_/i.test(x) || (x.length > 40 && !/\s/.test(x)));
+const sonosNet = p => p ? {...p, titel: sonosRommel(p.titel) ? '' : p.titel, zender: sonosRommel(p.zender) ? '' : p.zender, artiest: sonosRommel(p.artiest) ? '' : p.artiest} : p;
 function sonosPagina() {
-  return `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">
+  return `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(sonosNet).map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">
     <div class="kaartkop">${p.speelt ? '<i class="eq"><i></i><i></i><i></i></i> ' : ''}${esc(p.naam)}</div>
     <div class="media"><div class="hoes">${p.hoes ? `<img src="${esc(p.hoes)}" alt="" onerror="this.remove()">` : knop('noot')}</div>
       <div class="titels"><b>${esc(!p.ok ? 'Niet bereikbaar' : p.titel || p.zender || (p.speelt ? 'Speelt' : 'Niets aan het afspelen'))}</b>
@@ -1007,7 +1023,7 @@ function belControle(s) {
   if (!b) return;
   if (b.id === BEL_GEZIEN) {                                 // de foto komt vaak later binnen: vervangen in de open melding
     const vak = document.querySelector('#belmelding .bm-foto'), img = vak && vak.querySelector('img');
-    if (vak && b.foto && (!img || img.dataset.v !== String(b.v || 0))) {
+    if (vak && b.foto && !(LAATST && voordeurCamera(LAATST)) && (!img || img.dataset.v !== String(b.v || 0))) {   // met een camera: live beeld blijft staan
       const nieuw = new Image(); nieuw.alt = ''; nieuw.dataset.v = String(b.v || 0);
       nieuw.src = `/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}&v=${b.v || 0}`;
       nieuw.onload = () => { clearInterval(BEL_CAM); vak.querySelector('img')?.remove(); vak.prepend(nieuw); };
@@ -1054,13 +1070,13 @@ function belTonen(b, opnieuw) {
     BEL_TIMER = setTimeout(() => el.onclick(), 120000);
     return;
   }
-  el.innerHTML = `<div class="bm-foto">${b.foto ? `<img data-v="${b.v || 0}" src="/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}&v=${b.v || 0}" alt="">` : ''}<i class="bm-golf"></i><i class="bm-golf twee"></i></div>
+  const cam = LAATST ? voordeurCamera(LAATST) : null;          // gekozen camera: altijd zijn live beeld, anders de foto van de deurbel
+  el.innerHTML = `<div class="bm-foto">${b.foto && !cam ? `<img data-v="${b.v || 0}" src="/api/ezviz/${encodeURIComponent(b.serie)}/foto.jpg?b=${encodeURIComponent(b.id)}&v=${b.v || 0}" alt="">` : ''}<i class="bm-golf"></i><i class="bm-golf twee"></i></div>
     <div class="bm-tekst"><span class="bm-bel">${icoon('bel', '#ff9f0a')}</span><div><b>${I18N.t ? I18N.t('Er wordt aangebeld') : 'Er wordt aangebeld'}</b><span>${esc(b.naam)} · ${tijd}</span></div></div>`;
   el.onclick = () => { clearInterval(BEL_CAM); el.classList.add('weg'); setTimeout(() => el.remove(), 400); };
   document.body.appendChild(el);
-  // nog geen foto van de deurbel: beeld van de camera bij de voordeur tonen (ververst elke 2 s) tot de foto er is
+  // live beeld van de gekozen camera bij de voordeur (ververst elke 2 s)
   clearInterval(BEL_CAM);
-  const cam = !b.foto && LAATST ? voordeurCamera(LAATST) : null;
   if (cam) {
     const vak = el.querySelector('.bm-foto');
     const laad = () => {
@@ -1279,11 +1295,12 @@ function sonosKoppelen() {
 }
 function sonosTekenen() {
   const k = document.querySelector('.sonos'); if (!k) return;
-  const p = gekozen();
+  let p = gekozen();
   $('#kamers').innerHTML = SPELERS.map(s => `<button type="button" data-k="${esc(s.id)}" class="${s === p ? 'actief' : ''}">${
     s.speelt ? '<i class="eq"><i></i><i></i><i></i></i>' : ''}${esc(s.naam)}</button>`).join('');
   if (!p) return;
   if (!p.ok) { $('#s-titel').textContent = 'Niet bereikbaar'; $('#s-artiest').textContent = ''; return; }
+  p = sonosNet(p);
   $('#s-titel').textContent = p.titel || p.zender || (p.speelt ? 'Speelt' : 'Niets aan het afspelen');
   $('#s-artiest').textContent = [p.artiest, p.titel && p.zender ? p.zender : ''].filter(Boolean).join(' · ');
   const h = $('#hoes'), nu = h.dataset.src || '';
@@ -1366,7 +1383,7 @@ const meldingSoort = id => { const p = String(id).split(':')[0];
   return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
-let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null;
+let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null, MELDING_NAAR_LOG = [], MELDING_LOG_START = false;
 function meldingenZoeken(s) {
   const uit = [], nu = Date.now(), keuze = (s.uiterlijk || {}).meldingen || {}, mag = k => keuze[k] !== false;   // schuifjes bij Instellingen → Meldingen
   const toestel = {was: ['Wasmachine klaar', 'wasm'], droog: ['Droger klaar', 'wasm'], vaat: ['Vaatwasser klaar', 'vaat']};
@@ -1419,7 +1436,13 @@ function meldingenZoeken(s) {
     if (MELDING_BEWAAR[m.id] && m.bel) MELDING_BEWAAR[m.id] = {...MELDING_BEWAAR[m.id], bel: m.bel, sub: m.sub};   // foto komt net later
     if (MELDING_BEWAAR[m.id] || MELDING_WEG.has(m.id)) continue;
     const dubbel = Object.values(MELDING_BEWAAR).some(x => x.tekst === m.tekst && Math.abs((x.t || 0) - (m.t || 0)) < 12 * 3600000);
-    if (!dubbel) MELDING_BEWAAR[m.id] = {...m, t: m.t || nu};
+    if (!dubbel) { MELDING_BEWAAR[m.id] = {...m, t: m.t || nu}; MELDING_NAAR_LOG.push(MELDING_BEWAAR[m.id]); }
+  }
+  // naar het logboek op de server (Instellingen → Meldingen); de eerste keer ook wat er al stond
+  if (!MELDING_LOG_START) { MELDING_LOG_START = true; MELDING_NAAR_LOG.push(...Object.values(MELDING_BEWAAR).filter(x => !MELDING_NAAR_LOG.includes(x))); }
+  if (MELDING_NAAR_LOG.length && !DEMO) {
+    const items = MELDING_NAAR_LOG.splice(0).map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: [meldingSub(x).tijd, meldingSub(x).rest.replace(/ · tik voor foto$/, '')].filter(Boolean).join(' · '), soort: meldingSoort(x.id), ico: x.ico}));
+    fetch('/api/meldingen', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items})}).catch(() => {});
   }
   for (const [id, m] of Object.entries(MELDING_BEWAAR)) if (MELDING_WEG.has(id) || nu - (m.t || 0) > 7 * 86400000) delete MELDING_BEWAAR[id];
   localStorage.setItem('meldingBewaar', JSON.stringify(MELDING_BEWAAR));
@@ -1441,8 +1464,7 @@ function meldingenTekenen(s) {
   MELDINGEN = meldingenZoeken(s);
   const el = $('#meldingen'); if (!el) return;
   el.innerHTML = MELDINGEN.slice(0, 5).map(m => { const o = meldingSub(m);
-    return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; }).join('')
-    + (MELDINGEN.length > 5 ? `<div class="sub">+${MELDINGEN.length - 5}</div>` : '');
+    return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; }).join('');
   el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg (aanbellen: tik = foto, ✕ = weg)
     ev.stopPropagation();
     const m = MELDINGEN.find(x => x.id === r.dataset.id);
@@ -1466,7 +1488,7 @@ function meldingWissel(aan) {
 function kopZetten(meld) {
   const kop = $('#weerkop'); if (!kop) return;
   const n = MELDINGEN.length;
-  kop.innerHTML = meld ? esc(I18N.t ? I18N.t('Meldingen') : 'Meldingen') : esc(weerKop()) + (n ? `<span class="mld-teller">${icoon('bel', '#ff9f0a')}${n}</span>` : '');
+  kop.innerHTML = meld ? esc(I18N.t ? I18N.t('Meldingen') : 'Meldingen') : esc(weerKop());
 }
 document.addEventListener('click', e => {
   const k = e.target.closest && e.target.closest('.kaart.weer'); if (!k || e.target.closest('.mld') || !MELDINGEN.length) return;
@@ -1666,8 +1688,10 @@ function bijwerken(s) {
     const laadt = METERS.some(m => m.soort === 'auto' && m.ok && (m.w || 0) > drempel(m));
     const koelt = METERS.some(m => (m.soort === 'airco' || m.soort === 'warmtepomp') && m.ok && (m.w || 0) > drempel(m));
     sc.classList.toggle('bu-aan', koelt);
-    const aan = {'auto': laadt, 'airco': koelt, 'zon': (w.zon || 0) > 5, 'accu-uit': (w.accu || 0) > 5, 'accu-in': (w.accu || 0) < -5,
-                 'net-in': (w.net || 0) > 5, 'net-uit': (w.net || 0) < -5};
+    // accu en net: de accu regelt het net rond 0 W, dus kleine stromen (< 40 W) tellen niet en een lijn
+    // wisselt pas als de nieuwe richting 20 s aanhoudt (anders springen de lijntjes steeds heen en weer)
+    const aan = flowDemping({'auto': laadt, 'airco': koelt, 'zon': (w.zon || 0) > 5, 'accu-uit': (w.accu || 0) > 40, 'accu-in': (w.accu || 0) < -40,
+                 'net-in': (w.net || 0) > 40, 'net-uit': (w.net || 0) < -40});
     sc.querySelectorAll('.flow').forEach(f => f.classList.toggle('aan', !!aan[f.dataset.f]));
     sc.querySelector('[data-v=soc]').textContent = 'Accu ' + (w.accu_soc == null ? '–' : Math.round(w.accu_soc) + ' %');
     for (const k of ['zon', 'huis', 'accu', 'net']) sc.querySelector(`[data-v=${k}]`).textContent = watt(w[k]);

@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.84.0"
+VERSIE = "0.85.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -830,6 +830,48 @@ def ezviz_foto(serie: str):
     if not data:
         raise HTTPException(404, "Geen foto")
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+# ── logboek van alle meldingen (de schermen sturen nieuwe meldingen door; te zien bij Instellingen → Meldingen) ──
+MELDINGLOG = config.DATA / "meldingen.json"
+
+
+def _meldinglog():
+    import json
+    try:
+        return json.loads(MELDINGLOG.read_text())
+    except Exception:                           # noqa: BLE001
+        return []
+
+
+@app.post("/api/meldingen")
+async def meldingen_bewaren(request: Request):
+    """Nieuwe meldingen van een scherm; dezelfde melding (id, of zelfde tekst binnen 12 uur) maar één keer."""
+    import json
+    import time as _t
+    body = await request.json()
+    log_ = _meldinglog()
+    for m in (body.get("items") or [])[:20]:
+        if not isinstance(m, dict):
+            continue
+        item = {"id": str(m.get("id") or "")[:120], "t": float(m.get("t") or _t.time() * 1000),
+                "tekst": str(m.get("tekst") or "")[:120], "sub": str(m.get("sub") or "")[:160],
+                "soort": str(m.get("soort") or "")[:30], "ico": str(m.get("ico") or "bel")[:20]}
+        if not item["id"] or not item["tekst"]:
+            continue
+        if any(x["id"] == item["id"] or (x["tekst"] == item["tekst"] and abs(x["t"] - item["t"]) < 12 * 3600000) for x in log_):
+            continue
+        log_.append(item)
+    grens = (_t.time() - 30 * 86400) * 1000
+    log_ = sorted([x for x in log_ if x["t"] > grens], key=lambda x: x["t"])[-300:]
+    MELDINGLOG.write_text(json.dumps(log_))
+    return {"ok": True}
+
+
+@app.get("/api/admin/meldingen")
+def meldingen_lezen(request: Request):
+    eis_admin(request)
+    return {"meldingen": list(reversed(_meldinglog()))}
 
 
 @app.get("/api/bel/{bid}/foto.jpg")

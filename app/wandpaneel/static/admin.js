@@ -49,6 +49,8 @@ $('#admintabs').onclick = e => {
   $('#tab-plugins').hidden = t !== 'plugins';
   $('#tab-koppelingen').hidden = t !== 'koppelingen';
   $('#tab-automatisering').hidden = t !== 'automatisering';
+  $('#tab-meldingen').hidden = t !== 'meldingen';
+  if (t === 'meldingen') meldingLogLaden();
   document.querySelector('.opslaanbalk').hidden = t === 'automatisering';       // automatisering bewaart zichzelf
   if (t === 'koppelingen') onderdelenTonen();
   if (t === 'automatisering') auLaden();
@@ -658,7 +660,7 @@ function ezvizTekenen(st) {
   $('#ez-email').value = e.email || ''; $('#ez-pw').value = ''; $('#ez-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
   $('#ez-vcode').value = ''; $('#ez-vcode').placeholder = e.verificatiecode ? 'ingevuld' : "alleen bij versleutelde foto's";
   const cams = (cfg.bronnen.cameras && cfg.bronnen.cameras.lijst) || [];
-  $('#ez-camera').innerHTML = `<option value="">Automatisch (camera met "voordeur" in de naam)</option><option value="geen">Geen</option>`
+  $('#ez-camera').innerHTML = `<option value="">Automatisch (camera met "voordeur" in de naam)</option><option value="geen">Deurbel zelf (foto van de deurbel)</option>`
     + cams.map(c => `<option value="${esc(c.id)}">${esc(c.naam || c.id)}</option>`).join('');
   $('#ez-camera').value = e.camera || '';
   $('#ez-gekoppeld').innerHTML = e.token ? '<span class="stip ok"></span>Ingelogd' : 'Nog niet ingelogd';
@@ -813,4 +815,20 @@ function meldingKeuze() {
   const uit = {};
   document.querySelectorAll('[data-melding]').forEach(c => { uit[c.dataset.melding] = c.checked; });
   return uit;
+}
+// ── Instellingen → Meldingen: logboek van alle meldingen (30 dagen) ──
+const LOGKLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff', was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', automatisering: '#5e5ce6'};
+async function meldingLogLaden() {
+  let d;
+  try { d = await api('/api/admin/meldingen'); } catch (e) { $('#meldingen-log').innerHTML = `<div class="sub">Laden mislukt: ${esc(e.message)}</div>`; return; }
+  const lijst = d.meldingen || [];
+  if (!lijst.length) { $('#meldingen-log').innerHTML = '<div class="sub">Nog geen meldingen.</div>'; return; }
+  const dag = t => new Date(t).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {weekday: 'short', day: 'numeric', month: 'short'});
+  let vorige = '';
+  $('#meldingen-log').innerHTML = lijst.map(m => {
+    const dg = dag(m.t), kop = dg !== vorige ? `<div class="logdag">${esc(dg)}</div>` : ''; vorige = dg;
+    const bel = m.id.startsWith('bel:') ? m.id.slice(4) : '';
+    return kop + `<div class="rij logrij"><span class="stip" style="background:${LOGKLEUR[m.soort] || '#8e8e93'}"></span><span class="logtekst"><b>${esc(m.tekst)}</b><br><small class="sub">${esc(m.sub || '')}</small></span>`
+      + (bel ? `<a href="/api/bel/${encodeURIComponent(bel)}/foto.jpg" target="_blank"><img class="logfoto" src="/api/bel/${encodeURIComponent(bel)}/foto.jpg" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : '') + '</div>';
+  }).join('');
 }

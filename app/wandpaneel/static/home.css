@@ -110,6 +110,9 @@ h2::after{border-color:rgba(255,255,255,.75)}
   .ov-rechts .klok{display:flex;flex-direction:column;justify-content:center}
   .ov-rechts .klok .tijd{font-size:58px}
   .ov-rechts .sonos .media{min-height:0}
+  /* meldingen en agenda maken de rij met de klok niet hoger: wat niet past, scroll je */
+  .ov-rechts .weer .wisselvak{max-height:150px;overflow-y:auto;scrollbar-width:none}
+  .ov-rechts .weer .wisselvak::-webkit-scrollbar{display:none}
   /* muziek compact: knoppen naast de hoes, zodat alles op het scherm past */
   .ov-rechts .sonos{display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center}
   .ov-rechts .sonos>*{grid-column:1/-1}
@@ -185,7 +188,8 @@ h2::after{border-color:rgba(255,255,255,.75)}
   background:linear-gradient(135deg,#ff2d55,#ff9500)}
 .hoes img{width:100%;height:100%;object-fit:cover}
 .hoes svg{width:40%;height:40%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.titels{min-width:0}
+.titels{min-width:0;overflow-wrap:anywhere}
+.media{min-width:0}
 .titels b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .titels span{display:block;color:var(--sub);font-size:14px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bedien{display:flex;justify-content:center;align-items:center;gap:22px;margin:auto 0 4px;padding-top:14px}
