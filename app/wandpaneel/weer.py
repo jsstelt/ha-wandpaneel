@@ -27,7 +27,7 @@ class Weer(Bron):
     async def ophalen(self, sessie):
         params = {"latitude": self.lat, "longitude": self.lon, "timezone": "Europe/Amsterdam", "forecast_days": 5,
                   "wind_speed_unit": "ms",
-                  "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,precipitation,snowfall",
+                  "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,precipitation,snowfall,snow_depth",
                   "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"}
         async with sessie.get(URL, params=params, timeout=aiohttp.ClientTimeout(total=10)) as r:
             r.raise_for_status()
@@ -37,6 +37,7 @@ class Weer(Bron):
             "neerslag": await self._neerslag(sessie, c),
             "temp": c["temperature_2m"], "gevoel": c["apparent_temperature"], "code": c["weather_code"],
             "dag": bool(c.get("is_day", 1)), "bft": bft(c["wind_speed_10m"]),
+            "sneeuwdek": round((c.get("snow_depth") or 0) * 100, 1),     # cm sneeuw die er ligt (model)
             "dagen": [{"datum": dg["time"][i], "code": dg["weather_code"][i], "max": dg["temperature_2m_max"][i],
                        "min": dg["temperature_2m_min"][i], "regen": dg["precipitation_probability_max"][i]}
                       for i in range(1, min(5, len(dg["time"])))],

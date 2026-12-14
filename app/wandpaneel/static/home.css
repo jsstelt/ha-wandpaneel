@@ -651,10 +651,18 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 /* rook uit de schoorsteen bij gasverbruik */
 .eieren .ei-rook{opacity:0;transition:opacity 2s}
 .eieren.rook .ei-rook{opacity:1}
-.eieren .ei-rook circle{fill:#d9dde3;opacity:0;transform-box:fill-box;transform-origin:center;animation:rookstijg 4.4s ease-out infinite}
-.scene.nacht .eieren .ei-rook circle{fill:#8a929e}
-@keyframes rookstijg{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.55}100%{opacity:0;transform:translate(14px,-34px) scale(2.2)}}
-@media (prefers-reduced-motion:reduce){.eieren .ei-rook circle{animation:none;opacity:.4}}
+.eieren .ei-rook circle{fill:url(#rk-gr)}
+.scene.nacht .eieren{--rk:#a3acbc;--rkd:#6f7889}
+.eieren .ei-rook .pf{transform-box:view-box;transform-origin:500.5px 138px;opacity:0;animation:rookpuf 11s cubic-bezier(.25,.6,.45,1) infinite}
+@keyframes rookpuf{0%{opacity:0;transform:translate(0,0) scale(.3)}6%{opacity:.85}20%{transform:translate(3px,-13px) scale(.95)}45%{opacity:.6;transform:translate(13px,-30px) scale(1.8)}70%{opacity:.32;transform:translate(29px,-44px) scale(2.7)}100%{opacity:0;transform:translate(52px,-56px) scale(3.8)}}
+@media (prefers-reduced-motion:reduce){.eieren .ei-rook .pf{animation:none;opacity:.4}}
+/* wintertekening: sneeuw op de overlagen en vallende vlokken */
+.scene.nacht.winter{--sn:#cdd7ea;--snsh:#98a6c4;--snhi:#eef3fb}
+.scene .sneeuwval{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.sneeuwval .v{animation:snvallen linear infinite}.sneeuwval .z{animation:snzwaai ease-in-out infinite alternate}
+@keyframes snvallen{from{transform:translateY(-30px)}to{transform:translateY(480px)}}
+@keyframes snzwaai{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){.sneeuwval{display:none}}
 
 /* kerstboom in de woonkamer (6 dec t/m 1 jan): lichtjes twinkelen; 's avonds met de woonkamer uit gedimd, lichtjes blijven zacht aan */
 .eieren .kerst .lichtjes circle{animation:twinkel 2.2s ease-in-out infinite;filter:drop-shadow(0 0 1.2px var(--k))}

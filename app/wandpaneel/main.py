@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.100.0"
+VERSIE = "0.101.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -88,10 +88,11 @@ _SCHUUR_BLOK = re.compile(r"<!-- SCHUUR-BEGIN.*?SCHUUR-EIND -->\s*", re.S)
 
 
 @app.get("/scene/{naam}")
-def tekening(naam: str, accu: int = 1, s: float = 1.0, kerst: int = 0):
+def tekening(naam: str, accu: int = 1, s: float = 1.0, kerst: int = 0, sneeuw: int = 0):
     """Tekening voor het dashboard; met accu=0 zonder thuisaccu (en de lijn ernaartoe).
     s: huis, mast en lijnen vergroot (vanuit de grond onder het knooppunt); lucht, heuvels en grond blijven gelijk.
-    kerst=1: zonder de staande lamp in de woonkamer, daar zet het paneel de kerstboom neer."""
+    kerst=1: zonder de staande lamp in de woonkamer, daar zet het paneel de kerstboom neer.
+    sneeuw=1: wintertekening (sneeuw op landschap, huis, bomen en haag, met sneeuwpop)."""
     if not re.fullmatch(r"(nu-basis|nu-nacht|woning)(-en)?\.svg", naam):
         raise HTTPException(404, "Onbekende tekening")
     svg = (STATIC / "scene" / naam).read_text(encoding="utf-8")
@@ -99,6 +100,9 @@ def tekening(naam: str, accu: int = 1, s: float = 1.0, kerst: int = 0):
         svg = re.sub(r'\s*<path d="M470 302V328M463 328h14"[^>]*/>\s*<path d="M462 291h16l-3 11h-10z"[^>]*/>', "", svg)
     if not accu:
         svg = _ACCU_BLOK.sub("", _SCHUUR_BLOK.sub("", svg))     # zonder accu ook geen berging
+    if sneeuw and naam.startswith("nu-"):
+        from .sneeuw import winter
+        svg = winter(svg, naam.startswith("nu-nacht"))
     s = max(.8, min(1.4, s))
     a, b = svg.find("<!-- schaduw onder het huis -->"), svg.find("<!-- labels onderin")
     if naam.startswith("nu-") and s != 1 and 0 < a < b:

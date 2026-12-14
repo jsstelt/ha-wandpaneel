@@ -77,8 +77,8 @@ const STROMEN = {
   klassiek: {
     'zon':      ['M200 102L428 197M440 246V249', '#ffd54f'],
     // accu: door de verdiepingsvloer (y 264) rechts het knooppunt in
-    'accu-uit': ['M597 294V275H570V264H456', '#1677ff'],
-    'accu-in':  ['M456 264H570V275H597V294', '#1677ff'],
+    'accu-uit': ['M597 294V264H456', '#1677ff'],
+    'accu-in':  ['M456 264H597V294', '#1677ff'],
     'net-in':   ['M690 340V355H452Q440 355 440 343V280', '#3ddc4a'],
     'net-uit':  ['M440 280V343Q440 355 452 355H690V340', '#c158ff'],
     'auto':     ['M440 280V343Q440 355 428 355H252V337', '#35a7ff'],
@@ -113,7 +113,7 @@ function autolaag(auto) {
   <!-- oprit van klinkers -->
   <path d="M86 351L110 333H270L280 351Z" fill="#8e9196"/>
   <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
-  <path d="M86 351L110 333M270 333L280 351" stroke="#6b6e73" stroke-width="2"/>
+  <path d="M86 351L110 333M270 333L280 351" stroke="#6b6e73" stroke-width="2"/>${SNEEUW() ? sneeuwOprit() : ''}
   <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
   <path d="M440 280V343Q440 355 428 355H252V337" fill="none" stroke="#22507a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- laadpaal -->
@@ -121,7 +121,7 @@ function autolaag(auto) {
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
   <rect x="250.5" y="301" width="7" height="8" rx="1.5" fill="#1d2a3a"/>
   <circle cx="254" cy="313" r="1.6" fill="#3ddc4a"/>
-  <g class="autowagen">${autoFoto(soort)}</g>
+  <g class="autowagen">${autoFoto(soort)}${SNEEUW() ? sneeuwAuto(soort) : ''}</g>
   <!-- laadkabel naar de laadklep -->
   <path class="laadkabel" d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
 </g></svg>`;
@@ -155,6 +155,7 @@ function buitenLaag(soort) {
   <circle cx="${cx}" cy="${cy}" r="1.6" fill="#c9ced5"/>
   <path d="M${x + b * .72} ${y + 5}H${x + b - 4}M${x + b * .72} ${y + 8.5}H${x + b - 4}M${x + b * .72} ${y + 12}H${x + b - 4}" stroke="#9aa2ac" stroke-width="1"/>
   ${wp ? `<rect x="${x + b * .72}" y="${y + h - 9}" width="${b * .2}" height="4" rx="1" fill="#2b3038"/>` : ''}
+  ${SNEEUW() ? `<path d="M${x - 1} ${y + 1.5}Q${x - 1} ${y - 3.6} ${x + 4} ${y - 3.4}H${x + b - 4}Q${x + b + 1} ${y - 3.6} ${x + b + 1} ${y + 1.5}Q${x + b / 2} ${y + .4} ${x - 1} ${y + 1.5}Z" style="${SN_KLEUR}"/>` : ''}
 </g></svg>`;
 }
 
@@ -190,6 +191,44 @@ const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); 
 setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
 // van 6 december tot en met 1 januari staat er een kerstboom in de woonkamer in plaats van de staande lamp
 const KERST = () => { const d = new Date(), m = d.getMonth(), g = d.getDate(); return (m === 11 && g >= 6) || (m === 0 && g === 1) || new URLSearchParams(location.search).get('kerst') === 'aan'; };
+// wintertekening: als er echt sneeuw ligt (Open-Meteo, minstens 1 cm) en op 1e en 2e kerstdag; ?sneeuw=aan/uit om te testen
+const SNEEUW = () => {
+  const q = new URLSearchParams(location.search).get('sneeuw'); if (q) return q === 'aan';
+  const d = new Date(); if (d.getMonth() === 11 && (d.getDate() === 25 || d.getDate() === 26)) return true;
+  const w = LAATST && LAATST.weer; return !!(w && (w.sneeuwdek || 0) >= 1);
+};
+// sneeuw op de oprit, laadpaal en het autodak (autolaag), op de buitenunit en vallende vlokken
+const SN_KLEUR = 'fill:var(--sn,#f7fafd)', SN_SCHADUW = 'stroke:var(--snsh,#d3deeb)', SN_GLANS = 'stroke:var(--snhi,#fff)';
+const sneeuwOprit = () => `<path d="M86 351L110 333H270L280 351Z" style="${SN_KLEUR}" opacity=".88"/>
+  <path d="M98 349L116 335M118 349L134 335M228 349L240 335M246 349L256 335" style="${SN_SCHADUW}" stroke-width="3.2" stroke-linecap="round" opacity=".75"/>
+  <path d="M86 351Q95 347 104 350T130 349T180 351T240 349T280 351" fill="none" style="${SN_GLANS}" stroke-width="1.2"/>`;
+const sneeuwAuto = s => { const [b, v] = AUTOFOTO[s], h = b / v, x1 = 245 - b * .6, x2 = 245 - b * .19, y = 344 - h + 1.6, m = (x1 + x2) / 2;
+  return `<path d="M247 297.4Q247 292.4 252 292.8H256Q261 292.4 261 297.4Z" style="${SN_KLEUR}"/>
+  <path d="M${x1.toFixed(1)} ${(y + 4.4).toFixed(1)}Q${(x1 + 4).toFixed(1)} ${y.toFixed(1)} ${m.toFixed(1)} ${(y - .6).toFixed(1)}Q${(x2 - 3).toFixed(1)} ${y.toFixed(1)} ${x2.toFixed(1)} ${(y + 4.4).toFixed(1)}Q${m.toFixed(1)} ${(y + 2.6).toFixed(1)} ${x1.toFixed(1)} ${(y + 4.4).toFixed(1)}Z" style="${SN_KLEUR}"/>`; };
+function sneeuwVal() {
+  let seed = 12345; const R = (a, b) => a + (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296 * (b - a);
+  let h = '<defs><filter id="sn-blur"><feGaussianBlur stdDeviation="1.1"/></filter></defs>';
+  for (const [n, r1, r2, d1, d2, op, wazig] of [[90, .45, .9, 15, 22, .55, 0], [55, 1, 1.6, 9, 13, .8, 0], [14, 2.2, 3.2, 5.5, 7.5, .55, 1]]) {
+    h += `<g${wazig ? ' filter="url(#sn-blur)"' : ''}>`;
+    for (let i = 0; i < n; i++) {
+      const x = R(0, 800), r = R(r1, r2), d = R(d1, d2), dl = -R(0, d), z = R(2.5, 5.5), zd = -R(0, z);
+      h += `<g class="v" style="animation-duration:${d.toFixed(2)}s;animation-delay:${dl.toFixed(2)}s"><g class="z" style="animation-duration:${z.toFixed(2)}s;animation-delay:${zd.toFixed(2)}s"><circle cx="${x.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${op}"/></g></g>`;
+    }
+    h += '</g>';
+  }
+  return `<svg class="sneeuwval" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${h}</svg>`;
+}
+// rook uit de schoorsteen: wolkjes van een paar bollen die opstijgen, uitwaaien en oplossen
+const ROOK = (() => {
+  let p = '';
+  for (let i = 0; i < 18; i++) {
+    const s = .85 + ((i * 37) % 5) * .08, rot = (i * 47) % 360;
+    p += `<g class="pf" style="animation-delay:-${(11 / 18 * i).toFixed(2)}s"><g transform="translate(500.5 138) rotate(${rot}) scale(${s.toFixed(2)})">`
+      + [[0, 0, 3.2], [2.6, -1.2, 2.6], [-2.3, -.7, 2.4], [.6, -2.7, 2.4], [-.9, 1.4, 2], [1.8, 1.6, 1.7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('') + '</g></g>';
+  }
+  return `<defs><radialGradient id="rk-gr" cx=".42" cy=".38" r=".62"><stop offset="0" style="stop-color:var(--rk,#f1f3f6)" stop-opacity=".95"/><stop offset=".65" style="stop-color:var(--rk,#f1f3f6)" stop-opacity=".7"/><stop offset="1" style="stop-color:var(--rkd,#b9c0ca)" stop-opacity="0"/></radialGradient>
+    <filter id="rk-zacht" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".45"/></filter></defs><g filter="url(#rk-zacht)">${p}</g>`;
+})();
 // kerstboom: vier lagen met takpunten (links licht, rechts schaduw), slingers met lichtjes, ballen, mand en cadeautjes
 const KERSTBOOM = (() => {
   const X = 470, LAGEN = [[283.5, 296, 7], [289.5, 305, 10], [296.5, 314, 12.2], [304, 323.5, 14.2]];
@@ -236,7 +275,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   </defs>
   <g transform="${VOOR_T}">
   <!-- rook uit de schoorsteen zolang er gas wordt verbruikt -->
-  <g class="ei-rook">${[0, 1, 2, 3].map(i => `<circle cx="500.5" cy="139" r="4" style="animation-delay:-${i * 1.1}s"/>`).join('')}</g>
+  <g class="ei-rook">${ROOK}</g>
   <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
   <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
   <clipPath id="ei-trommel-w"><circle cx="524" cy="249.5" r="4.9"/></clipPath><clipPath id="ei-trommel-d"><circle cx="545.5" cy="249" r="5.9"/></clipPath>
@@ -353,11 +392,11 @@ const TEKENING = () => I18N.taal === 'en' ? '-en' : '';   // tekeningen met Enge
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
-    ? `<img class="dag" src="/scene/nu-basis${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}${KERST() ? '&kerst=1' : ''}" alt="">
-  <img class="nacht" src="/scene/nu-nacht${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}${KERST() ? '&kerst=1' : ''}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${buitenUnit() ? buitenLaag(buitenUnit()) : ''}${EIEREN()}`
+    ? `<img class="dag" src="/scene/nu-basis${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}${KERST() ? '&kerst=1' : ''}${SNEEUW() ? '&sneeuw=1' : ''}" alt="">
+  <img class="nacht" src="/scene/nu-nacht${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}${KERST() ? '&kerst=1' : ''}${SNEEUW() ? '&sneeuw=1' : ''}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${buitenUnit() ? buitenLaag(buitenUnit()) : ''}${EIEREN()}`
     : `<div class="tek"></div>`;
   const weg = k => (!heeftAccu() && k.startsWith('accu')) || (k === 'auto' && !heeftLader()) || (k === 'airco' && !buitenUnit());
-  return `<div class="scene sc-${SCENEKEUZE}${heeftAccu() ? '' : ' zonderaccu'}">${tek}
+  return `<div class="scene sc-${SCENEKEUZE}${heeftAccu() ? '' : ' zonderaccu'}${SNEEUW() && SCENEKEUZE === 'klassiek' ? ' winter' : ''}">${tek}${SNEEUW() && SCENEKEUZE === 'klassiek' ? sneeuwVal() : ''}
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${(() => {
     const kl = SCENEKEUZE === 'klassiek', flow = (k, d, c) => `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`;
     const wp = buitenUnit() === 'warmtepomp';     // warmtepomp is groter: midden en bovenkant anders
@@ -1758,7 +1797,7 @@ function bijwerken(s) {
   WEER_AAN = !s.bronnen || 'weer' in s.bronnen;
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + SNEEUW() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 

@@ -380,7 +380,7 @@
   <!-- vaste lijnen panelen → knooppunt en accu (gedimd) -->
   <path d="M440 246V249" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
   <!-- ACCU-BEGIN -->
-  <path d="M597 294V275H570V264H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M597 294V264H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- ACCU-EIND -->
 
   <!-- knooppunt -->
