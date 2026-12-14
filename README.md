@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.10.0: Volgorde op elke pagina: ook de plugin-blokken (elk kopje) zijn te verschuiven
 - v1.09.0: sneeuwtekening: huis weer even groot als zonder sneeuw (lijnen en stippen vielen ernaast)
 - v1.08.0: obstakelfoto's van Roborock-robots met camera op de stofzuigerkaart (tik voor groot)
 - v1.07.0: tv-kaart alleen nog Uit, Vol − en Vol +

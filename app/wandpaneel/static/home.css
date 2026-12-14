@@ -648,6 +648,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .ov-blok .jbknoppen{flex-wrap:wrap}.ov-blok .jbknoppen+.jbknoppen{margin-top:8px}
 .tv-app{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit}
 .tv-app option{color:#000}
+/* blokken per pagina (Volgorde) */
+.pg-blok{display:block;min-width:0}.ordenen .pg-blok{padding:2px 6px 8px;margin-bottom:10px}
 /* Roborock: obstakelfoto's */
 .rr-fotokop{margin-top:12px}
 .rr-fotos{display:flex;gap:8px;overflow-x:auto;margin-top:6px;padding-bottom:4px;scrollbar-width:none}

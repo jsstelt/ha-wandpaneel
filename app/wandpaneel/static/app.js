@@ -904,7 +904,7 @@ function huePagina(s) {
     ? `<div class="huebalk bewerk"><span>Pijlen = volgorde · tik op lampen om ze samen te voegen</span>
         <button type="button" data-he="samen" ${HUE_KEUS.size < 2 ? 'disabled' : ''}>Samenvoegen${HUE_KEUS.size ? ' (' + HUE_KEUS.size + ')' : ''}</button>
         <button type="button" data-he="herstel">Standaard</button><button type="button" class="klaar" data-he="klaar">Klaar</button></div>`
-    : `<div class="huebalk"><button type="button" class="volgknop" data-he="aan">Volgorde</button></div>`;
+    : `<div class="huebalk"><button type="button" class="volgknop" data-he="aan">Lampen ordenen</button></div>`;
   return balk + `<div class="kaarten huekaarten">${kamers.map((k, ki) => {
     const aanL = k.lampen.filter(l => l.aan && l.bereikbaar);
     const kop = `<div class="kaartrij">${icoon('lamp', aanL.length ? lampKleur(aanL[0]) : '#8e8e93')}
@@ -1379,11 +1379,31 @@ document.addEventListener('click', e => {
   fetch('/api/volgorde', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lijst: naam, ids})})
     .then(r => { if (!r.ok) throw 0; }).catch(() => toon('Bewaren van de volgorde lukte niet'));
 }, true);
+// blokken van een pagina (elk begint met een kopje <h2>) in de gekozen volgorde: lijst "blok" + paginanaam
+function blokkenOrdenen(pg, html) {
+  if (pg === 'stofzuiger' || !html.includes('<h2')) return html;   // Overig heeft zijn eigen raster met volgorde
+  const t = document.createElement('template'); t.innerHTML = html;
+  const blokken = []; let b = null;
+  for (const n of [...t.content.childNodes]) {
+    if (n.nodeType === 1 && n.tagName === 'H2') { b = {id: n.textContent.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'blok', n: []}; blokken.push(b); }
+    else if (!b) { if (n.nodeType !== 1 && !n.textContent.trim()) continue; b = {id: 'begin', n: []}; blokken.push(b); }
+    b.n.push(n);
+  }
+  if (blokken.length < 2) return html;
+  const gezien = {}; blokken.forEach(x => { gezien[x.id] = (gezien[x.id] || 0) + 1; if (gezien[x.id] > 1) x.id += gezien[x.id]; });
+  const naam = ('blok' + pg.replace(/[^a-z]/g, '')).slice(0, 20), uit = document.createElement('div');
+  uit.className = 'pg-blokken'; uit.dataset.vl = naam;
+  for (const x of volgordeToepassen(naam, blokken)) {
+    const sec = document.createElement('section'); sec.className = 'pg-blok'; sec.dataset.vk = x.id;
+    x.n.forEach(n => sec.appendChild(n)); uit.appendChild(sec);
+  }
+  return uit.outerHTML;
+}
 function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
-  let html = PAGINAHTML[PAGINA](s);
-  if (html.includes('data-vl=') && !html.includes('class="huebalk')) html = `<div class="ordenbalk"><button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button></div>` + html;
+  let html = blokkenOrdenen(PAGINA, PAGINAHTML[PAGINA](s));
+  if (html.includes('data-vl=') && (!html.includes('class="huebalk') || html.includes('pg-blokken'))) html = `<div class="ordenbalk"><button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button></div>` + html;
   if (html !== pgHtml) {
     const oud = {}; el.querySelectorAll('iframe').forEach(f => oud[f.getAttribute('src')] = f);   // kaartjes niet opnieuw laden
     pgHtml = html; el.innerHTML = html;
