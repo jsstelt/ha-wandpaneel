@@ -93,6 +93,9 @@ const STROMEN = {
   },
 };
 
+// huis, auto en lijnen in de klassieke tekening vergroot (vanuit de grond onder het knooppunt); de achtergrond blijft gelijk
+const VOOR = 1.1, VOOR_T = `translate(440 332) scale(${VOOR}) translate(-440 -332)`;
+const voorXY = (x, y) => [+(440 + (x - 440) * VOOR).toFixed(1), +(332 + (y - 332) * VOOR).toFixed(1)];
 // auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is.
 // foto's (eigen afbeeldingen van de gebruiker, uitgeknipt): [lengte in px op dezelfde schaal, breedte/hoogte van de png]
 const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194], idbuzz: [148, 520 / 239]};
@@ -103,7 +106,7 @@ function autoFoto(s) {
 }
 function autolaag(auto) {
   const soort = AUTOFOTO[auto && auto.type] ? auto.type : 'enyaq';
-  return `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true">
+  return `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true"><g transform="${VOOR_T}">
   <!-- oprit van klinkers -->
   <path d="M86 351L110 333H270L280 351Z" fill="#8e9196"/>
   <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
@@ -118,7 +121,7 @@ function autolaag(auto) {
   <g class="autowagen">${autoFoto(soort)}</g>
   <!-- laadkabel naar de laadklep -->
   <path class="laadkabel" d="M251 318Q246 332 240 322" fill="none" stroke="#22252c" stroke-width="2.2" stroke-linecap="round"/>
-</svg>`;
+</g></svg>`;
 }
 // tekening: auto, thuisaccu en buitenunit; 'auto' = automatisch (alleen als er een meter of gegevens voor zijn)
 let TEK = {};
@@ -140,7 +143,7 @@ function buitenLaag(soort) {
   const wp = soort === 'warmtepomp';
   const [x, y, b, h, r] = wp ? [380, 298, 42, 31, 11] : [386, 306, 34, 23, 8];
   const cx = x + b * .38, cy = y + h / 2;
-  return `<svg class="buitenlaag" viewBox="0 0 800 450" aria-hidden="true">
+  return `<svg class="buitenlaag" viewBox="0 0 800 450" aria-hidden="true"><g transform="${VOOR_T}">
   <path d="M440 296V318H${x + b}" fill="none" stroke="#1f4f63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <ellipse cx="${x + b / 2}" cy="${y + h + 2}" rx="${b * .55}" ry="2.2" fill="#000" opacity=".3"/>
   <rect x="${x + 3}" y="${y + h - 1}" width="4" height="3" fill="#3a3f47"/><rect x="${x + b - 7}" y="${y + h - 1}" width="4" height="3" fill="#3a3f47"/>
@@ -150,7 +153,7 @@ function buitenLaag(soort) {
   <circle cx="${cx}" cy="${cy}" r="1.6" fill="#c9ced5"/>
   <path d="M${x + b * .72} ${y + 5}H${x + b - 4}M${x + b * .72} ${y + 8.5}H${x + b - 4}M${x + b * .72} ${y + 12}H${x + b - 4}" stroke="#9aa2ac" stroke-width="1"/>
   ${wp ? `<rect x="${x + b * .72}" y="${y + h - 9}" width="${b * .2}" height="4" rx="1" fill="#2b3038"/>` : ''}
-</svg>`;
+</g></svg>`;
 }
 
 // ── easter eggs: autolichten bij een tik op de auto, maan, deur met kat ──
@@ -196,6 +199,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <linearGradient id="ei-bo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
     <linearGradient id="ei-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
   </defs>
+  <g transform="${VOOR_T}">
   <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
   <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
   <clipPath id="ei-trommel-w"><circle cx="524" cy="249.5" r="4.9"/></clipPath><clipPath id="ei-trommel-d"><circle cx="545.5" cy="249" r="5.9"/></clipPath>
@@ -236,6 +240,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <rect class="scherm" x="505.3" y="282.8" width="29.4" height="16.4" fill="url(#ei-tvbeeld)"/>
     <path d="M505.3 282.8h29.4l-13 16.4h-16.4z" fill="#ffffff" opacity=".07"/></g>
   ${heeftLader() ? '<g class="autowagen">' + autoLichten(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') + autoAccuBadge(AUTOFOTO[AUTO && AUTO.type] ? AUTO.type : 'enyaq') + '</g>' : ''}
+  </g>
   <clipPath id="buitenmaan"><path clip-rule="evenodd" d="M0 0H800V450H0ZM148 90a27 27 0 1 0 54 0a27 27 0 1 0-54 0Z"/></clipPath>
   <g clip-path="url(#buitenmaan)">
     <g class="ei-shuttle"><path d="M-8.6 2.9Q-8.4 1.3 -5.5 1.2H6.8Q7.8 1.2 7.8 2.9Q7.8 4.6 6.8 4.6H-5.5Q-8.4 4.5 -8.6 2.9Z" fill="#e8772e"/><path d="M-5.5 4.6H6.8Q7.8 4.6 7.8 2.9" fill="none" stroke="#a8501a" stroke-width=".5"/><path d="M5 1.5L9 4.2H6Z" fill="#e8e8ea"/><path class="vlam" d="M7.2 -.5Q11.5 0 7.2 .5Z" fill="#ffb347"/>
@@ -248,6 +253,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
       <circle cx="0" cy="-6.3" r="1.75" fill="#eceef2"/><ellipse cx="-.7" cy="-6.3" rx=".9" ry=".75" fill="#2b3a55"/>
       <path d="M-1.3 -4.2L-2.3 -2.9" stroke="#eceef2" stroke-width=".8" stroke-linecap="round"/></g></g></g>
   </g>
+  <g transform="${VOOR_T}">
   <g class="ei-deur"><rect x="334" y="270" width="22" height="62" fill="#ffd98a"/><rect x="334" y="318" width="22" height="14" fill="#e9b867"/></g>
   <!-- 5x op de deur getikt: kat kijkt even om het hoekje van de deur -->
   <g class="ei-kijk"><g class="kijk-kop">
@@ -269,7 +275,8 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <g class="ei-bezig ei-bezig-${k}"><circle cx="${cx}" cy="229" r="4.8" fill="#ff9f0a" stroke="#fff" stroke-width=".8"/><g class="draai" style="transform-origin:${cx}px 229px"><path d="M${cx} 226.3a2.7 2.7 0 1 1 -2.7 2.7" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></g></g>`).join('')}
   <!-- tikvlakken: popup met de actuele stand -->
   ${INFOVLAK().map(([k, p]) => `<path class="infoklik" data-info="${k}" d="${p}" fill="transparent"/>`).join('')}
-  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/><rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/>
+  <rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/></g>
+  <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/>
 </svg>`;
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
 const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 15500], ['.deurklik', 'kat', 6200]];
@@ -303,14 +310,19 @@ const TEKENING = () => I18N.taal === 'en' ? '-en' : '';   // tekeningen met Enge
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
-    ? `<img class="dag" src="/scene/nu-basis${TEKENING()}.svg?v=${V}${heeftAccu() ? '' : '&accu=0'}" alt="">
-  <img class="nacht" src="/scene/nu-nacht${TEKENING()}.svg?v=${V}${heeftAccu() ? '' : '&accu=0'}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${buitenUnit() ? buitenLaag(buitenUnit()) : ''}${EIEREN()}`
+    ? `<img class="dag" src="/scene/nu-basis${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}" alt="">
+  <img class="nacht" src="/scene/nu-nacht${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${buitenUnit() ? buitenLaag(buitenUnit()) : ''}${EIEREN()}`
     : `<div class="tek"></div>`;
   const weg = k => (!heeftAccu() && k.startsWith('accu')) || (k === 'auto' && !heeftLader()) || (k === 'airco' && !buitenUnit());
   return `<div class="scene sc-${SCENEKEUZE}${heeftAccu() ? '' : ' zonderaccu'}">${tek}
-  <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${Object.entries(lijnen).filter(([k]) => !weg(k)).map(([k, [d, c]]) =>
-    `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`).join('')}
-    ${SCENEKEUZE === 'klassiek' ? KNOOP : ''}</svg>
+  <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${(() => {
+    const kl = SCENEKEUZE === 'klassiek', flow = (k, d, c) => `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`;
+    const rest = Object.entries(lijnen).filter(([k]) => !weg(k) && !(kl && k === 'zon')).map(([k, [d, c]]) => flow(k, d, c)).join('');
+    if (!kl) return rest;
+    // zonlijn: begint bij de (niet vergrote) zon en eindigt op de vergrote panelen
+    const [px, py] = voorXY(428, 197), [, ky1] = voorXY(440, 246), [, ky2] = voorXY(440, 265);
+    return flow('zon', `M200 102L${px} ${py}M440 ${ky1}V${ky2}`, lijnen.zon[1]) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
+  })()}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
   <div class="w" data-v="huis" style="left:37.5%;top:94.7%">–</div>
@@ -1643,6 +1655,11 @@ function accuLampjes(w) {
 function bijwerken(s) {
   const w = s.waarden;
   if (I18N.zet((s.uiterlijk || {}).taal)) { opbouw = ''; pgHtml = ''; tabsHtml = ''; }   // taal gewisseld: alles opnieuw opbouwen
+  // na Bijwerken op de server: dit scherm laadt vanzelf de nieuwe versie (scripts en opmaak), ook als web-app op het beginscherm
+  const mijnVersie = (document.querySelector('script[src*="app.js?v="]')?.src.match(/v=([\d.]+)/) || [])[1];
+  if (s.versie && mijnVersie && s.versie !== mijnVersie && !DEMO && !sessionStorage.getItem('herladen-' + s.versie)) {
+    sessionStorage.setItem('herladen-' + s.versie, '1'); location.reload(); return;
+  }
   V = s.versie || V;
   METERS = s.meters || [];
   SCENEKEUZE = 'klassiek';   // Woning staat tijdelijk uit
@@ -1856,3 +1873,13 @@ async function verversen() {
 }
 verversen();
 setInterval(verversen, 3000);
+
+// ── scherm aan houden zolang het dashboard open is (Wake Lock; op de iPad vanaf iPadOS 16.4, ook als web-app) ──
+let WAAK = null;
+async function wakkerHouden() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || DEMO) return;
+  try { WAAK = await navigator.wakeLock.request('screen'); WAAK.addEventListener('release', () => { WAAK = null; }); } catch (e) { /* niet toegestaan of niet ondersteund */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !WAAK) wakkerHouden(); });
+document.addEventListener('pointerdown', () => { if (!WAAK) wakkerHouden(); }, {passive: true});   // sommige browsers willen eerst een tik
+wakkerHouden();

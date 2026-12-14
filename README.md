@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.87.0: web-app op het beginscherm (manifest, icoon, scherm blijft aan, laadt vanzelf de nieuwe versie); tekening: huis, auto en lijnen 10% groter, achtergrond gelijk.
 - v0.86.0: Anker: na een IP-blokkade (26161) 36 uur wachten i.p.v. 24, zodat de poging de blokkade niet steeds verlengt.
 - v0.85.0: Instellingen-tabblad Meldingen (logboek 30 dagen, keuze beeld bij aanbellen); aanbellen toont altijd de gekozen camera; lijntjes accu/net gedempt (40 W, 20 s); Sonos-bron-URI niet meer als titel; geen teller/+x meer bij meldingen; iPad mini: meldingen scrollen.
 - v0.84.0: kattenfoto en aanbelmelding blijven 2 minuten staan; iPad mini: muziekkaart compact (knoppen naast de hoes).

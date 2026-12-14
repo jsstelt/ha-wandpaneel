@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.86.0"
+VERSIE = "0.87.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -69,18 +69,35 @@ def dashboard():
     return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/manifest.webmanifest")
+def manifest():
+    """Web-app op het beginscherm (iPad/iPhone/Android): eigen naam en icoon, volledig scherm zonder browserbalken."""
+    naam = cfg.get("naam") or "Wandpaneel"
+    return JSONResponse({
+        "name": naam, "short_name": naam[:12], "start_url": "/", "scope": "/", "display": "standalone",
+        "orientation": "any", "background_color": "#1b1530", "theme_color": "#1b1530", "lang": "nl",
+        "icons": [{"src": "/static/icoon-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "/static/icoon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
+    }, media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
+
+
 _ACCU_BLOK = re.compile(r"<!-- ACCU-BEGIN.*?ACCU-EIND -->\s*", re.S)
 _SCHUUR_BLOK = re.compile(r"<!-- SCHUUR-BEGIN.*?SCHUUR-EIND -->\s*", re.S)
 
 
 @app.get("/scene/{naam}")
-def tekening(naam: str, accu: int = 1):
-    """Tekening voor het dashboard; met accu=0 zonder thuisaccu (en de lijn ernaartoe)."""
+def tekening(naam: str, accu: int = 1, s: float = 1.0):
+    """Tekening voor het dashboard; met accu=0 zonder thuisaccu (en de lijn ernaartoe).
+    s: huis, mast en lijnen vergroot (vanuit de grond onder het knooppunt); lucht, heuvels en grond blijven gelijk."""
     if not re.fullmatch(r"(nu-basis|nu-nacht|woning)(-en)?\.svg", naam):
         raise HTTPException(404, "Onbekende tekening")
     svg = (STATIC / "scene" / naam).read_text(encoding="utf-8")
     if not accu:
         svg = _ACCU_BLOK.sub("", _SCHUUR_BLOK.sub("", svg))     # zonder accu ook geen berging
+    s = max(.8, min(1.4, s))
+    a, b = svg.find("<!-- schaduw onder het huis -->"), svg.find("<!-- labels onderin")
+    if naam.startswith("nu-") and s != 1 and 0 < a < b:
+        svg = (svg[:a] + f'<g transform="translate(440 332) scale({s}) translate(-440 -332)">' + svg[a:b] + "</g>\n  " + svg[b:])
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
