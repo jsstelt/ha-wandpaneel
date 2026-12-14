@@ -278,6 +278,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "hue":
         from .hue import Hue
         return Hue(bcfg)
+    if naam == "tv":
+        from .tv import TV
+        return TV(bcfg)
     if naam == "ezviz":
         from . import config
         from .ezviz import Ezviz

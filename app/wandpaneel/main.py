@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.101.0"
+VERSIE = "1.02.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -527,6 +527,7 @@ def state():
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
         "bambu": _adax_achtig("bambu"),
+        "tv": _adax_achtig("tv"),
         "scenes": [{"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
                    for x in (cfg.get("automatisering") or {}).get("scenes", []) if x.get("dashboard", True)],
         "automeldingen": [m for m in motor.meldingen if __import__("time").time() - m["tijd"] < 7200],
@@ -1242,6 +1243,64 @@ async def hue_koppelen(request: Request):
     config.opslaan(cfg)
     await verzamelaar.starten(cfg)
     return {"ok": True}
+
+
+TV_KOPPEL = {}
+
+
+@app.post("/api/admin/tv/start")
+async def tv_start(request: Request):
+    """Vraagt de Philips-tv om een pincode op het scherm te tonen."""
+    eis_admin(request)
+    from . import tv
+    host = str((await request.json()).get("host", "")).strip()
+    if not re.fullmatch(r"[\w.\-]+", host):
+        raise HTTPException(400, "Vul eerst het IP-adres van de tv in.")
+    try:
+        k = await tv.koppel_start(verzamelaar.sessie, host)
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Tv niet bereikbaar of weigert: {e}")
+    TV_KOPPEL.clear()
+    TV_KOPPEL.update(k)
+    return {"ok": True}
+
+
+@app.post("/api/admin/tv/pin")
+async def tv_pin(request: Request):
+    """Maakt de koppeling af met de pincode van het tv-scherm; de sleutel blijft op de server."""
+    eis_admin(request)
+    from . import tv
+    if not TV_KOPPEL:
+        raise HTTPException(400, "Vraag eerst een pincode aan.")
+    try:
+        await tv.koppel_pin(verzamelaar.sessie, TV_KOPPEL, (await request.json()).get("pin", ""))
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(400, f"Tv: {e}")
+    t = cfg["bronnen"].setdefault("tv", {})
+    t.update(aan=True, host=TV_KOPPEL["host"], gebruiker=TV_KOPPEL["gebruiker"], sleutel=TV_KOPPEL["sleutel"])
+    TV_KOPPEL.clear()
+    config.opslaan(cfg)
+    await verzamelaar.starten(cfg)
+    return {"ok": True}
+
+
+@app.get("/api/admin/tv/zoeken")
+async def tv_zoeken(request: Request):
+    """Philips-tv's op het netwerk (antwoorden op https-poort 1926 met /6/system)."""
+    eis_admin(request)
+    import asyncio
+    import aiohttp
+
+    async def een(ip):
+        try:
+            async with verzamelaar.sessie.get(f"https://{ip}:1926/6/system", ssl=False,
+                                              timeout=aiohttp.ClientTimeout(total=2)) as r:
+                d = await r.json(content_type=None)
+            return {"host": ip, "naam": d.get("name") or "Philips TV"} if isinstance(d, dict) and d.get("api_version") else None
+        except Exception:                       # noqa: BLE001
+            return None
+    res = await asyncio.gather(*(een(f"{_net(request)}.{i}") for i in range(1, 255)))
+    return {"tvs": [r for r in res if r]}
 
 
 @app.get("/api/admin/plaats")

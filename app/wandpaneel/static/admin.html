@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=0.101.0">
-<link rel="stylesheet" href="/static/style.css?v=0.101.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.02.0">
+<link rel="stylesheet" href="/static/style.css?v=1.02.0">
 </head>
 <body>
 <div class="admin">
@@ -182,6 +182,23 @@
       <div id="st-hue"></div>
     </div>
     <p class="voet">Lokaal, zonder Hue-account. Koppelen: druk op de ronde knop bovenop de bridge en klik daarna binnen 30 seconden op <b>Koppelen</b>. De sleutel staat alleen op de server.</p>
+    </section>
+
+    <section data-plugin="tv">
+    <h2>Philips TV</h2>
+    <div class="card">
+      <div class="rij"><label for="tv-host">IP-adres tv</label><input type="text" id="tv-host" placeholder="192.168.2.x"></div>
+      <div class="rij"><label for="tv-naam">Naam</label><input type="text" id="tv-naam" placeholder="Tv"></div>
+      <div class="rij"><span id="tv-gekoppeld" class="sub">–</span>
+        <span><button type="button" class="knop grijs klein" id="tv-zoek">Zoek tv</button>
+        <button type="button" class="knop klein" id="tv-koppel">Koppelen</button></span></div>
+      <div class="rij" id="tv-pinrij" hidden><label for="tv-pin">Pincode van de tv</label>
+        <span><input type="text" id="tv-pin" inputmode="numeric" autocomplete="off" maxlength="8" style="width:8em">
+        <button type="button" class="knop klein" id="tv-pinok">Bevestig</button></span></div>
+      <div id="tv-melding" class="voet"></div>
+      <div id="st-tv"></div>
+    </div>
+    <p class="voet">Lokaal, voor Philips Android-tv's (vanaf 2016). Zet de tv aan en klik op <b>Koppelen</b>: de tv toont een pincode die je hier intypt. De sleutel staat alleen op de server.</p>
     </section>
 
     <section data-plugin="cameras">
@@ -372,8 +389,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=0.101.0"></script>
-<script src="/static/admin.js?v=0.101.0"></script>
-<script src="/static/automatisering.js?v=0.101.0"></script>
+<script src="/static/i18n.js?v=1.02.0"></script>
+<script src="/static/admin.js?v=1.02.0"></script>
+<script src="/static/automatisering.js?v=1.02.0"></script>
 </body>
 </html>

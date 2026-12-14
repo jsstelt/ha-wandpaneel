@@ -11,6 +11,7 @@ const PLUGINS = [
   ['solaredge', 'SolarEdge-omvormer', 'Zonnestroom via Modbus TCP · lokaal'],
   ['anker', 'Anker Solix', 'Thuisaccu en Anker-meter · cloud'],
   ['hue', 'Philips Hue', 'Lampen per kamer · lokaal'],
+  ['tv', 'Philips TV', 'Staat de tv aan, welke app of zender · lokaal'],
   ['sonos', 'Sonos', 'Muziek en volume · lokaal'],
   ['wiim', 'WiiM', 'Muziek en volume (ook andere LinkPlay-spelers) · lokaal'],
   ['tado', 'tado°', 'Thermostaten per kamer · cloud'],
@@ -223,6 +224,7 @@ async function laden() {
   $('#st-adax').innerHTML = axs ? statusHtml({...axs, waarden: axs.ok ? {kamers: (axs.waarden.kamers || []).map(k => k.naam)} : {}}) : '';
   $('#st-solaredge').innerHTML = statusHtml(d.bronnen.solaredge);
   hueTekenen(d.bronnen.hue);
+  tvTekenen(d.bronnen.tv);
   tadoTekenen(d.bronnen.tado);
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
@@ -297,6 +299,7 @@ $('#opslaan').onclick = async () => {
                   lijst: HKLIJST.filter(a => a.host.trim()).map(a => ({...a, host: a.host.trim(), kanaal: String(a.kanaal || '').trim()}))},
       weer: {aan: PLUGIN_AAN.weer},
       hue: {aan: PLUGIN_AAN.hue, host: $('#hue-host').value.trim()},
+      tv: {aan: PLUGIN_AAN.tv, host: $('#tv-host').value.trim(), naam: $('#tv-naam').value.trim()},
       tado: {aan: PLUGIN_AAN.tado, interval: +$('#tado-int').value || 900},
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
@@ -580,6 +583,43 @@ $('#hue-koppel').onclick = async e => {
   e.target.disabled = false;
 };
 
+
+// ── Philips TV: koppelen met de pincode die de tv laat zien ──
+function tvTekenen(st) {
+  const t = cfg.bronnen.tv || {};
+  $('#tv-host').value = t.host || ''; $('#tv-naam').value = t.naam || '';
+  $('#tv-gekoppeld').innerHTML = t.sleutel ? '<span class="stip ok"></span>Gekoppeld' : 'Nog niet gekoppeld';
+  $('#tv-pinrij').hidden = true;
+  $('#st-tv').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {stand: st.waarden.stand, app: st.waarden.app || '–'} : {}}) : '';
+}
+$('#tv-zoek').onclick = async e => {
+  e.target.textContent = 'Zoeken…'; e.target.disabled = true;
+  try {
+    const d = await api('/api/admin/tv/zoeken'), l = d.tvs || [];
+    if (l.length) $('#tv-host').value = l[0].host;
+    $('#tv-melding').textContent = l.length ? `Gevonden: ${l.map(x => `${x.naam} (${x.host})`).join(', ')}` : 'Geen Philips-tv gevonden. Staat hij aan?';
+  } catch (err) { $('#tv-melding').textContent = 'Zoeken lukt nu niet.'; }
+  e.target.textContent = 'Zoek tv'; e.target.disabled = false;
+};
+$('#tv-koppel').onclick = async e => {
+  e.target.disabled = true;
+  try {
+    await api('/api/admin/tv/start', {method: 'POST', body: JSON.stringify({host: $('#tv-host').value.trim()})});
+    $('#tv-pinrij').hidden = false; $('#tv-pin').value = ''; $('#tv-pin').focus();
+    $('#tv-melding').textContent = 'Er staat nu een pincode op de tv. Typ die hieronder in (binnen een minuut).';
+  } catch (err) { $('#tv-melding').textContent = err.message; }
+  e.target.disabled = false;
+};
+$('#tv-pinok').onclick = async e => {
+  e.target.disabled = true;
+  try {
+    await api('/api/admin/tv/pin', {method: 'POST', body: JSON.stringify({pin: $('#tv-pin').value.trim()})});
+    $('#tv-pinrij').hidden = true; $('#tv-pin').value = '';
+    $('#tv-melding').textContent = 'Gekoppeld! De tv staat bij Overig en verschijnt in het huis als hij aan staat.';
+    setTimeout(laden, 3000);
+  } catch (err) { $('#tv-melding').textContent = err.message; }
+  e.target.disabled = false;
+};
 
 // ── welke Hue-kamer de lampen in de tekening volgen ──
 async function hueKamersVullen() {

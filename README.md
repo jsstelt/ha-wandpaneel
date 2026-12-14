@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.02.0: plugin Philips TV (koppelen met pincode): tv in het huis als hij echt aan staat, kaart bij Overig
 - v0.101.0: wintertekening als er sneeuw ligt en op 1e/2e kerstdag; rook in wolkjes; accu-lijn recht omhoog
 - v0.100.0: energielogo hoger; accu-lijn door de verdiepingsvloer, airco-lijn links uit het logo (alleen als de airco draait)
 - v0.99.0: up/down-lamp buiten is vierkant

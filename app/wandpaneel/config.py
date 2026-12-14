@@ -30,6 +30,7 @@ STANDAARD = {
         "sonos": {"aan": False, "spelers": []},  # [{"id", "naam", "host"}]
         "wiim": {"aan": False, "spelers": []},   # WiiM/LinkPlay, lokaal: [{"id", "naam", "host"}]
         "hue": {"aan": False, "host": "", "sleutel": ""},   # Hue-bridge; sleutel via "Koppelen" in de instellingen
+        "tv": {"aan": False, "host": "", "gebruiker": "", "sleutel": ""},   # Philips-tv; sleutel via pincode in de instellingen
         "cameras": {"aan": False, "gebruiker": "", "password": "", "lijst": []},   # ONVIF; lijst: [{id, host, naam, aan}]
         # Hikvision via ISAPI; lijst: [{id, host, naam, kanaal}] (kanaal leeg = alle kanalen van een recorder)
         "hikvision": {"aan": False, "gebruiker": "", "password": "", "lijst": []},

@@ -17,6 +17,7 @@ const ICO = {
   auto: '<path d="M5 16l1.6-5.2A2 2 0 0 1 8.5 9.4h7a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3.5" y="15" width="17" height="4.5" rx="1.5"/><path d="M6 19.5v1.5M18 19.5v1.5"/><circle cx="7.5" cy="17.3" r=".6"/><circle cx="16.5" cy="17.3" r=".6"/><path d="M12 2.5l-1.5 3h3L12 8.5"/>',
   airco: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 5l2.5-1.5M9.5 20.5L12 19l2.5 1.5M3.7 10.2l2.6-.7-.7-2.6M20.3 13.8l-2.6.7.7 2.6M3.7 13.8l2.6.7-.7 2.6M20.3 10.2l-2.6-.7.7-2.6"/>',
   schakel: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10 7h4M10 17h4M10 12h4"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/>',
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   schild: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -187,7 +188,12 @@ function autoAccuBadge(soort) {
 const KNOOP = '<circle cx="440" cy="264" r="16" style="fill:#141618;stroke:#3ddc4a;stroke-width:2.5;animation:none"/><path d="M443.5 253l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" style="fill:#3ddc4a;stroke:none;animation:none"/>';
 const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M514 235h20v26h-20Z'], ['droog', 'M535.5 235h20v26h-20Z'],
   ...(heeftAccu() ? [['accu', 'M579 294h36v33h-36Z']] : []), ...(buitenUnit() ? [['airco', 'M380 296h44v36h-44Z']] : [])];
-const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan'; const u = new Date().getHours(); return u >= 18 && u < 23; };
+// tv in de tekening: met de plugin Philips TV zoals de tv echt staat, anders van 18 tot 23 uur
+const tvAan = () => {
+  const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan';
+  const tv = LAATST && LAATST.tv; if (tv && tv.status !== 'uit') return !!tv.aan;
+  const u = new Date().getHours(); return u >= 18 && u < 23;
+};
 setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
 // van 6 december tot en met 1 januari staat er een kerstboom in de woonkamer in plaats van de staande lamp
 const KERST = () => { const d = new Date(), m = d.getMonth(), g = d.getDate(); return (m === 11 && g >= 6) || (m === 0 && g === 1) || new URLSearchParams(location.search).get('kerst') === 'aan'; };
@@ -520,7 +526,7 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
+  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit') || (s.tv && s.tv.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -1209,7 +1215,7 @@ function overigPagina(s) {
   const blok = (h, breed) => h ? `<section class="ov-blok${breed ? ' breed' : ''}">${h}</section>` : '';
   // huisdieren (Sure Petcare) en het kattenluik (ZeroMOUSE) samen in één blok, onder elkaar
   const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
-  const klein = [autoKaarten(s), dieren, bambuKaarten(s)].map(h => blok(h)).join('');
+  const klein = [autoKaarten(s), dieren, bambuKaarten(s), tvKaart(s)].map(h => blok(h)).join('');
   const h = klein + (rr ? blok('<h2>Stofzuigers</h2>' + stofzuigerPagina(s), true) : '');
   if (h) return `<div class="ov-raster">${h}</div>`;
   return h || leeg('Nog geen gegevens van de auto.');
@@ -1267,6 +1273,15 @@ function katControle(s) {
   belTonen({kat: {...p, kat: p.kat || p.luik}, tijd: p.tijd, naam: (p.kat || p.luik || 'Kat') + ' · ' + p.soort});
 }
 // 3D-printer (Bambu Lab, lokaal): status, voortgang, temperaturen, filament en camerabeeld
+// Philips TV: aan of stand-by, met app of zender en volume
+function tvKaart(s) {
+  const t = s.tv; if (!t || t.status === 'uit') return '';
+  if (t.status === 'fout' && t.aan == null) return '<h2>Tv</h2>' + leeg('Philips TV: ' + esc(t.fout));
+  const kl = t.aan ? '#0a84ff' : '#8e8e93';
+  const wat = t.aan ? [t.app, t.zender].filter(Boolean).join(' · ') : '';
+  return `<h2>Tv</h2><div class="kaarten"><div class="kaart"><div class="kaartrij">${icoon('tv', kl)}<div><b>${esc(t.naam || 'Tv')}</b><div class="sub">${esc(t.stand || (t.aan ? 'Aan' : 'Uit'))}${wat ? ' · ' + esc(wat) : ''}</div></div></div>
+    ${t.aan && t.volume != null ? `<div class="stats">${stat('Volume', t.stil ? 'Stil' : t.volume + (t.volume_max ? ' / ' + t.volume_max : ''))}</div>` : ''}</div></div>`;
+}
 function bambuKaarten(s) {
   const b = s.bambu; if (!b || b.status === 'uit') return '';
   if (b.status === 'fout' && !b.code) return '<h2>3D-printer</h2>' + leeg('Bambu Lab: ' + esc(b.fout));
@@ -1868,6 +1883,7 @@ function bijwerken(s) {
   accuLampjes(s.waarden || {}); rookTekenen(s.waarden || {});
   wasDraait(s.meters || []);
   programmaBijwerken(s.meters || []);
+  { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }
   { const e = document.querySelector('.eieren'); if (e) for (const k of Object.keys(WASNAAM)) { const m = wasMeter(k, s.meters); const ps = m ? programmaStand(m) : {}; e.classList.toggle(k + '-klaar', !!ps.net); e.classList.toggle(k + '-bezig', !!ps.bezig); } }
   if (INFO) { const el = document.getElementById('infopop'); if (el) el.innerHTML = infoHtml(INFO); }
   meldingenTekenen(s);
