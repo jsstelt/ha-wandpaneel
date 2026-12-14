@@ -652,3 +652,10 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .scene.nacht .eieren .ei-rook circle{fill:#8a929e}
 @keyframes rookstijg{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.55}100%{opacity:0;transform:translate(14px,-34px) scale(2.2)}}
 @media (prefers-reduced-motion:reduce){.eieren .ei-rook circle{animation:none;opacity:.4}}
+
+/* kerstboom in de woonkamer (6 dec t/m 1 jan): lichtjes twinkelen; 's avonds met de woonkamer uit gedimd, lichtjes blijven zacht aan */
+.eieren .kerst .lichtjes circle{animation:twinkel 2.2s ease-in-out infinite;filter:drop-shadow(0 0 1.2px var(--k))}
+@keyframes twinkel{0%,100%{opacity:1}50%{opacity:.25}}
+.eieren .kerst .ster{filter:drop-shadow(0 0 2px #ffd54a)}
+.scene.nacht .eieren:not(.woon-aan) .kerst path:not(.ster),.scene.nacht .eieren:not(.woon-aan) .kerst rect{opacity:.55}
+@media (prefers-reduced-motion:reduce){.eieren .kerst .lichtjes circle{animation:none}}

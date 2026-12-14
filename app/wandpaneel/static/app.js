@@ -187,6 +187,14 @@ const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M514 
   ...(heeftAccu() ? [['accu', 'M579 294h36v33h-36Z']] : []), ...(buitenUnit() ? [['airco', 'M380 296h44v36h-44Z']] : [])];
 const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan'; const u = new Date().getHours(); return u >= 18 && u < 23; };
 setInterval(() => { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }, 60000);
+// van 6 december tot en met 1 januari staat er een kerstboom in de woonkamer in plaats van de staande lamp
+const KERST = () => { const d = new Date(), m = d.getMonth(), g = d.getDate(); return (m === 11 && g >= 6) || (m === 0 && g === 1) || new URLSearchParams(location.search).get('kerst') === 'aan'; };
+const KERSTBOOM = `<g class="kerst">
+      <rect x="466" y="321.5" width="8" height="6.5" rx="1" fill="#9c3b2e"/><rect x="465" y="321" width="10" height="1.8" rx=".6" fill="#b8493a"/>
+      <path d="M470 300.5L456.8 321.8H483.2Z" fill="#1f6b3a"/><path d="M470 292L459.2 309.5H480.8Z" fill="#23783f"/><path d="M470 284.5L461.8 298.5H478.2Z" fill="#288546"/>
+      <path d="M461 318.5Q470 322 479.5 316M462.5 306.5Q470 309.5 478 304.5M464.3 296.2Q470 298.5 475.6 294.8" fill="none" stroke="#e8c66a" stroke-width=".7" opacity=".7"/>
+      <path class="ster" d="M470 279.3l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z" fill="#ffd54a"/>
+      <g class="lichtjes">${[[466, 296.5, '#ff4d4d'], [473.5, 295.5, '#ffd54a'], [470, 290.5, '#5ab4ff'], [462.5, 307.5, '#ffd54a'], [467, 307.5, '#ff4d4d'], [473, 306.5, '#5ab4ff'], [477.5, 305, '#7dff8a'], [459.5, 319.5, '#5ab4ff'], [464, 319.5, '#7dff8a'], [469, 320, '#ffd54a'], [474, 319, '#ff4d4d'], [479.5, 317.5, '#ffd54a'], [470, 301.5, '#ff9de2']].map(([x, y, k], i) => `<circle cx="${x}" cy="${y}" r="1.05" fill="${k}" style="--k:${k};animation-delay:-${(i * .37) % 2.2}s"/>`).join('')}</g></g>`;
 const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 800 450" aria-hidden="true">
   <defs>
     <radialGradient id="gl-wit"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#fff4c8" stop-opacity=".7"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
@@ -223,7 +231,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <path class="donker was" d="M509 262V174.5L512 171L568.5 241V262Z" fill="#070b16"/>
     <circle class="gloed was" cx="538" cy="226" r="16" fill="url(#ei-gz)"/>
     <circle class="gloed woon" cx="470" cy="302" r="22" fill="url(#ei-gw)"/>
-    <path class="kap woon" d="M462 291h16l-3 11h-10z" style="fill:var(--lk-woon,#ffd27a)"/>
+    ${KERST() ? KERSTBOOM : '<path class="kap woon" d="M462 291h16l-3 11h-10z" style="fill:var(--lk-woon,#ffd27a)"/>'}
     <circle class="gloed slaap" cx="469.2" cy="244" r="13" fill="url(#ei-gs)"/>
     <path class="kap slaap" d="M465.9 240.3h6.6l1.3 4.6h-9.2z" style="fill:var(--lk-slaap,#ffd27a)"/>
     <rect x="363.4" y="285" width="5.2" height="13.2" rx="1.2" fill="#2b2f36"/><rect x="364.2" y="286" width="3.6" height="11.2" rx=".8" fill="#3a3f48"/>
@@ -317,8 +325,8 @@ const TEKENING = () => I18N.taal === 'en' ? '-en' : '';   // tekeningen met Enge
 const SCENE = () => {
   const lijnen = STROMEN[SCENEKEUZE] || STROMEN.woning;
   const tek = SCENEKEUZE === 'klassiek'
-    ? `<img class="dag" src="/scene/nu-basis${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}" alt="">
-  <img class="nacht" src="/scene/nu-nacht${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${buitenUnit() ? buitenLaag(buitenUnit()) : ''}${EIEREN()}`
+    ? `<img class="dag" src="/scene/nu-basis${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}${KERST() ? '&kerst=1' : ''}" alt="">
+  <img class="nacht" src="/scene/nu-nacht${TEKENING()}.svg?v=${V}&s=${VOOR}${heeftAccu() ? '' : '&accu=0'}${KERST() ? '&kerst=1' : ''}" alt="" style="display:none">${heeftLader() ? autolaag(AUTO) : ''}${buitenUnit() ? buitenLaag(buitenUnit()) : ''}${EIEREN()}`
     : `<div class="tek"></div>`;
   const weg = k => (!heeftAccu() && k.startsWith('accu')) || (k === 'auto' && !heeftLader()) || (k === 'airco' && !buitenUnit());
   return `<div class="scene sc-${SCENEKEUZE}${heeftAccu() ? '' : ' zonderaccu'}">${tek}
