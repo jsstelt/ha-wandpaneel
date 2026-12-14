@@ -254,6 +254,9 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <path class="donker slaap" d="M453.5 262V241L509 174.5V262Z" fill="#070b16"/>
     <path class="donker was" d="M509 262V174.5L512 171L568.5 241V262Z" fill="#070b16"/>
     <circle class="gloed was" cx="538" cy="226" r="16" fill="url(#ei-gz)"/>
+    <!-- hanglamp in de wasruimte: het lampje kleurt mee met de Hue-lamp -->
+    <path d="M538 203.5V219" stroke="#2a2d33" stroke-width=".55"/><path d="M533.6 223.6h8.8l-1.7-4.4h-5.4z" fill="#3a3f48" stroke="#22252b" stroke-width=".3"/>
+    <path class="kap was" d="M534.6 223.6h6.8q-.4 1.9-3.4 1.9t-3.4-1.9z" style="fill:var(--lk-was,#ffd27a)"/>
     <circle class="gloed woon" cx="470" cy="302" r="22" fill="url(#ei-gw)"/>
     ${KERST() ? KERSTBOOM : '<path class="kap woon" d="M462 291h16l-3 11h-10z" style="fill:var(--lk-woon,#ffd27a)"/>'}
     <circle class="gloed slaap" cx="469.2" cy="244" r="13" fill="url(#ei-gs)"/>

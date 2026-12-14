@@ -415,6 +415,7 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren.slaap-aan .gloed.slaap{opacity:var(--lb-slaap,1)}
 .eieren.was-aan .gloed.was{opacity:var(--lb-was,1)}
 .eieren.woon-aan .kap.woon,.eieren.slaap-aan .kap.slaap{opacity:.45}
+.eieren.was-aan .kap.was{opacity:.95}
 .scene.nacht .eieren .gloed.woon{r:36px}
 .scene.nacht .eieren .gloed.slaap{r:20px}
 .scene.nacht .eieren:not(.woon-aan) .donker.woon,.scene.nacht .eieren:not(.slaap-aan) .donker.slaap,.scene.nacht .eieren:not(.was-aan) .donker.was{opacity:.72}
