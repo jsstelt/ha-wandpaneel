@@ -1131,8 +1131,7 @@ function overigPagina(s) {
   // blokken naast elkaar (raster); de stofzuigers (meerdere kaarten) over de volle breedte eronder
   const blok = (h, breed) => h ? `<section class="ov-blok${breed ? ' breed' : ''}">${h}</section>` : '';
   // huisdieren (Sure Petcare) en het kattenluik (ZeroMOUSE) samen in één blok, onder elkaar
-  const dier = huisdierKaarten(s), zm = zeromouseKaarten(s);
-  const dieren = dier && zm ? dier + zm.replace('<h2>Kattenluik</h2>', '') : dier || zm;
+  const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
   const klein = [autoKaarten(s), dieren, bambuKaarten(s)].map(h => blok(h)).join('');
   const h = klein + (rr ? blok('<h2>Stofzuigers</h2>' + stofzuigerPagina(s), true) : '');
   if (h) return `<div class="ov-raster">${h}</div>`;
@@ -1148,6 +1147,22 @@ function huisdierKaarten(s) {
     const sinds = d.sinds ? (Date.now() / 1000 - d.sinds < 86400 ? klokTijd(d.sinds * 1000) : new Date(d.sinds * 1000).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'})) : '';
     return `<div class="kaart"><div class="kaartrij">${d.foto ? `<img class="dierfoto" src="${esc(d.foto)}" alt="" onerror="this.remove()">` : icoon('kat', kl)}<div><b>${esc(d.naam)}</b><div class="sub">${d.binnen ? 'Binnen' : d.binnen === false ? 'Buiten' : 'Onbekend'}${sinds ? ' sinds ' + sinds : ''}</div></div></div></div>`;
   }).join('') + (p.luiken || []).filter(l => l.accu != null && l.accu < 25).map(l => `<div class="kaart"><div class="kaartrij">${icoon('accu', '#ff453a')}<div><b>${esc(l.naam)}</b><div class="sub">Batterij bijna leeg (${l.accu} %)</div></div></div></div>`).join('') + '</div>';
+}
+// Sure Petcare + ZeroMOUSE samen in één kaart: bovenin het huisdier (foto, binnen/buiten sinds), daaronder de passages
+function dierEnLuik(s) {
+  const p = s.surepet, z = s.zeromouse;
+  if (!p || p.status === 'uit' || !z || z.status === 'uit') return '';
+  const dl = p.dieren || [], pl = z.passages || [];
+  if (!dl.length || !pl.length) return '';
+  const kop = dl.map(d => {
+    const kl = d.binnen ? '#30d158' : d.binnen === false ? '#ff9f0a' : '#8e8e93';
+    const sinds = d.sinds ? (Date.now() / 1000 - d.sinds < 86400 ? klokTijd(d.sinds * 1000) : new Date(d.sinds * 1000).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'})) : '';
+    return `<div class="kaartrij">${d.foto ? `<img class="dierfoto" src="${esc(d.foto)}" alt="" onerror="this.remove()">` : icoon('kat', kl)}<div><b>${esc(d.naam)}</b><div class="sub">${d.binnen ? 'Binnen' : d.binnen === false ? 'Buiten' : 'Onbekend'}${sinds ? ' sinds ' + sinds : ''}</div></div></div>`;
+  }).join('');
+  const accu = (p.luiken || []).filter(l => l.accu != null && l.accu < 25).map(l => `<div class="kaart"><div class="kaartrij">${icoon('accu', '#ff453a')}<div><b>${esc(l.naam)}</b><div class="sub">Batterij bijna leeg (${l.accu} %)</div></div></div></div>`).join('');
+  return `<h2>Huisdieren</h2><div class="kaarten"><div class="kaart zmkaart">${kop}
+    <div class="zm-lijst">${pl.slice(0, 6).map(x => `<div class="zm-rij">${x.foto ? `<img src="/api/zeromouse/${encodeURIComponent(x.id)}/foto.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('i'))">` : '<i></i>'}
+      <div><b>${esc(x.kat || x.luik || 'Kat')}</b><div class="sub">${zmTijd(x.tijd)}</div></div><span class="zm-soort" style="--kl:${ZMKLEUR[x.soort] || '#8e8e93'}">${esc(x.soort)}</span></div>`).join('')}</div></div>${accu}</div>`;
 }
 // ZeroMOUSE: laatste passages door het kattenluik, met foto
 const ZMKLEUR = {schoon: '#30d158', prooi: '#ff453a', onduidelijk: '#ff9f0a', 'naar buiten': '#0a84ff'};
