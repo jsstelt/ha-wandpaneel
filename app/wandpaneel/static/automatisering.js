@@ -70,8 +70,8 @@ function auTriggerHtml(r, i) {
 }
 function auTekenen() {
   const sc = AU.scenes.map((s, i) => `<div class="card au-kaart">
-      <div class="rij"><input type="text" data-au="scenes.${i}.naam" value="${esc(s.naam)}" maxlength="40" aria-label="Naam van de scène">${auKeuze(`scenes.${i}.ico`, s.ico, AU_ICO)}
-        <label class="klein"><input type="checkbox" data-au="scenes.${i}.dashboard" ${s.dashboard !== false ? 'checked' : ''}> knop op het dashboard</label></div>
+      <div class="rij"><input type="text" data-au="scenes.${i}.naam" value="${esc(s.naam)}" maxlength="40" aria-label="Naam van de scène">${auKeuze(`scenes.${i}.ico`, s.ico, AU_ICO)}</div>
+      <div class="rij"><span>Knop op het dashboard<br><small class="sub">Onder het overzicht, om de scène met één tik te starten</small></span><input type="checkbox" class="schakel" data-au="scenes.${i}.dashboard" ${s.dashboard !== false ? 'checked' : ''}></div>
       ${auActies(s.acties, `scenes.${i}.acties`)}
       <div class="rij"><span></span><button type="button" class="knop klein rood" data-au-weg="scenes.${i}">Scène verwijderen</button></div></div>`).join('');
   const rg = AU.regels.map((r, i) => `<div class="card au-kaart${r.aan === false ? ' uit' : ''}">
@@ -118,7 +118,7 @@ $('#au-inhoud').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.auNieuw) {
     const pad = b.dataset.auNieuw;
-    if (pad === 'scenes') AU.scenes.push({id: '', naam: 'Nieuwe scène', ico: 'lamp', dashboard: true, acties: [{soort: 'hue', aan: true}]});
+    if (pad === 'scenes') AU.scenes.push({id: '', naam: 'Nieuwe scène', ico: 'lamp', dashboard: false, acties: [{soort: 'hue', aan: true}]});
     else if (pad === 'regels') AU.regels.push({id: '', naam: 'Nieuwe regel', aan: true, als: {soort: 'zon_onder'}, acties: [{soort: 'hue', aan: true}]});
     else { const [o, k] = auPlek(pad); o[k].push({soort: 'hue', aan: true}); }
     auTekenen(); auBewaren();

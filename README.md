@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v0.90.0: Scènes: duidelijke schakelaar 'Knop op het dashboard', nieuwe scènes staan standaard niet op het dashboard.
 - v0.89.0: Huisdier (Sure Petcare) en kattenluik (ZeroMOUSE) in één vak: foto en binnen/buiten bovenin, passages eronder.
 - v0.88.0: Hue-schakelaars (Verlichting + trigger in Automatisering); twee kamers boven apart verlicht; up/down-lamp rechts van de voordeur; geen lichtstreepjes meer tegen het dak; rook uit de schoorsteen bij gasverbruik; draden naar de verre mast hersteld; gekozen achtergrond duidelijker; camera-optie bij Onderdelen op het dashboard; meldingen centraal op de server (elk scherm dezelfde, wegtikken geldt overal); lange uitleg in Instellingen loopt niet meer buiten beeld.
 - v0.87.0: web-app op het beginscherm (manifest, icoon, scherm blijft aan, laadt vanzelf de nieuwe versie); tekening: huis, auto en lijnen 10% groter, achtergrond gelijk.
