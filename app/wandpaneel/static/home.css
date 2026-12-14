@@ -648,6 +648,12 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .ov-blok .jbknoppen{flex-wrap:wrap}.ov-blok .jbknoppen+.jbknoppen{margin-top:8px}
 .tv-app{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit}
 .tv-app option{color:#000}
+/* Roborock: obstakelfoto's */
+.rr-fotokop{margin-top:12px}
+.rr-fotos{display:flex;gap:8px;overflow-x:auto;margin-top:6px;padding-bottom:4px;scrollbar-width:none}
+.rr-fotos figure{margin:0;flex:none;width:96px;cursor:pointer}
+.rr-fotos img{width:96px;height:72px;object-fit:cover;border-radius:10px;display:block;background:rgba(255,255,255,.08)}
+.rr-fotos figcaption{font-size:11px;opacity:.75;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* NAS-kaart */
 .naskaart .nas-vol{margin-top:12px}.nas-volkop{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
 .nas-schijven{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}

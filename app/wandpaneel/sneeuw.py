@@ -163,7 +163,8 @@ def winter(svg: str, nacht: bool) -> str:
     bloem = f'<path d="M722 334Q726 323 734 324.5Q741 323.4 745 334Z" fill="{sn}"/><circle cx="731" cy="327.4" r="1.4" fill="#ff6b6b" opacity=".75"/>'
     svg = _voor(svg, "<!-- vaste lijnen panelen", haag + bloem + _sneeuwpop(c, 748) + "\n  ")
     # labels onderin weg: op de witte grond worden ze zichtbaar, het paneel zet de waarden er zelf neer
-    svg = re.sub(r"<!-- labels onderin[\s\S]*?</g>", "", svg, count=1)
+    # (het commentaar blijft staan: daarop wacht het vergroten van het huis in main.tekening)
+    svg = re.sub(r"(<!-- labels onderin[^>]*-->)[\s\S]*?</g>", r"\1", svg, count=1)
     return svg
 
 

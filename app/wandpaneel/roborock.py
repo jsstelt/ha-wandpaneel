@@ -9,12 +9,21 @@ import asyncio
 import inspect
 import logging
 from pathlib import Path
+import re
 import time
 
 from .bronnen import Bron
 
 log = logging.getLogger("wandpaneel.roborock")
 KAARTMAP = Path("/data")
+FOTOMAP = KAARTMAP / "roborock-fotos"                   # obstakelfoto's per robot
+FOTO_AANTAL = 8
+OBSTAKEL = {"shoe": "Schoen", "shoes": "Schoen", "sock": "Sok", "socks": "Sok", "cable": "Kabel", "wire": "Kabel",
+            "power strip": "Stekkerdoos", "pet waste": "Poep", "poop": "Poep", "feces": "Poep", "pet bowl": "Etensbak",
+            "weighing scale": "Weegschaal", "scale": "Weegschaal", "rug": "Kleed", "carpet": "Kleed", "dustpan": "Blik",
+            "fabric": "Stof", "clothes": "Kleding", "towel": "Handdoek", "toy": "Speelgoed", "pedestal": "Voet",
+            "chair": "Stoel", "base": "Voet", "bin": "Prullenbak", "trash can": "Prullenbak", "fan": "Ventilator",
+            "pet": "Huisdier", "cat": "Kat", "dog": "Hond", "dock": "Dock", "furniture": "Meubel"}
 
 
 def _bijsnijden(png):
@@ -85,6 +94,7 @@ class Roborock(Bron):
         self.apparaten = {}                              # duid → RoborockDevice
         self.kaarten = {}                                # duid → (tijd, png-bytes)
         self.kaartpogingen = {}                          # duid → tijd van de laatste poging
+        self.fotos = {}                                  # duid → [{id, wat, t}] obstakelfoto's, nieuwste eerst
         # laatst bekende kaarten van schijf: na een herstart staat de kaart er meteen weer
         for p in KAARTMAP.glob("roborock-kaart-*.png"):
             try:
@@ -134,6 +144,44 @@ class Roborock(Bron):
                     log.info("roborock kaart bewaren: %s", e)
         except Exception as e:                           # noqa: BLE001 – kaart is bijzaak; de laatst bekende blijft staan
             log.info("roborock kaart %s: %s", duid, e)
+            return
+        await self._fotos(duid, props, mc)
+
+    async def _fotos(self, duid, props, mc):
+        """Obstakelfoto's (robots met camera): de foto-namen staan in de kaart; nieuwe foto's ophalen en bewaren."""
+        trait = getattr(props, "obstacle_photos", None)
+        md = getattr(mc, "map_data", None)
+        if not trait or not md:
+            return
+        obst = [o for o in (md.obstacles_with_photo or []) + (md.ignored_obstacles_with_photo or [])
+                if getattr(o.details, "photo_name", None)]
+        map_ = FOTOMAP / duid
+        lijst = []
+        for o in obst[-FOTO_AANTAL:]:
+            fid = re.sub(r"[^A-Za-z0-9_.-]", "_", str(o.details.photo_name))[:80]
+            pad = map_ / f"{fid}.jpg"
+            if not pad.exists():
+                try:
+                    foto = await asyncio.wait_for(trait.get_photo(o.details.photo_name), 20)
+                    map_.mkdir(parents=True, exist_ok=True)
+                    pad.write_bytes(foto.image_content)
+                except Exception as e:                   # noqa: BLE001 – volgende keer opnieuw
+                    log.info("roborock foto %s: %s", fid, e)
+                    continue
+            oms = (o.details.description or "").strip()
+            lijst.append({"id": fid, "wat": OBSTAKEL.get(oms.lower(), oms.capitalize() or "Obstakel"),
+                          "t": int(pad.stat().st_mtime)})
+        self.fotos[duid] = list(reversed(lijst))         # nieuwste eerst
+        try:                                             # oude foto's (niet meer op de kaart) na 14 dagen weg
+            for p in map_.glob("*.jpg"):
+                if p.stat().st_mtime < time.time() - 14 * 86400:
+                    p.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def foto(self, duid, fid):
+        p = FOTOMAP / re.sub(r"[^A-Za-z0-9_-]", "", duid) / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', fid)}.jpg"
+        return p.read_bytes() if p.is_file() and ".." not in fid else None
 
     async def ophalen(self, sessie):
         async with self.slot:
@@ -172,6 +220,8 @@ class Roborock(Bron):
                 await self._kaart(duid, props, actief)
                 k = self.kaarten.get(duid)
                 item["kaart"] = int(k[0]) if k and k[1] else None
+                item["camera"] = getattr(props, "obstacle_photos", None) is not None
+                item["fotos"] = self.fotos.get(duid, [])
                 lijst.append(item)
         return {"stofzuigers": lijst}
 

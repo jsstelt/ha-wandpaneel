@@ -1337,6 +1337,10 @@ function stofzuigerPagina(s) {
       ${v.accu != null ? `<div class="grootgetal">${pct(v.accu)}</div><div class="balk"><i style="width:${v.accu}%"></i></div>` : ''}
       <div class="stats">${v.oppervlak != null ? stat('Laatste beurt', getal(v.oppervlak, 1) + ' m²', v.tijd != null ? v.tijd + ' min' : '') : ''}${v.zuigkracht ? stat('Zuigkracht', esc(v.zuigkracht)) : ''}${stat('Verbinding', v.online === false ? 'Offline' : v.lokaal ? 'Lokaal' : 'Cloud')}</div>
       ${v.kaart ? `<img class="rrkaart" src="/api/roborock/${encodeURIComponent(v.id)}/kaart.png?t=${v.kaart}" alt="Kaart" onload="rrDraai(this)" onerror="this.remove()">` : ''}
+      ${(v.fotos || []).length ? `<div class="sub rr-fotokop">Obstakels ontweken</div><div class="rr-fotos">${v.fotos.map(f => {
+        const src = `/api/roborock/${encodeURIComponent(v.id)}/foto/${encodeURIComponent(f.id)}.jpg`;
+        return `<figure onclick="belTonen({terug: {id: 'rr', foto: '${src}', titel: '${esc(f.wat).replace(/'/g, '')}'}, naam: '${esc(v.naam).replace(/'/g, '')}', tijd: ${f.t}})"><img src="${src}" alt="${esc(f.wat)}" loading="lazy" onerror="this.parentNode.remove()"><figcaption>${esc(f.wat)}</figcaption></figure>`; }).join('')}</div>`
+        : v.camera ? '<div class="sub rr-fotokop">Camera: nog geen obstakelfoto\'s op de kaart</div>' : ''}
       <div class="jbknoppen">${v.actief ? knop('pauze', 'Pauze', false) : knop('start', 'Start', false)}${knop('dock', 'Naar dock', v.code === 'returning_home')}${knop('zoek', 'Zoek', false)}</div></div>`;
   }).join('')}</div>`;
 }

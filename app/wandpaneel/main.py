@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.07.0"
+VERSIE = "1.09.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -358,7 +358,7 @@ def _backup_zip():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(config.DATA.rglob("*")):
             rel = f.relative_to(config.DATA).as_posix()
-            if f.is_file() and not rel.endswith((".tmp", ".log")) and rel not in ("update-status.json", "backup-status.json"):
+            if f.is_file() and not rel.endswith((".tmp", ".log")) and not rel.startswith("roborock-fotos/") and rel not in ("update-status.json", "backup-status.json"):
                 z.write(f, rel)
         z.writestr("LEESMIJ.txt", f"Back-up van het wandpaneel, versie {VERSIE}, gemaakt {_t.strftime('%Y-%m-%d %H:%M')}.\n"
                    "Bevat alle instellingen, ook wachtwoorden en sleutels: bewaar hem op een veilige plek.\n"
@@ -1060,6 +1060,15 @@ def roborock_kaart(duid: str):
     if not png:
         raise HTTPException(404, "Geen kaart")
     return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/roborock/{duid}/foto/{fid}.jpg")
+def roborock_foto(duid: str, fid: str):
+    b = verzamelaar.bronnen.get("roborock")
+    jpg = b.foto(duid, fid) if b else None
+    if not jpg:
+        raise HTTPException(404, "Geen foto")
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
 
 @app.get("/api/ezviz/{serie}/foto.jpg")
