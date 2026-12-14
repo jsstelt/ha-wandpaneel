@@ -43,6 +43,30 @@ async def koppelen(sessie, host, wachten=30):
     return None
 
 
+TAP = {34: 1, 16: 2, 17: 3, 18: 4, 98: 1, 99: 1, 100: 2, 101: 2}   # Hue Tap en Friends of Hue (Green Power)
+
+
+def _knop(typ, ev):
+    """buttonevent → (knop, 'kort'|'lang'). ZLL: 1002 = knop 1 kort losgelaten, 1003 = lang, 1001 = vastgehouden."""
+    try:
+        ev = int(ev)
+    except (TypeError, ValueError):
+        return None, None
+    if typ == "ZGPSwitch":
+        return TAP.get(ev), "kort"
+    knop, code = ev // 1000, ev % 1000
+    # alleen loslaten telt (0 = net ingedrukt en 1 = vastgehouden komen ook voorbij, die zouden dubbel tellen)
+    return (knop or None), {2: "kort", 3: "lang"}.get(code)
+
+
+def _aantal_knoppen(typ, model):
+    if typ == "ZGPSwitch" or model.startswith(("RWL", "RDM002")):
+        return 4
+    if model.startswith("RDM"):
+        return 2
+    return 1                                             # Smart button (ROM001) en onbekend
+
+
 class Hue(Bron):
     naam = "hue"
     interval = 2
@@ -85,7 +109,41 @@ class Hue(Bron):
         if los:
             kamers.append({"id": "0", "naam": "Overige lampen", "klasse": None, "aan": any(l["aan"] for l in los),
                            "allemaal": all(l["aan"] for l in los), "bri": None, "lampen": los})
-        return {"kamers": kamers, "aantal": len(alle), "aan": sum(l["aan"] for l in alle.values())}
+        schakelaars = await self._schakelaars(sessie)
+        return {"kamers": kamers, "aantal": len(alle), "aan": sum(l["aan"] for l in alle.values()),
+                "schakelaars": schakelaars, "tellers": dict(self.tellers)}
+
+    # ── schakelaars (dimmer, Smart button, Tap, Tap dial, wandmodule): elke druk telt op, voor Automatisering ──
+    tellers = None
+    vorige = None
+
+    async def _schakelaars(self, sessie):
+        if self.tellers is None:
+            self.tellers, self.vorige = {}, {}
+        try:
+            async with sessie.get(self._url("sensors"), ssl=False, timeout=T) as r:
+                sensoren = await r.json(content_type=None)
+        except Exception:                                  # noqa: BLE001 – lampen gaan voor
+            return self.waarden.get("schakelaars", [])
+        if not isinstance(sensoren, dict):
+            return []
+        uit = []
+        for sid, s in sensoren.items():
+            typ, st = s.get("type") or "", s.get("state") or {}
+            if typ not in ("ZLLSwitch", "ZGPSwitch") or "buttonevent" not in st:
+                continue
+            knop, druk = _knop(typ, st.get("buttonevent"))
+            tijd = st.get("lastupdated")
+            item = {"id": sid, "naam": s.get("name") or sid, "model": s.get("modelid") or "",
+                    "knoppen": _aantal_knoppen(typ, s.get("modelid") or ""), "knop": knop, "druk": druk,
+                    "tijd": tijd if tijd and tijd != "none" else None,
+                    "accu": (s.get("config") or {}).get("battery"), "bereikbaar": (s.get("config") or {}).get("reachable", True)}
+            if sid in self.vorige and tijd and tijd != self.vorige[sid] and knop and druk:
+                for k in (f"{sid}:{knop}:{druk}", f"{sid}:*:{druk}", f"{sid}:{knop}:*", f"{sid}:*:*"):
+                    self.tellers[k] = self.tellers.get(k, 0) + 1
+            self.vorige[sid] = tijd
+            uit.append(item)
+        return sorted(uit, key=lambda x: x["naam"].lower())
 
     async def bedienen(self, sessie, soort, id_, aan=None, bri=None):
         body = {}

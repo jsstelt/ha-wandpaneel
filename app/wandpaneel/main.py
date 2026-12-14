@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "0.87.0"
+VERSIE = "0.88.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -97,7 +97,10 @@ def tekening(naam: str, accu: int = 1, s: float = 1.0):
     s = max(.8, min(1.4, s))
     a, b = svg.find("<!-- schaduw onder het huis -->"), svg.find("<!-- labels onderin")
     if naam.startswith("nu-") and s != 1 and 0 < a < b:
-        svg = (svg[:a] + f'<g transform="translate(440 332) scale({s}) translate(-440 -332)">' + svg[a:b] + "</g>\n  " + svg[b:])
+        # de draden naar links eindigen bij de verre mast in de achtergrond, die niet mee vergroot: eindpunt terugrekenen
+        terug = lambda x, y: f"{440 + (x - 440) / s:.1f} {332 + (y - 332) / s:.1f}"   # noqa: E731
+        deel = svg[a:b].replace("Q642 254 614 246", "Q642 254 " + terug(614, 246)).replace("Q648 270 618 262", "Q648 270 " + terug(618, 262))
+        svg = (svg[:a] + f'<g transform="translate(440 332) scale({s}) translate(-440 -332)">' + deel + "</g>\n  " + svg[b:])
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
@@ -420,6 +423,7 @@ def _automatisering_opties():
         "adax": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("adax") or {}).get("kamers") or []],
         "stofzuiger": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("roborock") or {}).get("stofzuigers") or []],
         "dieren": [{"id": str(x["id"]), "naam": x["naam"]} for x in (s.get("surepet") or {}).get("dieren") or []],
+        "schakelaars": [{"id": x["id"], "naam": x["naam"], "knoppen": x.get("knoppen", 1)} for x in hue.get("schakelaars") or []],
     }
 
 
@@ -444,6 +448,7 @@ def state():
         "auto": _auto_met_afstand(lat, lon),
         "ezviz": _ezviz(),
         "belmeldingen": _bellijst() if verzamelaar.bronnen.get("ezviz") else [],
+        "meldingen": _meldingen_nu(),
         "surepet": _adax_achtig("surepet"),
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
@@ -873,7 +878,8 @@ async def meldingen_bewaren(request: Request):
             continue
         item = {"id": str(m.get("id") or "")[:120], "t": float(m.get("t") or _t.time() * 1000),
                 "tekst": str(m.get("tekst") or "")[:120], "sub": str(m.get("sub") or "")[:160],
-                "soort": str(m.get("soort") or "")[:30], "ico": str(m.get("ico") or "bel")[:20]}
+                "soort": str(m.get("soort") or "")[:30], "ico": str(m.get("ico") or "bel")[:20],
+                "ruw": str(m.get("ruw") or "")[:160], "kleur": str(m.get("kleur") or "")[:9]}
         if not item["id"] or not item["tekst"]:
             continue
         if any(x["id"] == item["id"] or (x["tekst"] == item["tekst"] and abs(x["t"] - item["t"]) < 12 * 3600000) for x in log_):
@@ -883,6 +889,26 @@ async def meldingen_bewaren(request: Request):
     log_ = sorted([x for x in log_ if x["t"] > grens], key=lambda x: x["t"])[-300:]
     MELDINGLOG.write_text(json.dumps(log_))
     return {"ok": True}
+
+
+@app.post("/api/meldingen/weg")
+async def melding_weg(request: Request):
+    """Melding weggetikt op een scherm: dan op alle schermen weg (in het logboek blijft hij staan)."""
+    import json
+    mid = str((await request.json()).get("id") or "")
+    log_ = _meldinglog()
+    for x in log_:
+        if x["id"] == mid:
+            x["weg"] = True
+    MELDINGLOG.write_text(json.dumps(log_))
+    return {"ok": True}
+
+
+def _meldingen_nu():
+    """Meldingen voor het dashboard: laatste 7 dagen, niet weggetikt (op elk scherm dezelfde)."""
+    import time as _t
+    grens = (_t.time() - 7 * 86400) * 1000
+    return [{k: x.get(k) for k in ("id", "t", "tekst", "ruw", "ico", "kleur", "soort")} for x in _meldinglog() if x["t"] > grens and not x.get("weg")]
 
 
 @app.get("/api/admin/meldingen")

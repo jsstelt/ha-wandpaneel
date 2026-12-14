@@ -6,7 +6,7 @@ Config (cfg["automatisering"]):
             "acties": [actie, ...]}]
 Actie: {"soort": "hue"|"stekker"|"jablotron"|"muziek"|"tado"|"adax"|"stofzuiger"|"scene"|"melding"|"wacht", ...}
 Trigger: {"soort": "tijd"|"zon_op"|"zon_onder"|"auto_thuis"|"auto_weg"|"auto_vol"|"kat_binnen"|"kat_buiten"|
-          "deurbel"|"apparaat_klaar"|"stofzuiger_klaar"|"teruglevering"|"verbruik"|"prijs_onder", ...}
+          "deurbel"|"apparaat_klaar"|"stofzuiger_klaar"|"teruglevering"|"verbruik"|"prijs_onder"|"schakelaar", ...}
 De motor kijkt elke 5 seconden naar de stand van het huis (dezelfde gegevens als het dashboard) en voert een regel
 uit op het moment dat de trigger waar wordt (niet zolang hij waar blijft).
 """
@@ -76,7 +76,7 @@ def _actie_schoon(a):
 
 
 TRIGGERS = ("tijd", "zon_op", "zon_onder", "auto_thuis", "auto_weg", "auto_vol", "kat_binnen", "kat_buiten", "deurbel",
-            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder")
+            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar")
 
 
 def schoon(d):
@@ -104,6 +104,10 @@ def schoon(d):
             als["w"] = int(_getal(a.get("w"), 1000, 0, 50000))
         if als["soort"] == "prijs_onder":
             als["prijs"] = _getal(a.get("prijs"), 0.1, -2, 5)
+        if als["soort"] == "schakelaar":                  # Hue-schakelaar: welke, welke knop (* = elke), kort of lang (* = beide)
+            als["doel"] = _tekst(a.get("doel"), 40)
+            als["knop"] = str(a.get("knop")) if str(a.get("knop")) in ("1", "2", "3", "4") else "*"
+            als["druk"] = a.get("druk") if a.get("druk") in ("kort", "lang") else "*"
         uit["regels"].append({"id": re.sub(r"[^a-z0-9]", "", str(r.get("id") or ""))[:16] or f"r{int(time.time() * 1000) % 10**9}{len(uit['regels'])}",
                               "naam": _tekst(r.get("naam") or "Regel", 60), "aan": r.get("aan", True) is not False,
                               "als": als, "van": _tijd(r.get("van")), "tot": _tijd(r.get("tot")), "donker": bool(r.get("donker")),
@@ -258,6 +262,11 @@ class Motor:
                 return None
             # teller: elke keer dat een dier binnen/buiten komt, verandert 'sinds'
             return "|".join(f"{d.get('id')}:{d.get('sinds')}" for d in dieren if d.get("binnen") is (k == "kat_binnen")) or False
+        if k == "schakelaar":
+            if not als.get("doel"):
+                return None
+            t = ((s.get("hue") or {}).get("tellers") or {})
+            return t.get(f"{als['doel']}:{als.get('knop', '*')}:{als.get('druk', '*')}", 0)
         if k == "deurbel":
             return ((s.get("ezviz") or {}).get("bel") or {}).get("id")
         if k == "apparaat_klaar":

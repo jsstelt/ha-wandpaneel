@@ -16,6 +16,7 @@ const ICO = {
   bliksem: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   auto: '<path d="M5 16l1.6-5.2A2 2 0 0 1 8.5 9.4h7a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3.5" y="15" width="17" height="4.5" rx="1.5"/><path d="M6 19.5v1.5M18 19.5v1.5"/><circle cx="7.5" cy="17.3" r=".6"/><circle cx="16.5" cy="17.3" r=".6"/><path d="M12 2.5l-1.5 3h3L12 8.5"/>',
   airco: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 5l2.5-1.5M9.5 20.5L12 19l2.5 1.5M3.7 10.2l2.6-.7-.7-2.6M20.3 13.8l-2.6.7.7 2.6M3.7 13.8l2.6.7-.7 2.6M20.3 10.2l-2.6-.7.7-2.6"/>',
+  schakel: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10 7h4M10 17h4M10 12h4"/>',
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   schild: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -196,10 +197,13 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   <defs>
     <radialGradient id="ei-gw"><stop offset="0" style="stop-color:var(--lk-woon,#ffd27a)" stop-opacity=".8"/><stop offset=".45" style="stop-color:var(--lk-woon,#ffd27a)" stop-opacity=".3"/><stop offset="1" style="stop-color:var(--lk-woon,#ffd27a)" stop-opacity="0"/></radialGradient>
     <radialGradient id="ei-gs"><stop offset="0" style="stop-color:var(--lk-slaap,#ffd27a)" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--lk-slaap,#ffd27a)" stop-opacity=".3"/><stop offset="1" style="stop-color:var(--lk-slaap,#ffd27a)" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ei-gz"><stop offset="0" style="stop-color:var(--lk-was,#ffd27a)" stop-opacity=".7"/><stop offset=".45" style="stop-color:var(--lk-was,#ffd27a)" stop-opacity=".25"/><stop offset="1" style="stop-color:var(--lk-was,#ffd27a)" stop-opacity="0"/></radialGradient>
     <linearGradient id="ei-bo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
     <linearGradient id="ei-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lk-buiten,#ffd9a0)" stop-opacity="0"/></linearGradient>
   </defs>
   <g transform="${VOOR_T}">
+  <!-- rook uit de schoorsteen zolang er gas wordt verbruikt -->
+  <g class="ei-rook">${[0, 1, 2, 3].map(i => `<circle cx="500.5" cy="139" r="4" style="animation-delay:-${i * 1.1}s"/>`).join('')}</g>
   <g class="ei-accu">${[586, 592, 598, 604].map((x, i) => `<rect class="led l${i}" x="${x}" y="298.8" width="4.6" height="1.6" rx=".8" fill="#3ddc4a"/>`).join('')}</g>
   <!-- wasmachine en droger: de trommel draait zolang de stekker stroom meet -->
   <clipPath id="ei-trommel-w"><circle cx="524" cy="249.5" r="4.9"/></clipPath><clipPath id="ei-trommel-d"><circle cx="545.5" cy="249" r="5.9"/></clipPath>
@@ -215,13 +219,16 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <circle cx="${cx + 6.6}" cy="238" r=".8" fill="#3ddc4a" class="lampje"/></g>`).join('')}
   <g class="ei-licht">
     <path class="donker woon" d="M456 267H566V329H456Z" fill="#070b16"/>
-    <path class="donker slaap" d="M456 261V241L512 175L566 241V261Z" fill="#070b16"/>
+    <path class="donker slaap" d="M453.5 262V241L509 174.5V262Z" fill="#070b16"/>
+    <path class="donker was" d="M509 262V174.5L512 171L568.5 241V262Z" fill="#070b16"/>
+    <circle class="gloed was" cx="538" cy="226" r="16" fill="url(#ei-gz)"/>
     <circle class="gloed woon" cx="470" cy="302" r="22" fill="url(#ei-gw)"/>
     <path class="kap woon" d="M462 291h16l-3 11h-10z" style="fill:var(--lk-woon,#ffd27a)"/>
     <circle class="gloed slaap" cx="469.2" cy="244" r="13" fill="url(#ei-gs)"/>
     <path class="kap slaap" d="M465.9 240.3h6.6l1.3 4.6h-9.2z" style="fill:var(--lk-slaap,#ffd27a)"/>
-    <g class="bundel"><path d="M322.4 285.2H326.6L333.5 258H315.5Z" fill="url(#ei-bo)"/><path d="M322.4 297.8H326.6L332.5 326H316.5Z" fill="url(#ei-bn)"/>
-      <rect x="322.3" y="284.6" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/><rect x="322.3" y="297.5" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/></g>
+    <rect x="363.4" y="285" width="5.2" height="13.2" rx="1.2" fill="#2b2f36"/><rect x="364.2" y="286" width="3.6" height="11.2" rx=".8" fill="#3a3f48"/>
+    <g class="bundel"><path d="M363.9 285.2H368.1L375 258H357Z" fill="url(#ei-bo)"/><path d="M363.9 297.8H368.1L374 326H358Z" fill="url(#ei-bn)"/>
+      <rect x="363.8" y="284.6" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/><rect x="363.8" y="297.5" width="4.4" height=".9" rx=".4" style="fill:var(--lk-buiten,#ffd9a0)"/></g>
   </g>
   <!-- tv in de woonkamer: beeld en ambilight van 18 tot 23 uur -->
   <defs>
@@ -832,7 +839,15 @@ function huePagina(s) {
       return `<div class="lamprij bewerk${HUE_KEUS.has(l.id) ? ' gekozen' : ''}"><button type="button" class="kies" data-he="kies" data-id="${esc(l.id)}">${stip}${naam}</button>
         ${l.samen ? `<button type="button" class="hknop" data-he="naam" data-id="${esc(l.id)}">Naam</button><button type="button" class="hknop" data-he="los" data-id="${esc(l.id)}">Los</button>` : ''}
         ${pijl('lamp', l.id, -1, 'Eerder', li === 0)}${pijl('lamp', l.id, 1, 'Later', li === k.lampen.length - 1)}</div>`; }).join('');
-    return `<div class="kaart huekaart">${kop}${schuif}<div class="lamplijst">${lampen}</div></div>`; }).join('')}</div>`;
+    return `<div class="kaart huekaart">${kop}${schuif}<div class="lamplijst">${lampen}</div></div>`; }).join('')}</div>` + hueSchakelaars(h);
+}
+// Hue-schakelaars: laatst ingedrukte knop en batterij (gebruik ze bij Instellingen → Automatisering)
+function hueSchakelaars(h) {
+  const sw = h.schakelaars || []; if (!sw.length) return '';
+  const wanneer = t => { if (!t) return 'nog niet gebruikt'; const d = new Date(t + 'Z');
+    return (Date.now() - d < 86400000 ? klokTijd(d) : d.toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'}) + ' ' + klokTijd(d)); };
+  return `<h2>Schakelaars</h2><div class="kaarten">${sw.map(x => `<div class="kaart"><div class="kaartrij">${icoon('schakel', x.bereikbaar === false ? '#8e8e93' : '#ff9f0a')}
+    <div><b>${esc(x.naam)}</b><div class="sub">${x.knop && x.tijd ? `knop ${x.knop}${x.druk === 'lang' ? ' (lang)' : ''} · ` : ''}${wanneer(x.tijd)}${x.accu != null ? ` · batterij ${x.accu}%` : ''}</div></div></div></div>`).join('')}</div>`;
 }
 
 
@@ -1453,12 +1468,18 @@ function meldingenZoeken(s) {
   // naar het logboek op de server (Instellingen → Meldingen); de eerste keer ook wat er al stond
   if (!MELDING_LOG_START) { MELDING_LOG_START = true; MELDING_NAAR_LOG.push(...Object.values(MELDING_BEWAAR).filter(x => !MELDING_NAAR_LOG.includes(x))); }
   if (MELDING_NAAR_LOG.length && !DEMO) {
-    const items = MELDING_NAAR_LOG.splice(0).map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: [meldingSub(x).tijd, meldingSub(x).rest.replace(/ · tik voor foto$/, '')].filter(Boolean).join(' · '), soort: meldingSoort(x.id), ico: x.ico}));
+    const items = MELDING_NAAR_LOG.splice(0).map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: [meldingSub(x).tijd, meldingSub(x).rest.replace(/ · tik voor foto$/, '')].filter(Boolean).join(' · '), soort: meldingSoort(x.id), ico: x.ico, ruw: x.sub || '', kleur: x.kleur || ''}));
     fetch('/api/meldingen', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items})}).catch(() => {});
   }
   for (const [id, m] of Object.entries(MELDING_BEWAAR)) if (MELDING_WEG.has(id) || nu - (m.t || 0) > 7 * 86400000) delete MELDING_BEWAAR[id];
   localStorage.setItem('meldingBewaar', JSON.stringify(MELDING_BEWAAR));
-  return Object.values(MELDING_BEWAAR).filter(m => mag(meldingSoort(m.id))).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
+  // wat de server heeft (alle schermen hetzelfde), aangevuld met wat dit scherm net zelf zag en nog niet op de server staat
+  const server = Array.isArray(s.meldingen) ? s.meldingen.map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: x.ruw || '', ico: x.ico || 'bel', kleur: x.kleur})) : null;
+  let lijst = Object.values(MELDING_BEWAAR);
+  if (server) lijst = server.concat(lijst.filter(m => !server.some(x => x.id === m.id || (x.tekst === m.tekst && Math.abs(x.t - m.t) < 12 * 3600000))));
+  const bels = s.belmeldingen || [];
+  lijst = lijst.map(m => m.id.startsWith('bel:') ? {...m, bel: bels.find(b => 'bel:' + b.id === m.id) || m.bel} : m);
+  return lijst.filter(m => mag(meldingSoort(m.id)) && !MELDING_WEG.has(m.id)).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
 }
 // elk product een eigen kleur voor het bolletje
 const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
@@ -1482,6 +1503,7 @@ function meldingenTekenen(s) {
     const m = MELDINGEN.find(x => x.id === r.dataset.id);
     if (m && m.bel && (m.bel.cam || m.bel.ez) && !ev.target.closest('.mld-x')) { belFotoTonen(m.bel); return; }
     MELDING_WEG.add(r.dataset.id);
+    fetch('/api/meldingen/weg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: r.dataset.id})}).catch(() => {});   // ook op de andere schermen weg
     localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));
     meldingenTekenen(LAATST || {});
   });
@@ -1536,12 +1558,12 @@ function neerslagTekenen(s) {
 }
 
 // ── lampen in de tekening volgen Hue (welke kamer: Instellingen → Uiterlijk; standaard op naam) ──
-const LICHTPLEK = {woon: /woon|living|zitkamer|huiskamer/i, slaap: /slaap|bed/i, buiten: /voordeur|buitenlamp|gevel|entree/i};   // geen 'tuin': dat is tuinverlichting
+const LICHTPLEK = {woon: /woon|living|zitkamer|huiskamer/i, slaap: /slaap|bed/i, was: /was|zolder|bijkeuken|washok|laundry|attic/i, buiten: /voordeur|buitenlamp|gevel|entree/i};   // geen 'tuin': dat is tuinverlichting
 function lichtTekenen(s) {
   const e = document.querySelector('.eieren'); if (!e) return;
   const h = s.hue && s.hue.status === 'ok' ? s.hue : null, keuze = (s.uiterlijk || {}).hue_kamers || {};
   const nacht = !!e.closest('.scene.nacht');
-  for (const plek of ['woon', 'slaap', 'buiten']) {
+  for (const plek of ['woon', 'slaap', 'was', 'buiten']) {
     let aan = plek === 'buiten' ? nacht : true, kleur = '#ffd27a', helder = 1;                   // zonder Hue: warm licht aan, zoals vroeger
     const k = keuze[plek] || '';
     const kamer = h && k !== 'geen' ? (k ? h.kamers.find(x => x.id === k) : h.kamers.find(x => LICHTPLEK[plek].test(x.naam))) : null;
@@ -1643,6 +1665,13 @@ function wasDraait(meters) {
   e.classList.toggle('was', bezig(/was|washer|washing/i));
   e.classList.toggle('droog', bezig(/droger|droog|dryer/i));
 }
+let GAS_STAND = null, GAS_LOOPT = 0;
+function rookTekenen(w) {
+  const e = document.querySelector('.eieren'); if (!e || w.gas == null) return;
+  if (GAS_STAND != null && w.gas > GAS_STAND + 0.0005) GAS_LOOPT = Date.now();
+  GAS_STAND = w.gas;
+  e.classList.toggle('rook', Date.now() - GAS_LOOPT < 10 * 60000 || new URLSearchParams(location.search).get('rook') === 'aan');
+}
 function accuLampjes(w) {
   const e = document.querySelector('.eieren'); if (!e) return;
   const soc = w.accu_soc, laadt = (w.accu || 0) < -5;
@@ -1742,7 +1771,7 @@ function bijwerken(s) {
   paginaTekenen(s);
   neerslagTekenen(s);
   lichtTekenen(s);
-  accuLampjes(s.waarden || {});
+  accuLampjes(s.waarden || {}); rookTekenen(s.waarden || {});
   wasDraait(s.meters || []);
   programmaBijwerken(s.meters || []);
   { const e = document.querySelector('.eieren'); if (e) for (const k of Object.keys(WASNAAM)) { const m = wasMeter(k, s.meters); const ps = m ? programmaStand(m) : {}; e.classList.toggle(k + '-klaar', !!ps.net); e.classList.toggle(k + '-bezig', !!ps.bezig); } }

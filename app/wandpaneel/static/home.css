@@ -411,10 +411,11 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren .gloed,.eieren .kap,.eieren .donker{opacity:0;transition:opacity .8s}
 .eieren.woon-aan .gloed.woon{opacity:var(--lb-woon,1)}
 .eieren.slaap-aan .gloed.slaap{opacity:var(--lb-slaap,1)}
+.eieren.was-aan .gloed.was{opacity:var(--lb-was,1)}
 .eieren.woon-aan .kap.woon,.eieren.slaap-aan .kap.slaap{opacity:.45}
 .scene.nacht .eieren .gloed.woon{r:36px}
 .scene.nacht .eieren .gloed.slaap{r:20px}
-.scene.nacht .eieren:not(.woon-aan) .donker.woon,.scene.nacht .eieren:not(.slaap-aan) .donker.slaap{opacity:.72}
+.scene.nacht .eieren:not(.woon-aan) .donker.woon,.scene.nacht .eieren:not(.slaap-aan) .donker.slaap,.scene.nacht .eieren:not(.was-aan) .donker.was{opacity:.72}
 .eieren .bundel{opacity:0;transition:opacity .8s}
 .eieren.buiten-aan .bundel{opacity:calc(var(--lb-buiten,1) * .55)}
 .scene.nacht .eieren.buiten-aan .bundel{opacity:var(--lb-buiten,1)}
@@ -643,3 +644,11 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .ov-blok{min-width:0}
 .ov-blok.breed{grid-column:1/-1}
 .ov-blok:not(.breed) .kaarten{grid-template-columns:1fr}
+
+/* rook uit de schoorsteen bij gasverbruik */
+.eieren .ei-rook{opacity:0;transition:opacity 2s}
+.eieren.rook .ei-rook{opacity:1}
+.eieren .ei-rook circle{fill:#d9dde3;opacity:0;transform-box:fill-box;transform-origin:center;animation:rookstijg 4.4s ease-out infinite}
+.scene.nacht .eieren .ei-rook circle{fill:#8a929e}
+@keyframes rookstijg{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.55}100%{opacity:0;transform:translate(14px,-34px) scale(2.2)}}
+@media (prefers-reduced-motion:reduce){.eieren .ei-rook circle{animation:none;opacity:.4}}

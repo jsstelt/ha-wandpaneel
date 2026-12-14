@@ -6,7 +6,7 @@ const AU_ACTIES = [['hue', 'Hue-lamp'], ['stekker', 'Stekker (HomeWizard)'], ['j
 const AU_TRIGGERS = [['tijd', 'Op een tijdstip'], ['zon_onder', 'Zonsondergang'], ['zon_op', 'Zonsopkomst'], ['auto_thuis', 'Auto komt thuis'],
   ['auto_weg', 'Auto gaat weg'], ['auto_vol', 'Auto is opgeladen'], ['kat_binnen', 'Kat komt binnen'], ['kat_buiten', 'Kat gaat naar buiten'],
   ['deurbel', 'Er wordt aangebeld'], ['apparaat_klaar', 'Apparaat klaar (wasmachine, droger…)'], ['stofzuiger_klaar', 'Stofzuiger klaar'],
-  ['teruglevering', 'Teruglevering boven'], ['verbruik', 'Verbruik van het net boven'], ['prijs_onder', 'Stroomprijs onder']];
+  ['teruglevering', 'Teruglevering boven'], ['verbruik', 'Verbruik van het net boven'], ['prijs_onder', 'Stroomprijs onder'], ['schakelaar', 'Hue-schakelaar ingedrukt']];
 const AU_ICO = [['lamp', 'Lamp'], ['huis', 'Huis'], ['maan', 'Nacht'], ['zon', 'Ochtend'], ['noot', 'Muziek'], ['film', 'Film'], ['weg', 'Weg'], ['thermo', 'Warmte']];
 const DAGNAAM = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
 
@@ -59,6 +59,12 @@ function auTriggerHtml(r, i) {
   else if (a.soort === 'apparaat_klaar') extra = auKeuze(p + '.doel', a.doel, auLijst('meters'), 'Kies een meter');
   else if (a.soort === 'stofzuiger_klaar') extra = auKeuze(p + '.doel', a.doel, auLijst('stofzuiger'), 'Elke stofzuiger');
   else if (a.soort === 'teruglevering' || a.soort === 'verbruik') extra = `<label class="klein">${auGetal(p + '.w', a.w ?? 1000, 'min="0" step="100"')} W</label>`;
+  else if (a.soort === 'schakelaar') {
+    const sw = ((AU.opties || {}).schakelaars || []).find(x => x.id === a.doel), n = sw ? sw.knoppen : 4;
+    extra = auKeuze(p + '.doel', a.doel, auLijst('schakelaars'), 'Kies een schakelaar')
+      + (n > 1 ? auKeuze(p + '.knop', a.knop || '*', [['*', 'elke knop'], ...Array.from({length: n}, (_, k) => [String(k + 1), 'knop ' + (k + 1)])]) : '')
+      + auKeuze(p + '.druk', a.druk || '*', [['*', 'kort of lang'], ['kort', 'kort drukken'], ['lang', 'lang drukken']]);
+  }
   else if (a.soort === 'prijs_onder') extra = `<label class="klein">€ ${auGetal(p + '.prijs', a.prijs ?? 0.1, 'step="0.01"')} per kWh</label>`;
   return auKeuze(p + '.soort', a.soort || 'tijd', AU_TRIGGERS) + extra;
 }
