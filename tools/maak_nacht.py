@@ -99,7 +99,7 @@ svg, n = re.subn(r"  <!-- ZONLIJN-BEGIN -->.*?<!-- ZONLIJN-EIND -->", "", svg, f
 assert n == 1, "ZONLIJN-markers niet gevonden"
 
 # gedimde gele lijn panelen -> knooppunt weg
-PANEELLIJN = '  <path d="M440 246V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>\n'
+PANEELLIJN = '  <path d="M440 246V249" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>\n'
 assert PANEELLIJN in svg, "gele paneellijn niet gevonden"
 svg = svg.replace(PANEELLIJN, "")
 

@@ -75,13 +75,15 @@ function flowDemping(wens) {
 // bewegende stroomlijnen over de tekening (klassiek = zelfde paden als config/www/paneel/flow-*.svg)
 const STROMEN = {
   klassiek: {
-    'zon':      ['M200 102L428 197M440 246V265', '#ffd54f'],
-    'accu-uit': ['M597 294V276H456', '#1677ff'],
-    'accu-in':  ['M456 276H597V294', '#1677ff'],
-    'net-in':   ['M690 340V355H452Q440 355 440 343V296', '#3ddc4a'],
-    'net-uit':  ['M440 296V343Q440 355 452 355H690V340', '#c158ff'],
-    'auto':     ['M440 296V343Q440 355 428 355H252V337', '#35a7ff'],
-    'airco':    ['M440 296V318H422', '#5ac8fa'],
+    'zon':      ['M200 102L428 197M440 246V249', '#ffd54f'],
+    // accu: door de verdiepingsvloer (y 264) rechts het knooppunt in
+    'accu-uit': ['M597 294V275H570V264H456', '#1677ff'],
+    'accu-in':  ['M456 264H570V275H597V294', '#1677ff'],
+    'net-in':   ['M690 340V355H452Q440 355 440 343V280', '#3ddc4a'],
+    'net-uit':  ['M440 280V343Q440 355 452 355H690V340', '#c158ff'],
+    'auto':     ['M440 280V343Q440 355 428 355H252V337', '#35a7ff'],
+    // airco: links uit het knooppunt, dan omlaag naar de buitenunit (alleen zichtbaar als hij draait)
+    'airco':    ['M424 264H403V306', '#5ac8fa'],
   },
   woning: {
     'zon':      ['M175 80L330 150M390 168V237', '#ffd54f'],
@@ -113,7 +115,7 @@ function autolaag(auto) {
   <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
   <path d="M86 351L110 333M270 333L280 351" stroke="#6b6e73" stroke-width="2"/>
   <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
-  <path d="M440 296V343Q440 355 428 355H252V337" fill="none" stroke="#22507a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M440 280V343Q440 355 428 355H252V337" fill="none" stroke="#22507a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- laadpaal -->
   <rect x="248" y="296" width="12" height="41" rx="3" fill="#eef1f4"/>
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
@@ -145,7 +147,6 @@ function buitenLaag(soort) {
   const [x, y, b, h, r] = wp ? [380, 298, 42, 31, 11] : [386, 306, 34, 23, 8];
   const cx = x + b * .38, cy = y + h / 2;
   return `<svg class="buitenlaag" viewBox="0 0 800 450" aria-hidden="true"><g transform="${VOOR_T}">
-  <path d="M440 296V318H${x + b}" fill="none" stroke="#1f4f63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <ellipse cx="${x + b / 2}" cy="${y + h + 2}" rx="${b * .55}" ry="2.2" fill="#000" opacity=".3"/>
   <rect x="${x + 3}" y="${y + h - 1}" width="4" height="3" fill="#3a3f47"/><rect x="${x + b - 7}" y="${y + h - 1}" width="4" height="3" fill="#3a3f47"/>
   <rect x="${x}" y="${y}" width="${b}" height="${h}" rx="2.5" fill="${wp ? '#c9ced5' : '#eef1f4'}" stroke="#8a9199" stroke-width=".8"/>
@@ -182,7 +183,7 @@ function autoAccuBadge(soort) {
     <path class="flits" d="M-8.2 -2.2L-9.9 .3H-8.6L-9.3 2.3L-7.4 -.5H-8.7Z" fill="#0b1220"/>
     <text class="tekst" x="5.6" y="2.6" font-size="7.4" font-weight="600" fill="#fff" text-anchor="middle"></text></g>`;
 }// knooppunt (bliksem) nog eens boven de bewegende bolletjes, zodat die er niet overheen lopen
-const KNOOP = '<circle cx="440" cy="280" r="16" style="fill:#141618;stroke:#3ddc4a;stroke-width:2.5;animation:none"/><path d="M443.5 269l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" style="fill:#3ddc4a;stroke:none;animation:none"/>';
+const KNOOP = '<circle cx="440" cy="264" r="16" style="fill:#141618;stroke:#3ddc4a;stroke-width:2.5;animation:none"/><path d="M443.5 253l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" style="fill:#3ddc4a;stroke:none;animation:none"/>';
 const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M514 235h20v26h-20Z'], ['droog', 'M535.5 235h20v26h-20Z'],
   ...(heeftAccu() ? [['accu', 'M579 294h36v33h-36Z']] : []), ...(buitenUnit() ? [['airco', 'M380 296h44v36h-44Z']] : [])];
 const tvAan = () => { const t = new URLSearchParams(location.search).get('tv'); if (t) return t === 'aan'; const u = new Date().getHours(); return u >= 18 && u < 23; };
@@ -359,10 +360,12 @@ const SCENE = () => {
   return `<div class="scene sc-${SCENEKEUZE}${heeftAccu() ? '' : ' zonderaccu'}">${tek}
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${(() => {
     const kl = SCENEKEUZE === 'klassiek', flow = (k, d, c) => `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`;
-    const rest = Object.entries(lijnen).filter(([k]) => !weg(k) && !(kl && k === 'zon')).map(([k, [d, c]]) => flow(k, d, c)).join('');
+    const wp = buitenUnit() === 'warmtepomp';     // warmtepomp is groter: midden en bovenkant anders
+    const rest = Object.entries(lijnen).filter(([k]) => !weg(k) && !(kl && k === 'zon'))
+      .map(([k, [d, c]]) => flow(k, kl && k === 'airco' && wp ? 'M424 264H401V298' : d, c)).join('');
     if (!kl) return rest;
     // zonlijn: begint bij de (niet vergrote) zon en eindigt op de vergrote panelen
-    const [px, py] = voorXY(428, 197), [, ky1] = voorXY(440, 246), [, ky2] = voorXY(440, 265);
+    const [px, py] = voorXY(428, 197), [, ky1] = voorXY(440, 246), [, ky2] = voorXY(440, 249);
     return flow('zon', `M200 102L${px} ${py}M440 ${ky1}V${ky2}`, lijnen.zon[1]) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
   })()}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>

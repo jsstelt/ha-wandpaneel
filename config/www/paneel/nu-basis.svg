@@ -188,7 +188,7 @@
   <path d="M200 102L428 197" stroke="#fff1a8" stroke-width="2" stroke-dasharray="3 7" opacity=".7" fill="none"/>
   <!-- ZONLIJN-EIND -->
   <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M690 340V355H452Q440 355 440 343V295" stroke="#2c6b35"/>
+    <path d="M690 340V355H452Q440 355 440 343V279" stroke="#2c6b35"/>
   </g>
 
   <!-- schoorsteen (achter het dak) -->
@@ -378,14 +378,14 @@
   </g>
 
   <!-- vaste lijnen panelen → knooppunt en accu (gedimd) -->
-  <path d="M440 246V265" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M440 246V249" stroke="#8a7a2e" stroke-width="3" stroke-linecap="round"/>
   <!-- ACCU-BEGIN -->
-  <path d="M597 294V276H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M597 294V275H570V264H455" stroke="#22507a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- ACCU-EIND -->
 
   <!-- knooppunt -->
-  <circle cx="440" cy="280" r="16" fill="#141618" stroke="#3ddc4a" stroke-width="2.5"/>
-  <path d="M443.5 269l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" fill="#3ddc4a"/>
+  <circle cx="440" cy="264" r="16" fill="#141618" stroke="#3ddc4a" stroke-width="2.5"/>
+  <path d="M443.5 253l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" fill="#3ddc4a"/>
 
   <!-- NACHT-EXTRA -->
 
