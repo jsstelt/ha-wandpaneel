@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.04.0: tv-kaart toont HDMI als er een externe bron kijkt, in plaats van de laatste zender
 - v1.03.0: tv bedienen bij Overig (aan/uit, volume, zender, home/terug, app openen); blokken bij Overig verplaatsbaar met Volgorde
 - v1.02.0: plugin Philips TV (koppelen met pincode): tv in het huis als hij echt aan staat, kaart bij Overig
 - v0.101.0: wintertekening als er sneeuw ligt en op 1e/2e kerstdag; rook in wolkjes; accu-lijn recht omhoog

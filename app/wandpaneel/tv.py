@@ -164,8 +164,14 @@ class TV(Bron):
                 pkg = (act.get("component") or {}).get("packageName") or ""
                 uit["app"] = APPS.get(pkg) or (pkg.split(".")[-1].capitalize() if pkg else None)
                 if uit["app"] == "Tv":
-                    ch = await self._get(sessie, "activities/tv") or {}
-                    uit["zender"] = (ch.get("channel") or {}).get("name")
+                    # de tv-app speelt ook de HDMI-ingangen af; "context" zegt wat er echt op het scherm staat
+                    # (activities/tv geeft altijd de laatst gekozen zender, ook als er HDMI kijkt)
+                    ctx = (await self._get(sessie, "context") or {}).get("level1") or ""
+                    if ctx.startswith("WatchExtension"):
+                        uit["app"] = "HDMI"
+                    else:
+                        ch = await self._get(sessie, "activities/tv") or {}
+                        uit["zender"] = (ch.get("channel") or {}).get("name")
                 vol = await self._get(sessie, "audio/volume") or {}
                 if "current" in vol:
                     uit.update(volume=vol.get("current"), volume_max=vol.get("max"), stil=bool(vol.get("muted")))
