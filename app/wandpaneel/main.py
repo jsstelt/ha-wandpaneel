@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.15.0"
+VERSIE = "1.20.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1005,7 +1005,7 @@ async def hue_bedienen(soort: str, hid: str, request: Request):
     return {"ok": True}
 
 
-@app.put("/api/accu/sturing")
+@app.api_route("/api/accu/sturing", methods=["PUT", "POST"])
 async def accu_sturing(request: Request):
     """Keuzes voor de thuisaccu vanaf het paneel: sturing aan/uit, laden (zon/goedkoop/beide), ontladen (altijd/duur/nooit)."""
     body = await request.json()

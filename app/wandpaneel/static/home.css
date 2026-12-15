@@ -550,9 +550,23 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 .kp-toetsen button{height:62px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:24px;cursor:pointer}
 .kp-toetsen button[data-kp=ok]{background:#ff453a;font-size:18px;font-weight:700}
 .kp-annuleer{margin-top:14px;border:0;background:none;color:#8ab4ff;font:inherit;font-size:16px;cursor:pointer}
+/* favoriet: kies de Sonos */
+#favkeuze{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:center;backdrop-filter:blur(6px)}
+.fk-doos{background:#1c1c1e;color:#fff;border-radius:22px;padding:20px;width:min(340px,90vw);display:flex;flex-direction:column;gap:8px;text-align:center}
+.fk-kop{font-size:13px;opacity:.6}.fk-naam{font-size:18px;margin-bottom:6px}
+.fk-speler{display:flex;align-items:center;gap:12px;border:0;border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+.fk-speler.vorige{background:rgba(255,255,255,.2)}
+.fk-speler svg{width:22px;height:22px;flex:none;opacity:.8}.fk-speler span{display:flex;flex-direction:column}.fk-speler small{font-size:12px;font-weight:400;opacity:.6}
+.brontegel .favplaat{background:rgba(255,255,255,.08);display:grid;place-items:center}
+.brontegel .favplaat svg{display:block!important;width:42%;height:42%;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.brontegel.actief .favplaat{background:#fff}.brontegel.actief .favplaat svg{stroke:#111;opacity:1}
 /* energieprijzen */
 .prijskaart .grootgetal small{font-size:15px;font-weight:500;opacity:.6;margin-left:6px}
-.prijsgrafiek{display:block;width:100%;height:190px;margin-top:10px}
+.prijsgrafiek{display:block;width:100%;height:190px;margin-top:10px;cursor:pointer;touch-action:pan-y}
+.prijswrap{position:relative}
+.prijsgrafiek rect.gekozen{stroke:#fff;stroke-width:2;opacity:1}
+.prijsbel{position:absolute;top:0;padding:6px 11px;border-radius:12px;background:rgba(20,20,22,.88);color:#fff;pointer-events:none;display:flex;flex-direction:column;align-items:center;line-height:1.2;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap}
+.prijsbel[hidden]{display:none}.prijsbel small{font-size:11px;opacity:.7}.prijsbel b{font-size:17px}
 .rrkaart{display:block;width:100%;height:340px;object-fit:contain;margin:10px 0 4px;padding:8px;box-sizing:border-box;border-radius:12px;background:rgba(0,0,0,.18)}
 /* aanbellen (EZVIZ): foto over klok en weer, met belgolven */
 #belmelding{position:fixed;z-index:60;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 18px 60px rgba(0,0,0,.45);cursor:pointer;
@@ -656,9 +670,9 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .accuseg button{border:0;border-radius:99px;padding:7px 12px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .accuseg button.actief{background:#fff;color:#111}
 /* WiiM: bron kiezen */
-.sonos-p .bronnen{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.sonos-p .bronnen button{border:0;border-radius:99px;padding:6px 11px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.sonos-p .bronnen button.actief{background:#fff;color:#111}
+.bronnen{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.bronnen button{border:0;border-radius:99px;padding:6px 11px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.bronnen button.actief{background:#fff;color:#111}
 /* Sonos-favorieten */
 .favspelers{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.favspelers .sub{margin-right:4px}
 .favspelers .kamerknop{border:0;border-radius:99px;padding:7px 13px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}

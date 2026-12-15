@@ -435,6 +435,13 @@ const KNOP = {
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   stil: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/>',
   luid: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  // bronnen van een WiiM
+  wifi: '<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',
+  bluetooth: '<path d="M7 7l10 10-5 4V3l5 4L7 17"/>',
+  'line-in': '<path d="M12 2v6M9 8h6v5a3 3 0 0 1-6 0zM12 16v6"/>',
+  optical: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
+  hdmi: '<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>',
+  usb: '<path d="M12 2v16M8 6l4-4 4 4M7 12l5 3M17 10l-5 3"/><circle cx="12" cy="20" r="2"/>',
 };
 const knop = (k, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${KNOP[k]}</svg>`;
 
@@ -805,8 +812,25 @@ function prijsKaart(p) {
     <div class="stats">${stat('Laagste vandaag', euro(laag[1]), uurTekst(laag[0]))}${stat('Hoogste vandaag', euro(hoog[1]), uurTekst(hoog[0]))}${stat('Gemiddeld vandaag', euro(gem))}
       ${best ? stat('Goedkoopste uur', uurTekst(best[0]) + '–' + uurTekst(best[0] + 3600), euro(best[1])) : ''}
       ${p.gas != null ? stat('Gas vandaag', euro(p.gas, 2) + ' /m³', p.gas_morgen != null ? 'morgen ' + euro(p.gas_morgen, 2) : '') : ''}</div>
-    <svg class="prijsgrafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stroomprijs per kwartier">${staven}${nuLijn}${labels}</svg></div>`;
+    <div class="prijswrap"><svg class="prijsgrafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stroomprijs per kwartier, tik op een balkje voor de prijs"
+      data-prijzen="${r.map(([t, v]) => t + ':' + v).join(',')}">${staven}${nuLijn}${labels}</svg><div class="prijsbel" hidden></div></div></div>`;
 }
+// prijsgrafiek: tik op een balkje (of veeg erover) → tijd en prijs van dat kwartier
+function prijsTonen(e) {
+  const svg = e.target.closest && e.target.closest('.prijsgrafiek'); if (!svg) return;
+  const r = svg.dataset.prijzen.split(',').map(x => x.split(':').map(Number)), b = svg.getBoundingClientRect();
+  const i = Math.max(0, Math.min(r.length - 1, Math.floor((e.clientX - b.left) / b.width * r.length))), [t, v] = r[i];
+  const bel = svg.parentElement.querySelector('.prijsbel'), dag = new Date(t * 1000).toDateString() === new Date().toDateString() ? '' : 'morgen ';
+  bel.innerHTML = `<small>${dag}${uurTekst(t)}–${uurTekst(t + 900)}</small><b>${euro(v)}</b>`;
+  bel.hidden = false;
+  bel.style.left = Math.max(0, Math.min(b.width - bel.offsetWidth, (i + .5) / r.length * b.width - bel.offsetWidth / 2)) + 'px';
+  svg.querySelectorAll('rect.gekozen').forEach(x => x.classList.remove('gekozen'));
+  svg.querySelectorAll('rect')[i]?.classList.add('gekozen');
+  clearTimeout(bel._t); bel._t = setTimeout(() => { bel.hidden = true; svg.querySelectorAll('rect.gekozen').forEach(x => x.classList.remove('gekozen')); }, 6000);
+  bezig = Date.now();                                    // niet meteen opnieuw tekenen terwijl je kijkt
+}
+document.addEventListener('pointerdown', prijsTonen);
+document.addEventListener('pointermove', e => { if (e.buttons) prijsTonen(e); });
 // Sonos geeft na stoppen soms een interne bron-URI als titel (x-rincon…, x-sonos…, lange tekst zonder spaties): niet tonen
 const sonosRommel = x => x && (/^(x-|aac:|hls|http)|:\/\/|[?&]sid=|^RINCON_/i.test(x) || (x.length > 40 && !/\s/.test(x)));
 const sonosNet = p => p ? {...p, titel: sonosRommel(p.titel) ? '' : p.titel, zender: sonosRommel(p.zender) ? '' : p.zender, artiest: sonosRommel(p.artiest) ? '' : p.artiest} : p;
@@ -817,24 +841,49 @@ function favHalen() {
   FAV_TIJD = Date.now();
   fetch('/api/sonos-favorieten').then(r => r.json()).then(d => { FAV = d.favorieten || []; pgHtml = ''; paginaTekenen(LAATST); }).catch(() => { FAV_TIJD = 0; });
 }
+const FAVSOORT = {radio: 'Radio', lijst: 'Afspeellijst', nummer: 'Nummer'};
+const favTegel = (f, sp) => `<button type="button" class="favtegel" data-fav="${esc(f.id)}"${sp ? ` data-sp="${esc(sp)}"` : ''} data-favnaam="${esc(f.naam)}" aria-label="${esc(f.naam)} afspelen">
+      <span class="favplaat">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
+      <b>${esc(f.naam)}</b><small>${esc(f.dienst || FAVSOORT[f.soort] || '')}</small></button>`;
+// Sonos-favorieten gelden voor elke Sonos: na aantikken kies je de speler. Een WiiM heeft eigen voorkeuzes en bronnen.
 function favorietenBlok() {
   favHalen();
-  // Sonos-favorieten gelden voor elke Sonos; de voorkeuzes van een WiiM alleen voor die WiiM
-  const vanSpeler = p => (FAV || []).filter(f => p.merk === 'sonos' ? f.merk === 'sonos' : f.merk === 'wiim' && f.speler === p.id);
-  const sp = SPELERS.filter(p => p.ok && vanSpeler(p).length); if (!sp.length) return '';
-  const doel = sp.find(p => p.id === FAV_SPELER) || sp.find(p => p.speelt && p.merk === 'sonos') || sp[0];
-  const soort = {radio: 'Radio', lijst: 'Afspeellijst', nummer: 'Nummer'};
-  return `<h2>Favorieten</h2><div class="kaart favkaart"><div class="favspelers"><span class="sub">Speel af op</span>${sp.map(p => `<button type="button" class="kamerknop${p.id === doel.id ? ' actief' : ''}" data-favsp="${esc(p.id)}">${esc(p.naam)}</button>`).join('')}</div>
-    <div class="favlijst">${vanSpeler(doel).map(f => `<button type="button" class="favtegel" data-fav="${esc(f.id)}" data-sp="${esc(doel.id)}" aria-label="${esc(f.naam)} afspelen">
-      <span class="favplaat">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
-      <b>${esc(f.naam)}</b><small>${esc(f.dienst || soort[f.soort] || '')}</small></button>`).join('')}</div></div>`;
+  const sonos = (FAV || []).filter(f => f.merk === 'sonos');
+  let html = sonos.length && SPELERS.some(p => p.ok && p.merk === 'sonos')
+    ? `<h2>Sonos Favorieten</h2><div class="kaart favkaart"><div class="favlijst">${sonos.map(f => favTegel(f)).join('')}</div></div>` : '';
+  for (const p of SPELERS.filter(p => p.ok && p.merk === 'wiim')) {
+    const fav = (FAV || []).filter(f => f.merk === 'wiim' && f.speler === p.id), br = p.bronnen || [];
+    if (!fav.length && br.length < 2) continue;
+    // favorieten en bronnen als tegels naast elkaar; de gekozen bron licht op
+    const bronTegel = x => { const k = String(x.code).toLowerCase(), ic = KNOP[k] ? k : k.startsWith('hdmi') ? 'hdmi' : 'noot';
+      return `<button type="button" class="favtegel brontegel${x.code === p.bron ? ' actief' : ''}" data-sid="${esc(p.id)}" data-sa="bron" data-bron="${esc(x.code)}" aria-label="Bron ${esc(x.naam)}">
+        <span class="favplaat">${knop(ic)}</span><b>${esc(x.naam)}</b><small>${x.code === p.bron ? 'Actieve bron' : 'Bron'}</small></button>`; };
+    html += `<h2>${esc(p.naam)} · WiiM</h2><div class="kaart favkaart"><div class="favlijst">${fav.map(f => favTegel(f, p.id)).join('')}${br.length > 1 ? br.map(bronTegel).join('') : ''}</div></div>`;
+  }
+  return html;
+}
+function favSpelen(f, sp) {
+  f.classList.add('laadt');
+  post(`/api/sonos/${encodeURIComponent(sp)}/favoriet`, {id: f.dataset.fav}).finally(() => setTimeout(() => f.classList.remove('laadt'), 1500));
+}
+// keuzevenster: op welke Sonos afspelen?
+function favKiezen(f) {
+  const sp = SPELERS.filter(p => p.ok && p.merk === 'sonos'); if (!sp.length) return;
+  if (sp.length === 1) return favSpelen(f, sp[0].id);
+  const d = document.createElement('div'); d.id = 'favkeuze';
+  d.innerHTML = `<div class="fk-doos" role="dialog" aria-label="Kies een speler"><div class="fk-kop">Afspelen op</div><b class="fk-naam">${esc(f.dataset.favnaam || '')}</b>
+    ${sp.map(p => `<button type="button" class="fk-speler${p.id === FAV_SPELER ? ' vorige' : ''}" data-fksp="${esc(p.id)}">${knop('noot')}<span>${esc(p.naam)}<small>${esc(p.speelt ? 'speelt nu' + (sonosNet(p).titel ? ': ' + sonosNet(p).titel : '') : /PAUSE/.test(p.stand || '') ? 'gepauzeerd' : 'stil')}</small></span></button>`).join('')}
+    <button type="button" class="kp-annuleer" data-fkuit>Annuleren</button></div>`;
+  d.onclick = e => {
+    const b = e.target.closest('[data-fksp]');
+    if (b) { FAV_SPELER = b.dataset.fksp; localStorage.setItem('fav-speler', FAV_SPELER); favSpelen(f, b.dataset.fksp); }
+    if (b || e.target === d || e.target.closest('[data-fkuit]')) d.remove();
+  };
+  document.body.appendChild(d);
 }
 document.addEventListener('click', e => {
-  const sp = e.target.closest && e.target.closest('[data-favsp]');
-  if (sp) { FAV_SPELER = sp.dataset.favsp; localStorage.setItem('fav-speler', FAV_SPELER); pgHtml = ''; paginaTekenen(LAATST); return; }
   const f = e.target.closest && e.target.closest('[data-fav]'); if (!f || ORDENEN || DEMO) return;
-  f.classList.add('laadt');
-  post(`/api/sonos/${encodeURIComponent(f.dataset.sp)}/favoriet`, {id: f.dataset.fav}).finally(() => setTimeout(() => f.classList.remove('laadt'), 1500));
+  if (f.dataset.sp) favSpelen(f, f.dataset.sp); else favKiezen(f);
 });
 function sonosPagina() {
   return favorietenBlok() + `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(sonosNet).map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">

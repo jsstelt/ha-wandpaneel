@@ -81,6 +81,8 @@ class Sonos(Bron):
                 plaat = _tag(it, "albumArtURI")
                 if plaat.startswith("/"):
                     plaat = f"http://{host}:1400{plaat}"
+                # oude TuneIn-logo's staan nog op een opgeheven cloudfront-adres: zelfde bestand bij TuneIn zelf
+                plaat = re.sub(r"^https?://d1i6vahw24eb07\.cloudfront\.net/(s\d+)q\.gif$", r"http://cdn-radiotime-logos.tunein.com/\1q.png", plaat)
                 uri = html.unescape(res.group(1)) if res else ""
                 if fid and uri:
                     soort = "lijst" if uri.startswith("x-rincon-cpcontainer:") else \
