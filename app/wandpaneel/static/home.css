@@ -677,6 +677,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .favspelers{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.favspelers .sub{margin-right:4px}
 .favspelers .kamerknop{border:0;border-radius:99px;padding:7px 13px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .favspelers .kamerknop.actief{background:#fff;color:#111}
+.favnaast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.favnaast>.kaart{margin:0}
 .favlijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
 .favtegel{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}
 .favplaat{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.08);margin-bottom:6px}

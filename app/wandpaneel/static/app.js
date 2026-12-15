@@ -858,8 +858,9 @@ const favTegel = (f, sp) => `<button type="button" class="favtegel" data-fav="${
 function favorietenBlok() {
   favHalen();
   const sonos = (FAV || []).filter(f => f.merk === 'sonos');
+  // één blok "Favorieten": Sonos en elke WiiM als kaart naast elkaar (alleen Sonos: over de hele breedte)
   let html = sonos.length && SPELERS.some(p => p.ok && p.merk === 'sonos')
-    ? `<h2>Sonos Favorieten</h2><div class="kaart favkaart"><div class="favlijst">${sonos.map(f => favTegel(f)).join('')}</div></div>` : '';
+    ? `<div class="kaart favkaart"><div class="kaartkop">Sonos Favorieten</div><div class="favlijst">${sonos.map(f => favTegel(f)).join('')}</div></div>` : '';
   for (const p of SPELERS.filter(p => p.ok && p.merk === 'wiim')) {
     const fav = (FAV || []).filter(f => f.merk === 'wiim' && f.speler === p.id), br = p.bronnen || [];
     if (!fav.length && br.length < 2) continue;
@@ -867,9 +868,9 @@ function favorietenBlok() {
     const bronTegel = x => { const k = String(x.code).toLowerCase(), ic = KNOP[k] ? k : k.startsWith('hdmi') ? 'hdmi' : 'noot';
       return `<button type="button" class="favtegel brontegel${x.code === p.bron ? ' actief' : ''}" data-sid="${esc(p.id)}" data-sa="bron" data-bron="${esc(x.code)}" aria-label="Bron ${esc(x.naam)}">
         <span class="favplaat">${knop(ic)}</span><b>${esc(x.naam)}</b><small>${x.code === p.bron ? 'Actieve bron' : 'Bron'}</small></button>`; };
-    html += `<h2>${esc(p.naam)} · WiiM</h2><div class="kaart favkaart"><div class="favlijst">${fav.map(f => favTegel(f, p.id)).join('')}${br.length > 1 ? br.map(bronTegel).join('') : ''}</div></div>`;
+    html += `<div class="kaart favkaart"><div class="kaartkop">${esc(p.naam)} · WiiM</div><div class="favlijst">${fav.map(f => favTegel(f, p.id)).join('')}${br.length > 1 ? br.map(bronTegel).join('') : ''}</div></div>`;
   }
-  return html;
+  return html ? `<h2>Favorieten</h2><div class="favnaast">${html}</div>` : '';
 }
 function favSpelen(f, sp) {
   f.classList.add('laadt');
