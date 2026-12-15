@@ -19,6 +19,14 @@ STANDEN_DAGEN = 400
 log = logging.getLogger(__name__)
 
 
+def jaarbegin(maand=1):
+    """Eerste dag van het lopende (contract)jaar: 1 januari, of de 1e van de maand waarin het contract begint."""
+    vandaag = dt.date.today()
+    maand = min(12, max(1, int(maand or 1)))
+    b = vandaag.replace(month=maand, day=1)
+    return b if b <= vandaag else b.replace(year=b.year - 1)
+
+
 class Historie:
     def __init__(self):
         self.reeks = {}        # sleutel -> [[begin, som_w, aantal, kwh], ...]
@@ -75,24 +83,27 @@ class Historie:
         tmp.write_text(json.dumps(self.standen), encoding="utf-8")
         tmp.replace(STANDEN)
 
-    def meter_jaar(self, mid, kwh):
-        """Verbruik van een kWh-meter sinds 1 januari (of sinds de eerste bewaarde dag dit jaar)."""
+    def meter_jaar(self, mid, kwh, maand=1, begin=None):
+        """Verbruik van een kWh-meter sinds het begin van het jaar (1 januari of de eerste dag van de maand waarin
+        het energiecontract begint). `begin`: zelf ingevulde stand {"datum", "kwh"}; anders de eerste bewaarde dag."""
         if kwh is None:
             return None
-        jan = dt.date.today().replace(month=1, day=1).isoformat()
-        dag = next((d for d in sorted(self.standen) if d >= jan and mid in (self.standen[d].get("m") or {})), None)
+        start = jaarbegin(maand).isoformat()
+        if begin and begin.get("datum") == start and begin.get("kwh") is not None:
+            return {"kwh": round(max(0.0, kwh - begin["kwh"]), 2), "vanaf": start, "volledig": True}
+        dag = next((d for d in sorted(self.standen) if d >= start and mid in (self.standen[d].get("m") or {})), None)
         if not dag:
             return None
-        return {"kwh": round(max(0.0, kwh - self.standen[dag]["m"][mid]), 2), "vanaf": dag, "volledig": dag == jan}
+        return {"kwh": round(max(0.0, kwh - self.standen[dag]["m"][mid]), 2), "vanaf": dag, "volledig": dag == start}
 
-    def zelfvoorzienend(self, imp, exp, zon):
+    def zelfvoorzienend(self, imp, exp, zon, maand=1):
         """Per periode: deel van het verbruik in huis dat niet uit het net kwam. Verbruik = import + zon − export
         (de accu laadt en ontlaadt binnen het huis, dat valt over een periode weg)."""
         if imp is None or exp is None or not self.standen:
             return {}
         vandaag = dt.date.today()
         begin = {"dag": vandaag, "week": vandaag - dt.timedelta(days=vandaag.weekday()),
-                 "maand": vandaag.replace(day=1), "jaar": vandaag.replace(month=1, day=1)}
+                 "maand": vandaag.replace(day=1), "jaar": jaarbegin(maand)}
         uit = {}
         for periode, b in begin.items():
             dag = next((d for d in sorted(self.standen) if d >= b.isoformat()), None)

@@ -581,6 +581,12 @@ function histHalen() {
   if (DEMO) { HIST = demoHist(); return; }
   fetch('/api/historie').then(r => r.json()).then(d => { HIST = d; pgHtml = ''; paginaTekenen(LAATST); }).catch(() => {});
 }
+// verbruik dit (contract)jaar van een kWh-meter of stekker; "sinds" zolang het begin van het jaar nog ontbreekt
+function jaarStat(m) {
+  const j = m.jaar; if (!j) return '';
+  const datum = new Date(j.vanaf).toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
+  return stat('Dit jaar', kwh(j.kwh), !j.volledig ? 'sinds ' + datum : j.vanaf.endsWith('-01-01') ? '' : 'vanaf ' + datum);
+}
 function vandaagKwh(sl) {
   const r = HIST && HIST.reeks[sl]; if (!r) return null;
   const mid = new Date().setHours(0, 0, 0, 0) / 1000;
@@ -721,7 +727,7 @@ function hwPagina(s) {
     h += `<h2>kWh-meters</h2><div class="kaarten" data-vl="kwh">${kwhm.map(m => { const [ic, kl] = SOORT[m.soort] || SOORT.stekker, d = m.data || {};
       return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon(ic, kl)}<div><b>${esc(m.naam)}</b><div class="sub">${esc(m.product || '')}</div></div></div>
         ${!m.ok ? '<div class="sub">Niet bereikbaar</div>' : `<div class="stats">${stat('Nu', watt(m.w))}
-        ${m.jaar ? stat('Dit jaar', kwh(m.jaar.kwh), m.jaar.volledig ? '' : 'sinds ' + new Date(m.jaar.vanaf).toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'})) : ''}
+        ${jaarStat(m)}
         ${d.total_power_export_kwh && !['auto', 'airco', 'warmtepomp'].includes(m.soort) ? stat('Terug', kwh(d.total_power_export_kwh)) : ''}
         ${d.active_voltage_v != null ? stat('Spanning', getal(d.active_voltage_v, 0) + ' V') : ''}
         ${d.active_current_a != null ? stat('Stroom', getal(d.active_current_a, 1) + ' A') : ''}
@@ -732,7 +738,7 @@ function hwPagina(s) {
     return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
         <div class="sub">${!m.ok ? 'Niet bereikbaar' : (aan ? 'Aan' : 'Uit') + (m.slot ? ' · op slot' : '')}</div></div>
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
-      ${m.ok ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${stat('Totaal', kwh(m.kwh))}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}</div>`; }).join('')}</div>`
+      ${m.ok ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}</div>`; }).join('')}</div>`
     : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
   return h;
 }

@@ -77,6 +77,8 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.27.0: energiestekkers: verbruik dit jaar i.p.v. totaalstand
+- v1.26.0: instelling 'Jaar begint in' (contractjaar) voor kWh-meters en zelfvoorzienend; zelf ingevulde beginstand per meter
 - v1.25.0: kWh-meters: verbruik dit jaar (dagstanden per meter) i.p.v. totaalstand; geen teruglevering bij airco en auto
 - v1.24.0: stroom in de tekening als lijntjes (lengte naar vermogen) of bolletjes; vaste leiding in de grond grijs; 'WiiM' correct gespeld
 - v1.23.0: Sonos- en WiiM-favorieten naast elkaar in één blok Favorieten (alleen Sonos: hele breedte)
