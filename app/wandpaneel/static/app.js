@@ -1365,7 +1365,7 @@ function dierEnLuik(s) {
   }).join('');
   const accu = (p.luiken || []).filter(l => l.accu != null && l.accu < 25).map(l => `<div class="kaart"><div class="kaartrij">${icoon('accu', '#ff453a')}<div><b>${esc(l.naam)}</b><div class="sub">Batterij bijna leeg (${l.accu} %)</div></div></div></div>`).join('');
   return `<h2>Huisdieren</h2><div class="kaarten"><div class="kaart zmkaart">${kop}
-    <div class="zm-lijst">${pl.slice(0, 6).map(x => `<div class="zm-rij">${x.foto ? `<img src="/api/zeromouse/${encodeURIComponent(x.id)}/foto.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('i'))">` : '<i></i>'}
+    <div class="zm-lijst">${pl.slice(0, 5).map(x => `<div class="zm-rij">${x.foto ? `<img src="/api/zeromouse/${encodeURIComponent(x.id)}/foto.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('i'))">` : '<i></i>'}
       <div><b>${esc(x.kat || x.luik || 'Kat')}</b><div class="sub">${zmTijd(x.tijd)}</div></div><span class="zm-soort" style="--kl:${ZMKLEUR[x.soort] || '#8e8e93'}">${esc(x.soort)}</span></div>`).join('')}</div></div>${accu}</div>`;
 }
 // ZeroMOUSE: laatste passages door het kattenluik, met foto
@@ -1380,7 +1380,7 @@ function zeromouseKaarten(s) {
   if (z.status === 'fout' && !pl.length) return '<h2>Kattenluik</h2>' + leeg('ZeroMOUSE: ' + esc(z.fout));
   if (!pl.length) return '<h2>Kattenluik</h2>' + leeg('ZeroMOUSE: verbinden…');
   return '<h2>Kattenluik</h2><div class="kaarten"><div class="kaart zmkaart"><div class="kaartrij">' + icoon('kat', '#ff9f0a') + `<div><b>${esc((z.luiken || [])[0] || 'ZeroMOUSE')}</b><div class="sub">Laatste passages</div></div></div>
-    <div class="zm-lijst">${pl.slice(0, 6).map(p => `<div class="zm-rij">${p.foto ? `<img src="/api/zeromouse/${encodeURIComponent(p.id)}/foto.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('i'))">` : '<i></i>'}
+    <div class="zm-lijst">${pl.slice(0, 5).map(p => `<div class="zm-rij">${p.foto ? `<img src="/api/zeromouse/${encodeURIComponent(p.id)}/foto.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('i'))">` : '<i></i>'}
       <div><b>${esc(p.kat || p.luik || 'Kat')}</b><div class="sub">${zmTijd(p.tijd)}</div></div><span class="zm-soort" style="--kl:${ZMKLEUR[p.soort] || '#8e8e93'}">${esc(p.soort)}</span></div>`).join('')}</div></div></div>`;
 }
 // kattenfoto op de plek van de deurbelmelding als de ZeroMOUSE een kat ziet binnenkomen (niet bij naar buiten of een hand)
