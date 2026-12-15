@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.30.0">
-<link rel="stylesheet" href="/static/style.css?v=1.30.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.31.0">
+<link rel="stylesheet" href="/static/style.css?v=1.31.0">
 </head>
 <body>
 <div class="admin">
@@ -122,6 +122,15 @@
       <div class="rij" id="hoofdcam-rij"><span>Welke camera</span><select id="hoofdcam"></select></div>
     </div>
 
+    <h2>Back-up van het paneel</h2>
+    <div class="card">
+      <div class="rij"><span>NAS<br><small class="sub" id="bk-nas">–</small></span></div>
+      <div class="rij"><label for="nas-bmap">Map op de NAS<br><small class="sub">Begint met een gedeelde map; submappen maakt het paneel zelf aan</small></label><span style="display:flex;gap:8px;align-items:center"><input type="text" id="nas-bmap" list="bk-mappen" placeholder="kies of typ, bv. /backup/wandpaneel"><datalist id="bk-mappen"></datalist><button type="button" class="knop grijs klein" id="bk-zoek">Mappen</button></span></div>
+      <div class="rij"><span>Elke nacht om 03:30</span><input type="checkbox" class="schakel" id="nas-bnacht"></div>
+      <div class="rij"><button type="button" class="knop grijs klein" id="nas-bnu">Nu back-up naar NAS</button><button type="button" class="knop grijs klein" id="nas-bdown">Download back-up</button></div>
+      <div class="sub" id="nas-bstatus"></div>
+    </div>
+    <p class="voet">Eén zip met alles: de instellingen van alle plugins (ook wachtwoorden en sleutels), automatiseringen, volgorde, historie en meldingen. Hij gaat met het account van <b>Plugin-instellingen → Synology NAS</b> naar de NAS: hier hoef je geen gebruikersnaam of wachtwoord in te vullen. Dat account moet schrijfrechten hebben op de gekozen gedeelde map. Oude back-ups worden niet automatisch verwijderd (± 100 kB per stuk). Download werkt ook zonder NAS.</p>
     <h2>Beheerwachtwoord</h2>
     <div class="card">
       <div class="rij"><span>Wachtwoord vragen<br><small class="sub">Uit: iedereen op je eigen netwerk kan deze instellingen openen</small></span><input type="checkbox" class="schakel" id="ww-aan"></div>
@@ -204,14 +213,6 @@
       <div id="st-nas"></div>
     </div>
     <p class="voet">Lokaal via DSM. Maak bij voorkeur een apart account voor het paneel, zonder tweestapsverificatie. Voor opslag en systeemgegevens moet het in de groep administrators zitten (DSM kent geen alleen-lezen-beheerder). Poort 5000 = http, 5001 = https. Het wachtwoord staat alleen op de server.</p>
-    <h2>Back-up van het paneel</h2>
-    <div class="card">
-      <div class="rij"><label for="nas-bmap">Map op de NAS</label><input type="text" id="nas-bmap" placeholder="/backup/wandpaneel"></div>
-      <div class="rij"><span>Elke nacht om 03:30</span><input type="checkbox" class="schakel" id="nas-bnacht"></div>
-      <div class="rij"><button type="button" class="knop grijs klein" id="nas-bnu">Nu back-up naar NAS</button><button type="button" class="knop grijs klein" id="nas-bdown">Download back-up</button></div>
-      <div class="sub" id="nas-bstatus"></div>
-    </div>
-    <p class="voet">Eén zip met alles: de instellingen van alle plugins (ook wachtwoorden en sleutels), automatiseringen, volgorde, historie en meldingen. De map begint met de gedeelde map (bv. /backup); het account moet daar schrijfrechten hebben. Oude back-ups worden niet automatisch verwijderd (± 100 kB per stuk). Bewaar eerst, daarna werkt "Nu back-up".</p>
     </section>
 
     <section data-plugin="tv">
@@ -419,8 +420,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.30.0"></script>
-<script src="/static/admin.js?v=1.30.0"></script>
-<script src="/static/automatisering.js?v=1.30.0"></script>
+<script src="/static/i18n.js?v=1.31.0"></script>
+<script src="/static/admin.js?v=1.31.0"></script>
+<script src="/static/automatisering.js?v=1.31.0"></script>
 </body>
 </html>

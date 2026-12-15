@@ -231,7 +231,7 @@ async function laden() {
   tvTekenen(d.bronnen.tv);
   { const n = cfg.bronnen.nas || {}, st = d.bronnen.nas;
     $('#nas-host').value = n.host || ''; $('#nas-poort').value = n.poort || 5000; $('#nas-account').value = n.account || '';
-    $('#nas-bmap').value = n.backup_map || ''; $('#nas-bnacht').checked = !!n.backup_nacht; backupStatus(d.backup);
+    $('#nas-bmap').value = n.backup_map || ''; $('#nas-bnacht').checked = !!n.backup_nacht; backupStatus(d.backup); backupMappen(false);
     $('#nas-pw').value = ''; $('#nas-pw').placeholder = n.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
     $('#st-nas').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {model: st.waarden.model, volumes: (st.waarden.volumes || []).length, schijven: (st.waarden.schijven || []).length} : {}}) : ''; }
   tadoTekenen(d.bronnen.tado);
@@ -611,9 +611,24 @@ function backupStatus(b) {
   const t = new Date(b.t * 1000).toLocaleString('nl-NL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
   el.textContent = b.ok ? `Laatste back-up ${t}: ${b.bestand} (${Math.round((b.grootte || 0) / 1000)} kB)` : `Back-up ${t} mislukt: ${b.fout || 'onbekend'}`;
 }
+// NAS-gegevens tonen en de gedeelde mappen in de keuzelijst zetten
+async function backupMappen(open) {
+  try {
+    const d = await api('/api/admin/backup/mappen');
+    $('#bk-nas').textContent = d.host ? `${d.account || '?'} op ${d.host} · ${d.ok ? 'verbonden' : d.aan ? 'niet verbonden' + (d.fout ? ': ' + d.fout : '') : 'plugin staat uit'} · wijzigen bij Plugin-instellingen → Synology NAS`
+      : 'Nog geen NAS ingesteld: zet de plugin Synology NAS aan en vul daar IP-adres, account en wachtwoord in';
+    const l = d.mappen || [];
+    $('#bk-mappen').innerHTML = l.map(m => `<option value="${esc(m.pad)}/wandpaneel">${m.schrijven === false ? 'alleen lezen' : ''}</option>`).join('');
+    if (open) $('#nas-bstatus').textContent = d.melding ? d.melding
+      : l.length ? 'Gedeelde mappen: ' + l.map(m => m.pad + (m.schrijven === false ? ' (alleen lezen)' : '')).join(', ') + '. Tik in het veld om er een te kiezen.' : 'Geen gedeelde mappen gevonden voor dit account.';
+    if (open && l.length) $('#nas-bmap').focus();
+  } catch (e) { if (open) $('#nas-bstatus').textContent = 'Mappen ophalen lukt niet: ' + e.message; }
+}
+$('#bk-zoek').onclick = () => backupMappen(true);
 $('#nas-bnu').onclick = async e => {
+  if (!$('#nas-bmap').value.trim()) { $('#nas-bstatus').textContent = 'Kies eerst een map op de NAS (knop Mappen).'; return; }
   e.target.disabled = true; $('#nas-bstatus').textContent = 'Back-up maken…';
-  try { backupStatus(await api('/api/admin/backup/nas', {method: 'POST'})); }
+  try { backupStatus(await api('/api/admin/backup/nas', {method: 'POST', body: JSON.stringify({map: $('#nas-bmap').value, nacht: $('#nas-bnacht').checked})})); }
   catch (err) { $('#nas-bstatus').textContent = 'Mislukt: ' + err.message; }
   e.target.disabled = false;
 };

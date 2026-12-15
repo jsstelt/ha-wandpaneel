@@ -87,6 +87,24 @@ class Synology(Bron):
                 return None
         return None
 
+    async def gedeelde_mappen(self, sessie):
+        """Gedeelde mappen waar dit account bij kan (File Station), met of er geschreven mag worden."""
+        if not self.paden:
+            await self._api_info(sessie)
+        if not self.sid:
+            await self._inloggen(sessie)
+        d = await self._veilig(sessie, "SYNO.FileStation.List", "list_share", additional='["perm"]', limit=200)
+        if d is None:
+            raise RuntimeError("mappen ophalen lukt niet (File Station niet beschikbaar of geen rechten)")
+        uit = []
+        for s in d.get("shares") or []:
+            perm = ((s.get("additional") or {}).get("perm") or {})
+            schrijf = perm.get("acl", {}).get("write") if isinstance(perm.get("acl"), dict) else None
+            if schrijf is None:
+                schrijf = perm.get("share_right") == "RW" if perm.get("share_right") else None
+            uit.append({"pad": s.get("path") or "/" + s.get("name", ""), "schrijven": schrijf})
+        return sorted(uit, key=lambda x: x["pad"].lower())
+
     async def uploaden(self, sessie, map_, naam, data: bytes):
         """Bestand naar een gedeelde map op de NAS (File Station); maakt de map aan als die er nog niet is."""
         if not self.paden:

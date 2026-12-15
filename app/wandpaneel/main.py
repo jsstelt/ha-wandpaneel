@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.30.0"
+VERSIE = "1.31.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -713,8 +713,35 @@ def backup_download(request: Request):
 
 @app.post("/api/admin/backup/nas")
 async def backup_nas(request: Request):
+    """Nu een back-up naar de NAS. Meegestuurde map/nachtkeuze worden meteen bewaard (eerst Bewaar is niet nodig)."""
     eis_admin(request)
+    try:
+        body = await request.json()
+    except Exception:                               # noqa: BLE001
+        body = {}
+    n = cfg["bronnen"].setdefault("nas", {})
+    if isinstance(body.get("map"), str):
+        m = body["map"].strip()
+        n["backup_map"] = ("/" + m.lstrip("/")) if m else ""
+    if "nacht" in body:
+        n["backup_nacht"] = bool(body["nacht"])
+    config.opslaan(cfg)
     return await _backup_naar_nas()
+
+
+@app.get("/api/admin/backup/mappen")
+async def backup_mappen(request: Request):
+    """Gedeelde mappen op de NAS (voor de keuzelijst bij de back-up) en met welk account het paneel daar inlogt."""
+    eis_admin(request)
+    n, b = cfg["bronnen"].get("nas") or {}, verzamelaar.bronnen.get("nas")
+    info = {"host": n.get("host", ""), "account": n.get("account", ""), "aan": bool(n.get("aan")),
+            "ok": bool(b and b.ok), "fout": (b.fout if b else "")}
+    if not b:
+        return info | {"mappen": [], "melding": "Zet eerst de plugin Synology NAS aan en vul daar IP-adres, account en wachtwoord in"}
+    try:
+        return info | {"mappen": await b.gedeelde_mappen(verzamelaar.sessie)}
+    except Exception as e:                          # noqa: BLE001
+        return info | {"mappen": [], "melding": str(e)[:200]}
 
 
 @app.put("/api/admin/config")
