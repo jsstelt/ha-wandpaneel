@@ -117,7 +117,7 @@ function autolaag(auto) {
   <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
   <path d="M86 351L110 333M270 333L280 351" stroke="#6b6e73" stroke-width="2"/>${SNEEUW() ? sneeuwOprit() : ''}
   <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
-  <path d="M440 280V343Q440 355 428 355H252V337" fill="none" stroke="#22507a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M440 280V343Q440 355 428 355H252V337" fill="none" stroke="#3a4049" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- laadpaal -->
   <rect x="248" y="296" width="12" height="41" rx="3" fill="#eef1f4"/>
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
@@ -2032,11 +2032,18 @@ function bijwerken(s) {
       const meterW = soort => METERS.filter(m => m.soort === soort && m.ok).reduce((a, m) => a + (m.w || 0), 0);
       const vermogen = {zon: w.zon, 'accu-uit': w.accu, 'accu-in': w.accu, 'net-in': w.net, 'net-uit': w.net,
                         auto: meterW('auto'), airco: meterW('airco') + meterW('warmtepomp')};
+      // streepjes van vaste lengte; meer vermogen = dichter op elkaar. Vijf standen, en alleen bij een andere stand
+      // aanpassen: elke wijziging laat de animatie opnieuw beginnen, met kleine schommelingen zou hij steeds verspringen.
+      const NIVEAU = [[0, 26], [400, 16], [1000, 10], [2000, 6], [3500, 3.5]];                     // [vanaf W, ruimte tussen streepjes]
       sc.querySelectorAll('.flow').forEach(f => {
-        const W = Math.abs(vermogen[f.dataset.f] || 0), L = Math.max(2, Math.min(26, 2 + W / 110));   // 100 W kort, 2,5 kW lang
-        const st = f.querySelector('.stip'), p = L + 10;
-        st.style.strokeDasharray = `${L.toFixed(1)} 10`; st.style.setProperty('--p', p.toFixed(1));
-        st.style.animationDuration = (p / 15).toFixed(2) + 's';                                    // zelfde snelheid als de bolletjes
+        const W = Math.abs(vermogen[f.dataset.f] || 0), n = NIVEAU.filter(([v]) => W >= v).length - 1;
+        const c = f.dataset.niveau == null ? null : +f.dataset.niveau;
+        if (c === n) return;
+        if (c != null && W >= NIVEAU[c][0] * .85 && (!NIVEAU[c + 1] || W < NIVEAU[c + 1][0] * 1.15)) return;   // speling rond de grens
+        f.dataset.niveau = n;
+        const st = f.querySelector('.stip'), gat = NIVEAU[n][1], p = 5 + gat;
+        st.style.strokeDasharray = `5 ${gat}`; st.style.setProperty('--p', p);
+        st.style.animationDuration = (p / 15).toFixed(2) + 's';                                     // zelfde snelheid als de bolletjes
       });
     }
     sc.querySelector('[data-v=soc]').textContent = 'Accu ' + (w.accu_soc == null ? '–' : Math.round(w.accu_soc) + ' %');
