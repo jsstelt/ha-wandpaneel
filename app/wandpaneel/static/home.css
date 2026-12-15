@@ -131,6 +131,16 @@ h2::after{border-color:rgba(255,255,255,.75)}
   .ov-rechts{display:flex;flex-direction:column}
   .ov-rechts .sonos{flex:1}
   /* met de agenda: agenda (en meldingen) krijgt de ruimte, muziek alleen wat hij nodig heeft */
+  /* liggende tablet met scèneknoppen eronder: lucht bovenin de tekening wegsnijden en de ringen kleiner, zodat alles past */
+  @media (max-height:900px){
+  body:has(#scenebalk .sceneknop) .scenekader{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--rand)}
+  body:has(#scenebalk .sceneknop) .scenekader>.scene{margin-top:-5.5%;border:0;border-radius:0}
+  body:has(#scenebalk .sceneknop) .vmeter.ringen{padding:8px 12px;gap:6px}
+  body:has(#scenebalk .sceneknop) .ring svg,body:has(#scenebalk .sceneknop) .ring-tekst{max-width:92px}
+  body:has(#scenebalk .sceneknop) .ring-tekst b{font-size:clamp(22px,2.6vw,28px)}
+  body:has(#scenebalk .sceneknop) .ring-tekst span{font-size:13px;margin-top:2px}
+  body:has(#scenebalk .sceneknop) .ring-naam{font-size:12px;margin-top:4px}
+  }
   /* rechterkolom nooit hoger dan de tekening links (iPad liggend): de agenda/meldingen krimpen en scrollen */
   .overzicht:has(.ov-links .scene)>.ov-rechts{height:0;min-height:100%}
   .ov-rechts:has(.weer.agenda) .weer{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
@@ -157,6 +167,7 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .wi{fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* scèneknoppen onder Nu */
 .scenes{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.ov-links>#scenebalk .scenes{margin:0}
 .sceneknop{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border:0;border-radius:18px;font:inherit;font-size:16px;font-weight:600;color:var(--tekst);cursor:pointer;
   background:var(--kaart,rgba(255,255,255,.55));backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 2px 10px rgba(0,0,0,.08);transition:transform .15s,background .3s}
 .sceneknop .ic{width:36px;height:36px;min-width:36px;background:var(--kleur)}.sceneknop .ic svg{stroke:#fff}

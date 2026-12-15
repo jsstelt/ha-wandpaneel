@@ -486,7 +486,7 @@ const RECHTS = {
         <input type="range" min="0" max="100" id="s-vol" aria-label="Volume"><b id="s-volw">–</b></div></div>`,
 };
 RECHTS.camera = () => `<button type="button" class="kaart hoofdcam" data-camgroot="${esc(HOOFDCAM.id)}"><img data-cam="${esc(HOOFDCAM.id)}" alt=""><span>${esc(HOOFDCAM.naam)}</span></button>`;
-const SCENEBLOK = () => `<div class="ov-links">${SCENE()}
+const SCENEBLOK = () => `<div class="ov-links"><div class="scenekader">${SCENE()}</div>
       <div class="ov-rij">
         <div class="tegel groot" data-t="g-accu">${icoon('accu', '#34c759')}
           <div style="width:100%"><div class="naam">Accu</div><div class="waarde">–</div><div class="balk"><i></i></div><div class="status">–</div></div></div>
@@ -670,7 +670,17 @@ function scenesTekenen(s) {
   const html = l.length ? '<div class="scenes">' + l.map(x => x.type === 'schakelaar'
     ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan ? 'Aan' : x.aan === false ? 'Uit' : '–'}</small></span></button>`
     : `<button type="button" class="sceneknop" data-scene="${esc(x.id)}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span>${esc(x.naam)}</span></button>`).join('') + '</div>' : '';
-  if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; }
+  if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; scenebalkPlaatsen(); }
+}
+addEventListener('resize', () => { clearTimeout(scenebalkPlaatsen.t); scenebalkPlaatsen.t = setTimeout(scenebalkPlaatsen, 200); });
+// knoppen in de linkerkolom (naast muziek, die dan tot onderaan doorloopt); passen ze niet op één regel: over de volle breedte eronder
+function scenebalkPlaatsen() {
+  const el = document.getElementById('scenebalk'), links = document.querySelector('.ov-links'), ov = document.querySelector('.overzicht');
+  if (!el || !links || !ov) return;
+  if (el.parentElement !== links) links.appendChild(el);
+  const knoppen = [...el.querySelectorAll('.sceneknop')];
+  const eenRegel = knoppen.length && knoppen.every(b => b.offsetTop === knoppen[0].offsetTop);
+  if (!eenRegel || getComputedStyle(ov).gridTemplateColumns.split(' ').length < 2) ov.after(el);
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-scene]'); if (!b || b.classList.contains('bezig')) return;

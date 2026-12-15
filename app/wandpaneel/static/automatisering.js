@@ -121,6 +121,10 @@ function auWijzig(e) {
   if (k === 'aan' && el.tagName === 'SELECT') v = !!v;
   if (k === 'soort') { for (const x of Object.keys(o)) delete o[x]; o.soort = v; if (pad.includes('.acties.')) o.aan = true; }   // andere soort: velden opnieuw
   else o[k] = v;
+  if (k === 'type' && v === 'schakelaar' && !(o.schakel || {}).doel) {   // apparaat overnemen uit de eerste passende actie
+    const a = (o.acties || []).find(x => ['hue', 'stekker', 'jablotron'].includes(x.soort) && x.doel);
+    if (a) o.schakel = {soort: a.soort, doel: a.doel};
+  }
   if (k === 'soort' || k === 'stand' || k === 'type' || (k === 'aan' && el.tagName === 'SELECT') || /^regels\.\d+\.aan$/.test(pad)) auTekenen();
   auBewaren();
 }
