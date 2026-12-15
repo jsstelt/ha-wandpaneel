@@ -132,6 +132,10 @@ async def meten(hist, verzamelaar, cfg):
                 hist.meet("p1", p1["active_power_w"], p1.get("total_power_import_kwh"))
                 hist.stand(p1.get("total_power_import_kwh"), p1.get("total_power_export_kwh"),
                            se.waarden.get("zon_kwh") if se and se.ok else None)
+            # thuisaccu: + laden, − ontladen (W), met de lading (%) op de plek van de meterstand
+            an = verzamelaar.bronnen.get("anker")
+            if an and an.ok and an.waarden.get("accu") is not None:
+                hist.meet("accu", -an.waarden["accu"], an.waarden.get("accu_soc"))
             # gas en water: alleen de meterstand (voor "vandaag" in de cirkels op het dashboard)
             if p1.get("total_gas_m3") is not None:
                 hist.meet("gas", 0, p1["total_gas_m3"])

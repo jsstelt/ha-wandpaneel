@@ -90,6 +90,9 @@ class Anker(Bron):
         super().__init__()
         self.cfg = cfg
         self.interval = max(30, int(cfg.get("interval", 60)))
+        self.mb = None
+        if (cfg.get("modbus") or "").strip():
+            self.interval = 5                            # lokaal: vaak uitlezen kan
         self.api = None
         self.details_tijd = 0
         self.login_na = 0                                # na een geweigerde login pas dan opnieuw (unix-tijd)
@@ -113,7 +116,22 @@ class Anker(Bron):
         except OSError:
             pass
 
+    async def _modbus(self):
+        """Lokaal via Modbus TCP (aan te zetten in de Anker-app): elke 5 seconden, zonder Anker-account."""
+        from .modbus import Modbus, anker_lezen
+        if self.mb is None:
+            self.mb = Modbus(self.cfg["modbus"].strip())
+        m = await anker_lezen(self.mb)
+        return {**m, "zon": 0.0, "accu_uit": 0.0, "geen_accu": False, "apparaat": self.cfg.get("naam") or "Solarbank Max AC",
+                "via": "modbus"}
+
+    async def sluiten(self):
+        if getattr(self, "mb", None):
+            await self.mb.sluiten()
+
     async def ophalen(self, sessie):
+        if (self.cfg.get("modbus") or "").strip():
+            return await self._modbus()
         from anker_solix_api import api as solix   # pas laden als Anker aan staat
         if self.api is None:
             if time.time() < self.login_na:
@@ -359,7 +377,7 @@ class Verzamelaar:
                 raise
             except Exception as e:                       # noqa: BLE001 – bron mag nooit de app stoppen
                 bron.mislukt(e)
-                if isinstance(bron, Anker):
+                if isinstance(bron, Anker) and not bron.mb:
                     t = str(e).lower()
                     if bron.api is not None and any(w in t for w in ("26161", "10019", "sign in", "login", "password", "account")):
                         # inloggen geweigerd: niet steeds opnieuw proberen, anders blokkeert Anker het account.

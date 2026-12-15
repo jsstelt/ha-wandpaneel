@@ -9,7 +9,7 @@ const PLUGINS = [
   ['homewizard', 'HomeWizard P1-meter', 'Stroom en gas van de slimme meter · lokaal'],
   ['meters', 'Losse meters (HomeWizard)', 'kWh-meters en Energy Sockets · lokaal'],
   ['solaredge', 'SolarEdge-omvormer', 'Zonnestroom via Modbus TCP · lokaal'],
-  ['anker', 'Anker Solix', 'Thuisaccu en Anker-meter · cloud'],
+  ['anker', 'Anker Solix', 'Thuisaccu en Anker-meter · cloud of lokaal (Modbus)'],
   ['hue', 'Philips Hue', 'Lampen per kamer · lokaal'],
   ['tv', 'Philips TV', 'Staat de tv aan, welke app of zender · lokaal'],
   ['nas', 'Synology NAS', 'Opslag, schijven, systeem en back-ups · lokaal'],
@@ -214,7 +214,7 @@ async function laden() {
   const se = cfg.bronnen.solaredge || {};
   $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
   $('#an-email').value = an.email; $('#an-land').value = an.land;
-  $('#an-int').value = an.interval;
+  $('#an-int').value = an.interval; $('#an-modbus').value = an.modbus || ''; $('#an-cap').value = an.capaciteit || '';
   $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
@@ -313,7 +313,7 @@ $('#opslaan').onclick = async () => {
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
       cameras: {aan: PLUGIN_AAN.cameras, gebruiker: $('#cam-gebruiker').value.trim(), password: $('#cam-pw').value || '__ingevuld__', lijst: CAMLIJST},
-      anker: {aan: PLUGIN_AAN.anker, email: $('#an-email').value.trim(),
+      anker: {aan: PLUGIN_AAN.anker, email: $('#an-email').value.trim(), modbus: $('#an-modbus').value.trim(), capaciteit: +$('#an-cap').value || null,
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
               password: $('#an-pw').value || '__ingevuld__'},

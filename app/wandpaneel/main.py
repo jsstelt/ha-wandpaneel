@@ -14,12 +14,12 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, automatisering, config, hue_indeling, netwerk, zon
+from . import accusturing, auth, automatisering, config, hue_indeling, netwerk, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.13.0"
+VERSIE = "1.14.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -27,6 +27,7 @@ cfg = config.laden()
 verzamelaar = Verzamelaar()
 historie = Historie()
 updates = Updates(VERSIE)
+sturing = accusturing.Sturing()
 
 
 @asynccontextmanager
@@ -40,11 +41,14 @@ async def levensloop(app):
     lijn = asyncio.create_task(_lijnen_starten())  # lijnoverschrijding van de ONVIF-camera's
     nas = asyncio.create_task(_nas_meldingen())    # NAS: schijf vol, schijf niet in orde, back-up mislukt
     bkp = asyncio.create_task(_nachtelijke_backup())  # elke nacht alle instellingen naar de NAS
+    acc = asyncio.create_task(accusturing.lus(sturing, verzamelaar, cfg))   # thuisaccu sturen (als dat aan staat)
     yield
     bel.cancel()
     lijn.cancel()
     nas.cancel()
     bkp.cancel()
+    acc.cancel()
+    await sturing.terug(verzamelaar, cfg)         # bij afsluiten: accu terug naar zijn eigen werkmodus
     if motor.taak:
         motor.taak.cancel()
     meet.cancel()
@@ -635,6 +639,8 @@ def state():
         "zeromouse": _adax_achtig("zeromouse"),
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
+        "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen")} | sturing.status
+                       | {"kan": bool((cfg["bronnen"].get("anker") or {}).get("modbus"))},
         "nas": _adax_achtig("nas"),
         "scenes": [{"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
                    for x in (cfg.get("automatisering") or {}).get("scenes", []) if x.get("dashboard", True)],
@@ -996,6 +1002,26 @@ async def hue_bedienen(soort: str, hid: str, request: Request):
             await b.bedienen(verzamelaar.sessie, soort, hid, body.get("aan"), body.get("bri"))
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"Hue: {e}")
+    return {"ok": True}
+
+
+@app.put("/api/accu/sturing")
+async def accu_sturing(request: Request):
+    """Keuzes voor de thuisaccu vanaf het paneel: sturing aan/uit, laden (zon/goedkoop/beide), ontladen (altijd/duur/nooit)."""
+    body = await request.json()
+    st = cfg.setdefault("accusturing", dict(accusturing.STANDAARD))
+    if body.get("laden") in ("zon", "goedkoop", "beide"):
+        st["laden"] = body["laden"]
+    if body.get("ontladen") in ("altijd", "duur", "nooit"):
+        st["ontladen"] = body["ontladen"]
+    if "aan" in body:
+        if body["aan"] and not (cfg["bronnen"].get("anker") or {}).get("modbus"):
+            raise HTTPException(400, "Vul eerst bij Instellingen → Anker het Modbus-adres van de accu in")
+        st["aan"] = bool(body["aan"])
+        if not st["aan"]:
+            await sturing.terug(verzamelaar, cfg)
+            st["vorige_modus"] = None
+    config.opslaan(cfg)
     return {"ok": True}
 
 

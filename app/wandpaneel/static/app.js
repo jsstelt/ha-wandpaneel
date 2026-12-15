@@ -582,7 +582,7 @@ function vandaagKwh(sl) {
 }
 const GRAFKLEUR = '#bf5af2';
 function grafiek(sl, kleur, fmt = watt) {
-  const r = HIST && HIST.reeks[sl], zon = sl === 'se' || sl.startsWith('se:');   // SolarEdge: opwek
+  const r = HIST && HIST.reeks[sl], zon = sl === 'se' || sl.startsWith('se:'), accu = sl === 'accu';   // SolarEdge: opwek
   const vul = sl === 'water' ? '#64d2ff' : null;                                // water lichtblauw
   if (!r || r.length < 2) return `<div class="graf"><div class="graf-leeg">De grafiek vult zich vanzelf: elke 10 minuten een streepje</div></div>`;
   // Instellingen → Uiterlijk: laatste 24 uur (standaard) of vandaag (van 0:00 tot 24:00, vult zich gedurende de dag)
@@ -593,14 +593,20 @@ function grafiek(sl, kleur, fmt = watt) {
   const x = t => (t - van) / 86400 * W, y = v => H - (v - min) / span * H, y0 = y(0);
   const staven = zicht.map(p => {
     const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), yy = y(p[1]);
-    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${vul || (p[1] < 0 || zon ? '#30d158' : GRAFKLEUR)}"/>`;   // afname paars; teruglevering en zonnepanelen groen
+    const kl = accu ? (p[1] >= 0 ? '#30d158' : '#ff9f0a') : vul || (p[1] < 0 || zon ? '#30d158' : GRAFKLEUR);
+    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${kl}"/>`;   // afname paars; teruglevering en zonnepanelen groen; accu: laden groen, ontladen oranje
   }).join('');
+  // accu: lading (%) als lijn over de staafjes
+  const socLijn = accu ? (() => { const pt = zicht.filter(p => p[2] != null).map(p => `${(x(p[0] + 300)).toFixed(1)},${(H - p[2] / 100 * H).toFixed(1)}`);
+    return pt.length > 1 ? `<polyline points="${pt.join(' ')}" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8" vector-effect="non-scaling-stroke"/>` : ''; })() : '';
   const uren = [];                                       // streepjes om 0, 6, 12 en 18 uur
   for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
   const piek = Math.max(...ws);
-  return `<div class="graf"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span><span>piek ${fmt(piek)}</span></div>
+  const kop = accu ? `<span><i class="gl" style="background:#30d158"></i>laden <i class="gl" style="background:#ff9f0a"></i>ontladen <i class="gl lijn"></i>lading</span>`
+    : `<span>piek ${fmt(piek)}</span>`;
+  return `<div class="graf"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span>${kop}</div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
-      ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}</svg>
+      ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}${socLijn}</svg>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
 }
 // ── auto (Skoda / Volkswagen): accu, bereik en laden ──
@@ -726,7 +732,10 @@ function energiePagina(s) {
     const st = a.accu == null ? '–' : a.accu > 5 ? 'Ontladen · ' + watt(a.accu) : a.accu < -5 ? 'Laden · ' + watt(-a.accu) : 'In rust';
     h += `<h2>Thuisaccu</h2><div class="kaart"><div class="kaartrij">${icoon('accu', '#34c759')}<div><b>${esc(a.apparaat || 'Accu')}</b><div class="sub">${st}</div></div></div>
       <div class="grootgetal">${pct(a.accu_soc)}</div><div class="balk"><i style="width:${a.accu_soc || 0}%"></i></div>
-      <div class="stats">${stat('Naar huis', watt(a.accu_uit))}${stat('Zon op de accu', watt(a.zon))}${stat('Accustroom', watt(a.accu == null ? null : Math.abs(a.accu)), a.accu > 5 ? 'ontladen' : a.accu < -5 ? 'laden' : '')}</div></div>`;
+      <div class="stats">${a.via === 'modbus'
+        ? `${stat('Accustroom', watt(a.accu == null ? null : Math.abs(a.accu)), a.accu > 5 ? 'ontladen' : a.accu < -5 ? 'laden' : 'in rust')}${stat('Werkmodus', esc(a.werkmodus_naam || '–'))}${stat('Gezondheid', pct(a.soh))}${stat('Totaal geladen', getal(a.geladen_kwh, 1) + ' kWh', 'ontladen ' + getal(a.ontladen_kwh, 1) + ' kWh')}`
+        : `${stat('Naar huis', watt(a.accu_uit))}${stat('Zon op de accu', watt(a.zon))}${stat('Accustroom', watt(a.accu == null ? null : Math.abs(a.accu)), a.accu > 5 ? 'ontladen' : a.accu < -5 ? 'laden' : '')}`}</div>
+      ${grafiek('accu', '#34c759')}${accuSturing(s.accusturing)}</div>`;
   }
   if (se) {
     h += `<h2>Zonnepanelen</h2><div class="kaart"><div class="stats">${stat('Nu', watt(w.zon != null ? w.zon : se.zon))}${stat('Omvormers', watt(se.zon))}
@@ -742,6 +751,21 @@ function energiePagina(s) {
   return h || leeg('Geen accu of omvormers ingesteld.');
 }
 
+// thuisaccu sturen: aan/uit en de keuzes voor laden en ontladen (alleen met Modbus)
+function accuSturing(st) {
+  if (!st || !st.kan) return '';
+  const seg = (soort, opties, keuze) => `<div class="segment accuseg">${opties.map(([v, t]) => `<button type="button" class="${v === keuze ? 'actief' : ''}" data-accu="${soort}" data-w="${v}">${t}</button>`).join('')}</div>`;
+  return `<div class="accusturing"><div class="kaartrij"><div><b>Paneel stuurt de accu</b><div class="sub">${esc(st.aan ? st.tekst || '' : 'Uit · de accu volgt de Anker-app')}${st.aan && st.actief && st.setpunt ? ' · ' + (st.setpunt < 0 ? 'laden ' : 'ontladen ') + watt(Math.abs(st.setpunt)) : ''}</div></div>
+      <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button></div>
+    <div class="accukeus${st.aan ? '' : ' uit'}"><span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
+    <span class="sub">Ontladen</span>${seg('ontladen', [['altijd', 'Altijd'], ['duur', 'Bij dure stroom'], ['nooit', 'Nooit']], st.ontladen || 'altijd')}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-accu]'); if (!b || ORDENEN || DEMO) return;
+  const soort = b.dataset.accu, body = soort === 'aan' ? {aan: b.dataset.w === '1'} : {[soort]: b.dataset.w};
+  if (soort === 'aan') b.classList.toggle('aan'); else b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('actief', x === b));
+  post('/api/accu/sturing', body);
+});
 // ── energieprijzen: staafjes per kwartier (vandaag en, vanaf de middag, morgen), kleur van goedkoop naar duur ──
 const euro = (v, d = 3) => v == null ? '–' : '€ ' + getal(v, d);
 const uurTekst = t => new Date(t * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
