@@ -83,6 +83,36 @@ class WiiM(Bron):
     def host(self, sid):
         return next((s["host"].strip() for s in self.spelers if s["id"] == sid), None)
 
+    async def favorieten(self, sessie):
+        """Voorkeuzes (presets) per WiiM: elke 10 minuten opnieuw. id = '<speler>:<nummer>'."""
+        import time
+        if time.time() - getattr(self, "fav_tijd", 0) < 600 and getattr(self, "fav", None) is not None:
+            return self.fav
+        uit = []
+        for s in self.spelers:
+            try:
+                d = json.loads(await opdracht(sessie, s["host"].strip(), "getPresetInfo"))
+            except Exception:                  # noqa: BLE001
+                continue
+            for p in d.get("preset_list") or []:
+                if p.get("name") and p.get("number"):
+                    bron = str(p.get("source") or "")
+                    uit.append({"id": f"{s['id']}:{p['number']}", "naam": p["name"], "plaat": p.get("picurl") or "",
+                                "soort": "radio" if "tunein" in bron.lower() or "radio" in bron.lower() else "lijst",
+                                "dienst": {"newtunein": "TuneIn", "tunein": "TuneIn", "spotify": "Spotify"}.get(bron.lower(), bron),
+                                "speler": s["id"]})
+        self.fav, self.fav_tijd = uit, time.time()
+        return uit
+
+    async def favoriet(self, sessie, sid, fid):
+        host = self.host(sid)
+        if not host:
+            raise KeyError(sid)
+        spl, _, nr = fid.rpartition(":")
+        if spl != sid or not nr.isdigit():
+            raise KeyError(fid)
+        await opdracht(sessie, host, f"MCUKeyShortClick:{int(nr)}")
+
     async def bedienen(self, sessie, sid, actie, waarde=None):
         host = self.host(sid)
         if not host:

@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.11.0"
+VERSIE = "1.12.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -856,22 +856,27 @@ async def wiim_zoeken(request: Request):
 
 @app.get("/api/sonos-favorieten")
 async def sonos_favorieten():
-    b = verzamelaar.bronnen.get("sonos")
-    if not b:
-        return {"favorieten": []}
-    try:
-        lijst = await b.favorieten(verzamelaar.sessie)
-    except Exception:                               # noqa: BLE001
-        lijst = []
-    return {"favorieten": [{k: f[k] for k in ("id", "naam", "soort", "dienst")} | {"plaat": bool(f["plaat"])} for f in lijst]}
+    """Sonos-favorieten (voor alle Sonos-spelers) en de voorkeuzes van elke WiiM (alleen voor die speler)."""
+    uit = []
+    for merk in ("sonos", "wiim"):
+        b = verzamelaar.bronnen.get(merk)
+        if not b:
+            continue
+        try:
+            lijst = await b.favorieten(verzamelaar.sessie)
+        except Exception:                           # noqa: BLE001
+            lijst = []
+        uit += [{k: f[k] for k in ("id", "naam", "soort", "dienst")} | {"merk": merk, "speler": f.get("speler"), "plaat": bool(f["plaat"])}
+                for f in lijst]
+    return {"favorieten": uit}
 
 
 @app.get("/api/sonos-favorieten/plaat")
 async def sonos_fav_plaat(id: str):
     """Plaatje van een favoriet via de server (de bron mag http of een adres op de speler zijn)."""
     import aiohttp
-    b = verzamelaar.bronnen.get("sonos")
-    f = next((x for x in (b.fav if b else []) if x["id"] == id), None)
+    alle = [x for m in ("sonos", "wiim") for x in (getattr(verzamelaar.bronnen.get(m), "fav", None) or [])]
+    f = next((x for x in alle if x["id"] == id), None)
     if not f or not f["plaat"].startswith(("http://", "https://")):
         raise HTTPException(404, "Geen plaatje")
     try:
@@ -887,8 +892,8 @@ async def sonos_fav_plaat(id: str):
 
 
 async def sonos_favoriet(sid: str, request: Request):
-    b = verzamelaar.bronnen.get("sonos")
-    if not b or not b.host(sid):
+    b = _speler_bron(sid)                           # Sonos of WiiM
+    if not b or not hasattr(b, "favoriet"):
         raise HTTPException(404, "Onbekende speler")
     try:
         await b.favoriet(verzamelaar.sessie, sid, str((await request.json()).get("id") or ""))

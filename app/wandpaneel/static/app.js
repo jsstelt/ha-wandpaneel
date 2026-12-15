@@ -795,11 +795,13 @@ function favHalen() {
 }
 function favorietenBlok() {
   favHalen();
-  const sp = SPELERS.filter(p => p.merk === 'sonos' && p.ok); if (!FAV || !FAV.length || !sp.length) return '';
-  const doel = sp.find(p => p.id === FAV_SPELER) || sp.find(p => p.speelt) || sp[0];
+  // Sonos-favorieten gelden voor elke Sonos; de voorkeuzes van een WiiM alleen voor die WiiM
+  const vanSpeler = p => (FAV || []).filter(f => p.merk === 'sonos' ? f.merk === 'sonos' : f.merk === 'wiim' && f.speler === p.id);
+  const sp = SPELERS.filter(p => p.ok && vanSpeler(p).length); if (!sp.length) return '';
+  const doel = sp.find(p => p.id === FAV_SPELER) || sp.find(p => p.speelt && p.merk === 'sonos') || sp[0];
   const soort = {radio: 'Radio', lijst: 'Afspeellijst', nummer: 'Nummer'};
   return `<h2>Favorieten</h2><div class="kaart favkaart"><div class="favspelers"><span class="sub">Speel af op</span>${sp.map(p => `<button type="button" class="kamerknop${p.id === doel.id ? ' actief' : ''}" data-favsp="${esc(p.id)}">${esc(p.naam)}</button>`).join('')}</div>
-    <div class="favlijst">${FAV.map(f => `<button type="button" class="favtegel" data-fav="${esc(f.id)}" data-sp="${esc(doel.id)}" aria-label="${esc(f.naam)} afspelen">
+    <div class="favlijst">${vanSpeler(doel).map(f => `<button type="button" class="favtegel" data-fav="${esc(f.id)}" data-sp="${esc(doel.id)}" aria-label="${esc(f.naam)} afspelen">
       <span class="favplaat">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
       <b>${esc(f.naam)}</b><small>${esc(f.dienst || soort[f.soort] || '')}</small></button>`).join('')}</div></div>`;
 }
