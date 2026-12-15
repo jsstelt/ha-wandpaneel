@@ -583,9 +583,10 @@ function histHalen() {
 }
 // verbruik dit (contract)jaar van een kWh-meter of stekker; "sinds" zolang het begin van het jaar nog ontbreekt
 function jaarStat(m) {
-  const j = m.jaar; if (!j) return '';
-  const datum = new Date(j.vanaf).toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
-  return stat('Dit jaar', kwh(j.kwh), !j.volledig ? 'sinds ' + datum : j.vanaf.endsWith('-01-01') ? '' : 'vanaf ' + datum);
+  const per = (j, naam, gewoon) => { if (!j) return '';
+    const datum = new Date(j.vanaf).toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
+    return stat(naam, kwh(j.kwh), !j.volledig ? 'sinds ' + datum : gewoon(j.vanaf) ? '' : 'vanaf ' + datum); };
+  return per(m.maand, 'Deze maand', d => d.endsWith('-01')) + per(m.jaar, 'Dit jaar', d => d.endsWith('-01-01'));
 }
 function vandaagKwh(sl) {
   const r = HIST && HIST.reeks[sl]; if (!r) return null;

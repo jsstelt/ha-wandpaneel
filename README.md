@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.29.0: startdag van maand/jaar instelbaar; verbruik dit jaar per meter invullen bij Instellingen; 'deze maand' bij kWh-meters en stekkers
 - v1.28.0: lijntjes van vaste lengte, dichter bij meer vermogen (5 standen, zonder verspringen); leiding naar de auto grijs
 - v1.27.0: energiestekkers: verbruik dit jaar i.p.v. totaalstand
 - v1.26.0: instelling 'Jaar begint in' (contractjaar) voor kWh-meters en zelfvoorzienend; zelf ingevulde beginstand per meter

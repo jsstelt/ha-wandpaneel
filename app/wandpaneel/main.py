@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.28.0"
+VERSIE = "1.29.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -619,9 +619,9 @@ def state():
         "uiterlijk": cfg["uiterlijk"],
         "dag": zon.is_dag(lat, lon),
         "waarden": (w := verzamelaar.waarden(cfg)),
-        "zelf": historie.zelfvoorzienend(w.get("import_kwh"), w.get("export_kwh"), w.get("zon_kwh"), cfg["uiterlijk"].get("jaarstart", 1)),
-        "meters": [m | {"jaar": historie.meter_jaar(m["id"], m.get("kwh"), cfg["uiterlijk"].get("jaarstart", 1),
-                                                    (cfg.get("meters_jaarstart") or {}).get(m["id"]))} for m in verzamelaar.meters(cfg)],
+        "zelf": historie.zelfvoorzienend(w.get("import_kwh"), w.get("export_kwh"), w.get("zon_kwh"),
+                                         cfg["uiterlijk"].get("jaarstart", 1), cfg["uiterlijk"].get("startdag", 1)),
+        "meters": _meters_met_periodes(),
         "weer": _bronwaarden("weer"),
         "plaats": cfg["locatie"].get("plaats", ""),
         "sonos": _sonos(),
@@ -1004,6 +1004,43 @@ async def hue_bedienen(soort: str, hid: str, request: Request):
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"Hue: {e}")
     return {"ok": True}
+
+
+def _perioden():
+    from .historie import jaarbegin, maandbegin
+    u = cfg["uiterlijk"]
+    return jaarbegin(u.get("jaarstart", 1), u.get("startdag", 1)), maandbegin(u.get("startdag", 1))
+
+
+def _meters_met_periodes():
+    """kWh-meters en stekkers met het verbruik van dit (contract)jaar en deze (contract)maand."""
+    jaar, maand = _perioden()
+    zelf = cfg.get("meters_jaarstart") or {}
+    uit = []
+    for m in verzamelaar.meters(cfg):
+        j = historie.meter_periode(m["id"], m.get("kwh"), jaar, zelf.get(m["id"]))
+        mnd = historie.meter_periode(m["id"], m.get("kwh"), maand)
+        if j and mnd and mnd["kwh"] > j["kwh"]:          # zelf ingevuld jaarverbruik is leidend
+            mnd["kwh"] = j["kwh"]
+        uit.append(m | {"jaar": j, "maand": mnd})
+    return uit
+
+
+@app.put("/api/admin/jaarverbruik")
+async def jaarverbruik(request: Request):
+    """Zelf ingevuld verbruik dit (contract)jaar per meter {id: kWh | null}: daaruit de stand op de begindag."""
+    eis_admin(request)
+    body = await request.json()
+    jaar, _ = _perioden()
+    nu = {m["id"]: m.get("kwh") for m in verzamelaar.meters(cfg)}
+    zelf = cfg.setdefault("meters_jaarstart", {})
+    for mid, waarde in body.items():
+        if waarde in (None, ""):
+            zelf.pop(mid, None)
+        elif mid in nu and nu[mid] is not None:
+            zelf[mid] = {"datum": jaar.isoformat(), "kwh": round(nu[mid] - max(0.0, float(waarde)), 3)}
+    config.opslaan(cfg)
+    return {"ok": True, "meters": _meters_met_periodes()}
 
 
 @app.api_route("/api/accu/sturing", methods=["PUT", "POST"])

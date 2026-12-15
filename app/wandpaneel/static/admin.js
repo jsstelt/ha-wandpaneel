@@ -196,7 +196,7 @@ async function laden() {
   $('#neerslag').checked = cfg.uiterlijk.neerslag !== false;
   meldingKeuzeTekenen();
   $('#grafiek').value = cfg.uiterlijk.grafiek === 'vandaag' ? 'vandaag' : '24u';
-  $('#jaarstart').value = String(cfg.uiterlijk.jaarstart || 1);
+  $('#jaarstart').value = String(cfg.uiterlijk.jaarstart || 1); $('#startdag').value = cfg.uiterlijk.startdag || 1;
   $('#stroomstijl').value = cfg.uiterlijk.stroomstijl === 'lijntjes' ? 'lijntjes' : 'bolletjes';
   const tk = cfg.uiterlijk.tekening || {};
   for (const k of ['auto', 'accu', 'buiten']) $('#tk-' + k).value = tk[k] || 'auto';
@@ -279,7 +279,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, jaarstart: +$('#jaarstart').value || 1, tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, jaarstart: +$('#jaarstart').value || 1, startdag: Math.min(28, Math.max(1, Math.round(+$('#startdag').value || 1))), tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       zeromouse: {aan: PLUGIN_AAN.zeromouse, email: $('#zm-email').value.trim(), password: $('#zm-pw').value || '__ingevuld__'},
       bambu: {aan: PLUGIN_AAN.bambu, host: $('#bb-host').value.trim(), serie: $('#bb-serie').value.trim(), toegangscode: $('#bb-code').value.trim() || '__ingevuld__'},
@@ -618,6 +618,21 @@ $('#nas-bnu').onclick = async e => {
   e.target.disabled = false;
 };
 $('#nas-bdown').onclick = () => { location.href = '/api/admin/backup'; };
+// verbruik dit (contract)jaar per kWh-meter en stekker zelf invullen (bv. uit de HomeWizard-app)
+$('#jv-open').onclick = async () => {
+  const box = $('#jv-lijst'); if (!box.hidden) { box.hidden = true; return; }
+  const st = await (await fetch('/api/state')).json();
+  const ms = (st.meters || []).filter(m => m.ok && m.kwh != null);
+  box.innerHTML = ms.map(m => `<div class="rij"><label for="jv-${esc(m.id)}">${esc(m.naam)}<br><small class="sub">nu ${m.jaar ? String(m.jaar.kwh).replace('.', ',') + ' kWh' + (m.jaar.volledig ? '' : ' (sinds ' + m.jaar.vanaf.slice(8) + '-' + m.jaar.vanaf.slice(5, 7) + ')') : 'onbekend'}</small></label><input type="number" min="0" step="0.1" id="jv-${esc(m.id)}" data-jv="${esc(m.id)}" placeholder="kWh"></div>`).join('')
+    + `<div class="rij"><span class="sub" id="jv-melding">Vul alleen in wat je weet; leeg laten = niets veranderen.</span><button type="button" class="knop klein" id="jv-zet">Zet verbruik</button></div>`;
+  box.hidden = false;
+  $('#jv-zet').onclick = async () => {
+    const body = {}; box.querySelectorAll('[data-jv]').forEach(i => { if (i.value !== '') body[i.dataset.jv] = +i.value; });
+    if (!Object.keys(body).length) return;
+    try { await api('/api/admin/jaarverbruik', {method: 'PUT', body: JSON.stringify(body)}); box.hidden = true; $('#jv-open').click(); }
+    catch (e) { $('#jv-melding').textContent = 'Opslaan lukt niet: ' + e.message; }
+  };
+};
 // Anker: account aan/uit (velden verbergen) en accu's zoeken via Modbus
 function ankerAccount() { document.querySelectorAll('.an-acc').forEach(el => el.style.display = $('#an-account').checked ? '' : 'none'); }
 $('#an-account').onchange = ankerAccount;
