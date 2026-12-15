@@ -720,8 +720,9 @@ function hwPagina(s) {
   if (kwhm.length) {
     h += `<h2>kWh-meters</h2><div class="kaarten" data-vl="kwh">${kwhm.map(m => { const [ic, kl] = SOORT[m.soort] || SOORT.stekker, d = m.data || {};
       return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon(ic, kl)}<div><b>${esc(m.naam)}</b><div class="sub">${esc(m.product || '')}</div></div></div>
-        ${!m.ok ? '<div class="sub">Niet bereikbaar</div>' : `<div class="stats">${stat('Nu', watt(m.w))}${stat('Totaal', kwh(m.kwh))}
-        ${d.total_power_export_kwh ? stat('Terug', kwh(d.total_power_export_kwh)) : ''}
+        ${!m.ok ? '<div class="sub">Niet bereikbaar</div>' : `<div class="stats">${stat('Nu', watt(m.w))}
+        ${m.jaar ? stat('Dit jaar', kwh(m.jaar.kwh), m.jaar.volledig ? '' : 'sinds ' + new Date(m.jaar.vanaf).toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'})) : ''}
+        ${d.total_power_export_kwh && !['auto', 'airco', 'warmtepomp'].includes(m.soort) ? stat('Terug', kwh(d.total_power_export_kwh)) : ''}
         ${d.active_voltage_v != null ? stat('Spanning', getal(d.active_voltage_v, 0) + ' V') : ''}
         ${d.active_current_a != null ? stat('Stroom', getal(d.active_current_a, 1) + ' A') : ''}
         ${vandaagKwh('m:' + m.id) != null ? stat('Vandaag', kwh(vandaagKwh('m:' + m.id))) : ''}</div>${grafiek('m:' + m.id, kl)}`}</div>`; }).join('')}</div>`;

@@ -59,6 +59,32 @@ class Historie:
         tmp.write_text(json.dumps(self.standen), encoding="utf-8")
         tmp.replace(STANDEN)
 
+    def meterstand(self, mid, kwh):
+        """Eerste stand van vandaag per kWh-meter bewaren (voor "verbruik dit jaar"). Begint de reeks van vandaag
+        rond middernacht, dan nemen we die stand (zo telt de eerste dag ook mee)."""
+        if kwh is None:
+            return
+        vandaag = dt.date.today().isoformat()
+        dag = self.standen.get(vandaag)
+        if dag is None or mid in dag.setdefault("m", {}):
+            return
+        middernacht = dt.datetime.combine(dt.date.today(), dt.time()).timestamp()
+        r = [x for x in self.reeks.get("m:" + mid, []) if x[0] >= middernacht and x[3] is not None]
+        dag["m"][mid] = r[0][3] if r and r[0][0] - middernacht < 1800 else kwh
+        tmp = STANDEN.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.standen), encoding="utf-8")
+        tmp.replace(STANDEN)
+
+    def meter_jaar(self, mid, kwh):
+        """Verbruik van een kWh-meter sinds 1 januari (of sinds de eerste bewaarde dag dit jaar)."""
+        if kwh is None:
+            return None
+        jan = dt.date.today().replace(month=1, day=1).isoformat()
+        dag = next((d for d in sorted(self.standen) if d >= jan and mid in (self.standen[d].get("m") or {})), None)
+        if not dag:
+            return None
+        return {"kwh": round(max(0.0, kwh - self.standen[dag]["m"][mid]), 2), "vanaf": dag, "volledig": dag == jan}
+
     def zelfvoorzienend(self, imp, exp, zon):
         """Per periode: deel van het verbruik in huis dat niet uit het net kwam. Verbruik = import + zon − export
         (de accu laadt en ontlaadt binnen het huis, dat valt over een periode weg)."""
@@ -132,6 +158,9 @@ async def meten(hist, verzamelaar, cfg):
                 hist.meet("p1", p1["active_power_w"], p1.get("total_power_import_kwh"))
                 hist.stand(p1.get("total_power_import_kwh"), p1.get("total_power_export_kwh"),
                            se.waarden.get("zon_kwh") if se and se.ok else None)
+                for m in verzamelaar.meters(cfg):                # na de dagstand: per kWh-meter de stand van vandaag
+                    if m["ok"]:
+                        hist.meterstand(m["id"], m["kwh"])
             # thuisaccu: + laden, − ontladen (W), met de lading (%) op de plek van de meterstand
             an = verzamelaar.bronnen.get("anker")
             if an and an.ok and an.waarden.get("accu") is not None:
