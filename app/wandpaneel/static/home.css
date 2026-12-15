@@ -97,6 +97,9 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .scene .stromen .flow[data-f^="accu"] .gloed{stroke:#0b1733;opacity:.6;stroke-width:5.5}
 .scene .stromen .stip{stroke-width:5;stroke-dasharray:.1 12;animation:stroom .8s linear infinite;filter:drop-shadow(0 0 .6px rgba(0,10,40,.95)) drop-shadow(0 0 1.6px var(--c))}   /* donker randje: in de warm verlichte kamer bleef blauw anders niet blauw */
 @keyframes stroom{from{stroke-dashoffset:12.1}to{stroke-dashoffset:0}}
+/* lijntjes: streepjes waarvan de lengte met het vermogen meegroeit (lengte en tempo zet app.js per lijn) */
+.scene.lijntjes .stromen .stip{stroke-width:3.2;stroke-linecap:round;animation-name:stroomlijn}
+@keyframes stroomlijn{from{stroke-dashoffset:var(--p,12)}to{stroke-dashoffset:0}}
 .scene .tek,.scene .tek svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* ── overzicht: tekening links, klok/weer/muziek rechts (zoals de eerdere indeling) ── */
@@ -678,7 +681,7 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .favspelers .kamerknop{border:0;border-radius:99px;padding:7px 13px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .favspelers .kamerknop.actief{background:#fff;color:#111}
 .favnaast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
-.favnaast>.kaart{margin:0}
+.favnaast>.kaart{margin:0}.favkaart .kaartkop{text-transform:none;letter-spacing:0;font-size:14px}   /* "WiiM" blijft zoals het merk het schrijft */
 .favlijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
 .favtegel{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}
 .favplaat{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.08);margin-bottom:6px}

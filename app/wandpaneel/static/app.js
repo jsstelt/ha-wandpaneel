@@ -2018,6 +2018,20 @@ function bijwerken(s) {
     const aan = flowDemping({'auto': laadt, 'airco': koelt, 'zon': (w.zon || 0) > 5, 'accu-uit': (w.accu || 0) > 40, 'accu-in': (w.accu || 0) < -40,
                  'net-in': (w.net || 0) > 40, 'net-uit': (w.net || 0) < -40});
     sc.querySelectorAll('.flow').forEach(f => f.classList.toggle('aan', !!aan[f.dataset.f]));
+    // Instellingen → Stroom in de tekening: lijntjes (lengte naar het vermogen) in plaats van bolletjes
+    const lijntjes = ((s.uiterlijk || {}).stroomstijl) === 'lijntjes';
+    sc.classList.toggle('lijntjes', lijntjes);
+    if (lijntjes) {
+      const meterW = soort => METERS.filter(m => m.soort === soort && m.ok).reduce((a, m) => a + (m.w || 0), 0);
+      const vermogen = {zon: w.zon, 'accu-uit': w.accu, 'accu-in': w.accu, 'net-in': w.net, 'net-uit': w.net,
+                        auto: meterW('auto'), airco: meterW('airco') + meterW('warmtepomp')};
+      sc.querySelectorAll('.flow').forEach(f => {
+        const W = Math.abs(vermogen[f.dataset.f] || 0), L = Math.max(2, Math.min(26, 2 + W / 110));   // 100 W kort, 2,5 kW lang
+        const st = f.querySelector('.stip'), p = L + 10;
+        st.style.strokeDasharray = `${L.toFixed(1)} 10`; st.style.setProperty('--p', p.toFixed(1));
+        st.style.animationDuration = (p / 15).toFixed(2) + 's';                                    // zelfde snelheid als de bolletjes
+      });
+    }
     sc.querySelector('[data-v=soc]').textContent = 'Accu ' + (w.accu_soc == null ? '–' : Math.round(w.accu_soc) + ' %');
     for (const k of ['zon', 'huis', 'accu', 'net']) sc.querySelector(`[data-v=${k}]`).textContent = watt(w[k]);
   }

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.23.0">
-<link rel="stylesheet" href="/static/style.css?v=1.23.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.24.0">
+<link rel="stylesheet" href="/static/style.css?v=1.24.0">
 </head>
 <body>
 <div class="admin">
@@ -61,6 +61,7 @@
       <div class="stalen" id="stalen"></div>
       <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
       <div class="rij"><span>Regen en sneeuw op de tekening<br><small class="sub">Als het nu regent of sneeuwt (Buienradar)</small></span><input type="checkbox" class="schakel" id="neerslag"></div>
+      <div class="rij"><label for="stroomstijl">Stroom in de tekening</label><select id="stroomstijl"><option value="bolletjes">Bolletjes</option><option value="lijntjes">Lijntjes (lengte naar vermogen)</option></select></div>
       <div class="rij"><label for="grafiek">Grafieken</label><select id="grafiek"><option value="24u">Laatste 24 uur</option><option value="vandaag">Vandaag (vanaf 0:00)</option></select></div>
       <div class="rij"><span>Auto met laadpaal op de tekening<br><small class="sub">Automatisch: als er een kWh-meter van de soort laadpaal is</small></span><select id="tk-auto"><option value="auto">Automatisch</option><option value="aan">Tonen</option><option value="uit">Verbergen</option></select></div>
       <div class="rij"><span>Thuisaccu op de tekening<br><small class="sub">Automatisch: als er een accu gekoppeld is</small></span><select id="tk-accu"><option value="auto">Automatisch</option><option value="aan">Tonen</option><option value="uit">Verbergen</option></select></div>
@@ -414,8 +415,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.23.0"></script>
-<script src="/static/admin.js?v=1.23.0"></script>
-<script src="/static/automatisering.js?v=1.23.0"></script>
+<script src="/static/i18n.js?v=1.24.0"></script>
+<script src="/static/admin.js?v=1.24.0"></script>
+<script src="/static/automatisering.js?v=1.24.0"></script>
 </body>
 </html>

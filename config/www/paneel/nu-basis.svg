@@ -188,7 +188,7 @@
   <path d="M200 102L428 197" stroke="#fff1a8" stroke-width="2" stroke-dasharray="3 7" opacity=".7" fill="none"/>
   <!-- ZONLIJN-EIND -->
   <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M690 340V355H452Q440 355 440 343V279" stroke="#2c6b35"/>
+    <path d="M690 340V355H452Q440 355 440 343V279" stroke="#3a4049"/>
   </g>
 
   <!-- schoorsteen (achter het dak) -->
