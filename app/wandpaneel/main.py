@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.12.0"
+VERSIE = "1.13.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -822,10 +822,10 @@ async def sonos_bedienen(sid: str, actie: str, request: Request):
     if actie == "favoriet":                         # Sonos-favoriet afspelen (radio, Spotify-lijst …)
         return await sonos_favoriet(sid, request)
     b = _speler_bron(sid)
-    if not b or actie not in ("play", "pause", "next", "previous", "volume", "mute"):
+    if not b or actie not in ("play", "pause", "next", "previous", "volume", "mute", "bron") or (actie == "bron" and b.naam != "wiim"):
         raise HTTPException(404, "Onbekend")
     waarde = None
-    if actie in ("volume", "mute"):
+    if actie in ("volume", "mute", "bron"):
         waarde = (await request.json()).get("waarde")
     try:
         await b.bedienen(verzamelaar.sessie, sid, actie, waarde)

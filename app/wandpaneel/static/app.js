@@ -823,6 +823,7 @@ function sonosPagina() {
       <button type="button" data-sid="${esc(p.id)}" data-sa="next" aria-label="Volgende">${knop('volgende')}</button></div>
     <div class="volume"><button type="button" data-sid="${esc(p.id)}" data-sa="mute" data-w="${p.stil ? 0 : 1}" aria-label="Geluid aan of uit">${knop(p.stil ? 'stil' : 'luid')}</button>
       <input type="range" min="0" max="100" value="${p.volume || 0}" data-svol="${esc(p.id)}" style="--v:${p.volume || 0}%" aria-label="Volume"><b>${p.volume ?? '–'}</b></div>
+    ${(p.bronnen || []).length > 1 ? `<div class="bronnen" role="group" aria-label="Bron">${p.bronnen.map(x => `<button type="button" class="${x.code === p.bron ? 'actief' : ''}" data-sid="${esc(p.id)}" data-sa="bron" data-bron="${esc(x.code)}">${esc(x.naam)}</button>`).join('')}</div>` : ''}
   </div>`).join('')}</div>`;
 }
 
@@ -1470,7 +1471,8 @@ $('#inhoud').addEventListener('click', e => {
   else if (b.dataset.hueG) { b.classList.toggle('aan'); post(`/api/hue/groep/${encodeURIComponent(b.dataset.hueG)}`, {aan: b.dataset.w === '1'}); }
   else if (b.dataset.sid && b.dataset.sa) {
     const a = b.dataset.sa;
-    post(`/api/sonos/${encodeURIComponent(b.dataset.sid)}/${a}`, a === 'mute' ? {waarde: b.dataset.w === '1'} : {});
+    if (a === 'bron') b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('actief', x === b));
+    post(`/api/sonos/${encodeURIComponent(b.dataset.sid)}/${a}`, a === 'mute' ? {waarde: b.dataset.w === '1'} : a === 'bron' ? {waarde: b.dataset.bron} : {});
   }
 });
 $('#inhoud').addEventListener('input', e => {

@@ -20,6 +20,11 @@ _SSL.verify_mode = ssl.CERT_NONE
 # mode uit getPlayerStatus → ingang (zonder titel tonen we waar het geluid vandaan komt)
 INGANGEN = {"31": "Spotify", "32": "TIDAL", "36": "TIDAL", "40": "Line-in", "41": "Bluetooth", "43": "Optisch",
             "45": "Coax", "47": "Line-in 2", "49": "HDMI", "51": "USB", "54": "Phono"}
+# bronnen om naar te wisselen: (code voor switchmode, naam, mode-nummer, bit in plm_support van getStatusEx)
+BRONNEN = [("wifi", "Wi-Fi", None, None), ("bluetooth", "Bluetooth", "41", 0x4), ("line-in", "Line-in", "40", 0x2),
+           ("optical", "Optisch", "43", 0x10), ("co-axial", "Coax", "45", 0x40), ("line-in2", "Line-in 2", "47", 0x100),
+           ("HDMI", "HDMI", "49", 0x2000000), ("udisk", "USB", "51", 0x8)]
+FYSIEK = {m for _, _, m, _ in BRONNEN if m}
 
 
 async def opdracht(sessie, host, cmd, timeout=T):
@@ -48,6 +53,16 @@ class WiiM(Bron):
     def __init__(self, cfg):
         super().__init__()
         self.spelers = [s for s in cfg.get("spelers", []) if s.get("host", "").strip()]
+        self.bronlijst = {}                    # host → [(code, naam)] uit plm_support
+
+    async def _bronnen(self, sessie, host):
+        if host not in self.bronlijst:
+            st = json.loads(await opdracht(sessie, host, "getStatusEx"))
+            plm = int(str(st.get("plm_support") or "0"), 16)
+            amp = "amp" in str(st.get("project") or "").lower() or "ultra" in str(st.get("project") or "").lower()
+            self.bronlijst[host] = [(c, n) for c, n, _, bit in BRONNEN
+                                    if bit is None or plm & bit or (c == "HDMI" and amp)]
+        return self.bronlijst[host]
 
     async def _speler(self, sessie, s):
         host = s["host"].strip()
@@ -66,7 +81,14 @@ class WiiM(Bron):
                 titel = ingang
             hoes = meta.get("albumArtURI") or ""
             stand = st.get("status", "")
-            return {"ok": True, "merk": "wiim", "naam": s.get("naam") or host, "stand": stand,
+            try:
+                bronnen = await self._bronnen(sessie, host)
+            except Exception:                  # noqa: BLE001
+                bronnen = []
+            mode = str(st.get("mode"))
+            bron = next((c for c, _, m, _ in BRONNEN if m == mode), "wifi" if mode not in FYSIEK else "")
+            return {"bronnen": [{"code": c, "naam": n} for c, n in bronnen], "bron": bron,
+                    "ok": True, "merk": "wiim", "naam": s.get("naam") or host, "stand": stand,
                     "speelt": stand == "play", "volume": int(st.get("vol") or 0), "stil": str(st.get("mute")) == "1",
                     "titel": titel, "artiest": artiest, "album": album,
                     "zender": zender if zender != titel else "", "hoes": hoes if hoes.startswith("http") else "",
@@ -123,6 +145,10 @@ class WiiM(Bron):
             cmd = f"setPlayerCmd:vol:{max(0, min(100, int(waarde)))}"
         elif actie == "mute":
             cmd = f"setPlayerCmd:mute:{1 if waarde else 0}"
+        elif actie == "bron":
+            if waarde not in {c for c, *_ in BRONNEN}:
+                raise ValueError(waarde)
+            cmd = f"setPlayerCmd:switchmode:{waarde}"
         if not cmd:
             raise ValueError(actie)
         await opdracht(sessie, host, cmd)
@@ -134,6 +160,8 @@ class WiiM(Bron):
                 w["volume"] = max(0, min(100, int(waarde)))
             elif actie == "mute":
                 w["stil"] = bool(waarde)
+            elif actie == "bron":
+                w["bron"] = waarde
 
 
 async def zoeken(sessie, net):

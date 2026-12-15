@@ -648,6 +648,10 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .ov-blok .jbknoppen{flex-wrap:wrap}.ov-blok .jbknoppen+.jbknoppen{margin-top:8px}
 .tv-app{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit}
 .tv-app option{color:#000}
+/* WiiM: bron kiezen */
+.sonos-p .bronnen{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sonos-p .bronnen button{border:0;border-radius:99px;padding:6px 11px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.sonos-p .bronnen button.actief{background:#fff;color:#111}
 /* Sonos-favorieten */
 .favspelers{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.favspelers .sub{margin-right:4px}
 .favspelers .kamerknop{border:0;border-radius:99px;padding:7px 13px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
