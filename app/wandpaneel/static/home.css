@@ -131,7 +131,14 @@ h2::after{border-color:rgba(255,255,255,.75)}
   .ov-rechts{display:flex;flex-direction:column}
   .ov-rechts .sonos{flex:1}
   /* met de agenda: agenda (en meldingen) krijgt de ruimte, muziek alleen wat hij nodig heeft */
-  .ov-rechts:has(.weer.agenda) .weer{flex:1}
+  /* rechterkolom nooit hoger dan de tekening links (iPad liggend): de agenda/meldingen krimpen en scrollen */
+  .overzicht:has(.ov-links .scene)>.ov-rechts{height:0;min-height:100%}
+  .ov-rechts:has(.weer.agenda) .weer{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  .ov-rechts:has(.weer.agenda) .weer .wisselvak{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .ov-rechts:has(.weer.agenda) .weer .wisselvak::-webkit-scrollbar{display:none}
+  .ov-rechts .weer.agenda .ag-lijst{gap:5px}
+  .ov-rechts .weer.agenda .ag-tijd{font-size:13px;min-width:44px}
+  .ov-rechts .weer.agenda .ag-t b{font-size:14px}
   .ov-rechts:has(.weer.agenda) .sonos{flex:none}
   .ov-rechts:has(.weer.agenda) .sonos .media{min-height:0}
   .ov-rechts:has(.weer.agenda) .sonos .kamers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
