@@ -77,6 +77,8 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.22.0: pictogram in het venster 'Afspelen op'
+- v1.21.0: zonnepanelen-grafiek alleen van 04:00 tot 23:00 (nacht weggelaten)
 - v1.20.0: duidelijkere pictogrammen op de WiiM-brontegels
 - v1.19.0: logo's van oude TuneIn-favorieten (3FM) via het huidige TuneIn-adres
 - v1.18.0: WiiM-bronnen als tegels naast de WiiM-favorieten

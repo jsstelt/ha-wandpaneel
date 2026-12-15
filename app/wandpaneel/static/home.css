@@ -556,7 +556,7 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 .fk-kop{font-size:13px;opacity:.6}.fk-naam{font-size:18px;margin-bottom:6px}
 .fk-speler{display:flex;align-items:center;gap:12px;border:0;border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
 .fk-speler.vorige{background:rgba(255,255,255,.2)}
-.fk-speler svg{width:22px;height:22px;flex:none;opacity:.8}.fk-speler span{display:flex;flex-direction:column}.fk-speler small{font-size:12px;font-weight:400;opacity:.6}
+.fk-speler svg{width:22px;height:22px;flex:none;opacity:.8;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.fk-speler span{display:flex;flex-direction:column}.fk-speler small{font-size:12px;font-weight:400;opacity:.6}
 .brontegel .favplaat{background:rgba(255,255,255,.08);display:grid;place-items:center}
 .brontegel .favplaat svg{display:block!important;width:42%;height:42%;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .brontegel.actief .favplaat{background:#fff}.brontegel.actief .favplaat svg{stroke:#111;opacity:1}

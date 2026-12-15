@@ -595,9 +595,17 @@ function grafiek(sl, kleur, fmt = watt) {
   // Instellingen → Uiterlijk: laatste 24 uur (standaard) of vandaag (van 0:00 tot 24:00, vult zich gedurende de dag)
   const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag';
   const W = 288, H = 64, nu = Date.now() / 1000, van = vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400, tot = van + 86400;
-  const zicht = r.filter(p => p[0] + 600 > van && p[0] < tot);
+  // zonnepanelen: de nacht (23:00–04:00) weglaten, de tijdas loopt alleen door de dag-uren
+  const DAG = [4, 23], dagTijd = (a, b) => { let s = 0;              // seconden tussen a en b die tussen 04:00 en 23:00 vallen
+    for (let d = new Date(a * 1000).setHours(0, 0, 0, 0) / 1000 - 86400; d < b; d += 86400) {
+      const o = new Date(d * 1000); o.setHours(DAG[0]); const v0 = o / 1000; o.setHours(DAG[1]); const v1 = o / 1000;
+      s += Math.max(0, Math.min(b, v1) - Math.max(a, v0)); }
+    return s; };
+  const binnen = t => { const u = new Date(t * 1000).getHours(); return u >= DAG[0] && u < DAG[1]; };
+  const zicht = r.filter(p => p[0] + 600 > van && p[0] < tot && (!zon || binnen(p[0])));
   const ws = zicht.length ? zicht.map(p => p[1]) : [0], max = Math.max(10, ...ws), min = Math.min(0, ...ws), span = max - min;
-  const x = t => (t - van) / 86400 * W, y = v => H - (v - min) / span * H, y0 = y(0);
+  const totDag = zon ? dagTijd(van, tot) : 86400;
+  const x = t => (zon ? dagTijd(van, t) : t - van) / totDag * W, y = v => H - (v - min) / span * H, y0 = y(0);
   const staven = zicht.map(p => {
     const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), yy = y(p[1]);
     const kl = accu ? (p[1] >= 0 ? '#30d158' : '#ff9f0a') : vul || (p[1] < 0 || zon ? '#30d158' : GRAFKLEUR);
@@ -607,7 +615,8 @@ function grafiek(sl, kleur, fmt = watt) {
   const socLijn = accu ? (() => { const pt = zicht.filter(p => p[2] != null).map(p => `${(x(p[0] + 300)).toFixed(1)},${(H - p[2] / 100 * H).toFixed(1)}`);
     return pt.length > 1 ? `<polyline points="${pt.join(' ')}" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8" vector-effect="non-scaling-stroke"/>` : ''; })() : '';
   const uren = [];                                       // streepjes om 0, 6, 12 en 18 uur
-  for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
+  for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours();
+    if (zon ? u === DAG[0] || u % 6 === 0 && binnen(t) : u % 6 === 0) uren.push([x(t), u]); }
   const piek = Math.max(...ws);
   const kop = accu ? `<span><i class="gl" style="background:#30d158"></i>laden <i class="gl" style="background:#ff9f0a"></i>ontladen <i class="gl lijn"></i>lading</span>`
     : `<span>piek ${fmt(piek)}</span>`;
