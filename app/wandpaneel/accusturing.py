@@ -21,43 +21,64 @@ from .modbus import VERMOGEN, WERKMODUS
 
 log = logging.getLogger("wandpaneel.accu")
 TIK = 5
-STANDAARD = {"aan": False, "laden": "zon", "ontladen": "altijd", "max_laden": 2400, "vorige_modus": None}
+STANDAARD = {"aan": False, "laden": "zon", "ontladen": "altijd", "max_laden": 2400, "vorige_modi": {}}
 
 
 class Sturing:
     def __init__(self):
         self.status = {"actief": False, "tekst": "Uit", "setpunt": 0}
         self.setpunt = 0.0
-        self.geschreven = (None, None, 0.0)      # (modus, vermogen, tijd)
+        self.geschreven = {}                     # host → (modus, vermogen, tijd)
 
     def _bron(self, verzamelaar):
         a = verzamelaar.bronnen.get("anker")
         return a if a and getattr(a, "mb", None) and a.ok else None
 
-    async def _zet(self, mb, modus, vermogen):
-        """Alleen schrijven wat veranderd is, en het vermogen minstens elke 30 s opnieuw (houdt de sturing levend)."""
-        m, v, t = self.geschreven
-        if modus != m:
-            await mb.schrijf16(WERKMODUS, modus)
-        if modus == 3 and (vermogen != v or time.time() - t > 30 or modus != m):
-            await mb.schrijf32(VERMOGEN, int(vermogen))
-        self.geschreven = (modus, vermogen, time.time())
+    async def _zet(self, a, modus, vermogen):
+        """Vermogen verdelen over de accu's (naar wat elk kan laden/ontladen); alleen schrijven wat veranderd is,
+        en het vermogen minstens elke 30 s opnieuw (houdt de sturing levend)."""
+        eenheden = {e["host"]: e for e in a.waarden.get("eenheden") or []}
+        sleutel = "laadbaar" if vermogen < 0 else "ontlaadbaar"
+        kan = {h: max(0, e.get(sleutel) or 0) for h, e in eenheden.items() if h in a.mb}   # alleen bereikbare accu's
+        if not kan:
+            return
+        if sum(kan.values()) <= 0:
+            kan = {h: 1 for h in kan}
+        totaal = sum(kan.values())
+        for h, mb in a.mb.items():
+            if h not in kan:
+                continue
+            v = round(vermogen * kan[h] / totaal / 10) * 10
+            m, vo, t = self.geschreven.get(h, (None, None, 0.0))
+            if modus != m:
+                await mb.schrijf16(WERKMODUS, modus)
+            if modus == 3 and (v != vo or time.time() - t > 30 or modus != m):
+                await mb.schrijf32(VERMOGEN, int(v))
+            self.geschreven[h] = (modus, v, time.time())
 
     async def terug(self, verzamelaar, cfg):
-        """Sturing uit: accu terug naar de werkmodus van daarvoor."""
+        """Sturing uit: elke accu terug naar zijn werkmodus van daarvoor."""
         st = cfg.setdefault("accusturing", dict(STANDAARD))
-        a = self._bron(verzamelaar)
-        vorige = st.get("vorige_modus")
-        if a and self.geschreven[0] == 3:
-            try:
-                await a.mb.schrijf32(VERMOGEN, 0)
-                await a.mb.schrijf16(WERKMODUS, vorige if vorige is not None else 0)
-            except Exception as e:                      # noqa: BLE001
-                log.warning("accu terugzetten: %s", e)
-                return False
-        self.geschreven, self.setpunt = (None, None, 0.0), 0.0
+        a = verzamelaar.bronnen.get("anker")
+        vorige = st.get("vorige_modi") or {}
+        gelukt = True
+        for h, (m, _, _) in list(self.geschreven.items()):
+            mb = (getattr(a, "mb", None) or {}).get(h) if a else None
+            if m == 3 and mb:
+                try:
+                    await mb.schrijf32(VERMOGEN, 0)
+                    await mb.schrijf16(WERKMODUS, vorige.get(h, 0))
+                except Exception as e:                  # noqa: BLE001
+                    log.warning("accu %s terugzetten: %s", h, e)
+                    gelukt = False
+                    continue
+            self.geschreven.pop(h, None)
+        self.setpunt = 0.0
         self.status = {"actief": False, "tekst": "Uit · de accu volgt de Anker-app", "setpunt": 0}
-        return True
+        return gelukt
+
+    def bezig(self):
+        return any(m == 3 for m, _, _ in self.geschreven.values())
 
     @staticmethod
     def _prijzen(verzamelaar):
@@ -96,7 +117,7 @@ class Sturing:
     async def tik(self, verzamelaar, cfg):
         st = cfg.setdefault("accusturing", dict(STANDAARD))
         if not st.get("aan"):
-            if self.geschreven[0] == 3:
+            if self.bezig():
                 await self.terug(verzamelaar, cfg)
             return
         a = self._bron(verzamelaar)
@@ -105,13 +126,16 @@ class Sturing:
         net = p1.get("active_power_w")
         vers = hw and hw.ok and time.time() - hw.tijd < 30 and a and time.time() - a.tijd < 30
         if not a or net is None or not vers:
-            if self.geschreven[0] == 3:
+            if self.bezig():
                 await self.terug(verzamelaar, cfg)
             self.status = {"actief": False, "tekst": "Wacht op de accu (Modbus) en de P1-meter", "setpunt": 0}
             return
         w = a.waarden
-        if st.get("vorige_modus") is None and w.get("werkmodus") is not None and w.get("werkmodus") != 3:
-            st["vorige_modus"] = w["werkmodus"]          # om later terug te zetten
+        vorige = st.setdefault("vorige_modi", {})
+        nieuw = {e["host"]: e["werkmodus"] for e in w.get("eenheden") or []
+                 if e["host"] not in vorige and e.get("werkmodus") not in (None, 3)}
+        if nieuw:                                        # eigen werkmodus van elke accu: om later terug te zetten
+            vorige.update(nieuw)
             from . import config
             config.opslaan(cfg)
         cap = float((cfg["bronnen"].get("anker") or {}).get("capaciteit") or 5)
@@ -124,7 +148,7 @@ class Sturing:
                 self.setpunt += 0.8 * net
             self.setpunt = max(lo, min(hi, self.setpunt))
         doel = round(self.setpunt / 10) * 10
-        await self._zet(a.mb, 3, doel)
+        await self._zet(a, 3, doel)
         self.status = {"actief": True, "tekst": tekst, "setpunt": doel}
 
 

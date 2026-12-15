@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.14.0">
-<link rel="stylesheet" href="/static/style.css?v=1.14.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.15.0">
+<link rel="stylesheet" href="/static/style.css?v=1.15.0">
 </head>
 <body>
 <div class="admin">
@@ -155,16 +155,18 @@
     <section data-plugin="anker">
     <h2>Anker Solix</h2>
     <div class="card">
-      <div class="rij"><label for="an-email">E-mail</label><input type="text" id="an-email" autocomplete="off" placeholder="account@voorbeeld.nl"></div>
-      <div class="rij"><label for="an-pw">Wachtwoord</label><input type="password" id="an-pw" autocomplete="new-password" placeholder="vereist"></div>
-      <div class="rij"><label for="an-land">Land</label><input type="text" id="an-land" maxlength="2"></div>
-      <div class="rij"><label for="an-int">Ophalen elke (s)</label><input type="number" id="an-int" min="30"></div>
-      <div class="rij"><label for="an-modbus">Modbus (IP-adres accu)</label><input type="text" id="an-modbus" placeholder="bv. 192.168.2.66"></div>
-      <div class="rij"><label for="an-cap">Capaciteit accu (kWh)</label><input type="number" id="an-cap" min="1" step="0.1" placeholder="5"></div>
+      <div class="rij"><span>Anker-account gebruiken<br><small class="sub">Uit: alleen lokaal via Modbus</small></span><input type="checkbox" class="schakel" id="an-account"></div>
+      <div class="rij an-acc"><label for="an-email">E-mail</label><input type="text" id="an-email" autocomplete="off" placeholder="account@voorbeeld.nl"></div>
+      <div class="rij an-acc"><label for="an-pw">Wachtwoord</label><input type="password" id="an-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij an-acc"><label for="an-land">Land</label><input type="text" id="an-land" maxlength="2"></div>
+      <div class="rij an-acc"><label for="an-int">Ophalen elke (s)</label><input type="number" id="an-int" min="30"></div>
+      <div class="rij"><label for="an-modbus">Accu's via Modbus (IP-adressen)</label><input type="text" id="an-modbus" placeholder="bv. 192.168.2.66 (meerdere: met komma)"><button type="button" class="knop grijs klein" id="an-zoek">Zoek accu</button></div>
+      <div class="sub" id="an-melding"></div>
+      <div class="rij"><label for="an-cap">Capaciteit, alle accu's samen (kWh)</label><input type="number" id="an-cap" min="1" step="0.1" placeholder="5"></div>
       <div id="st-anker"></div>
     </div>
-    <p class="voet"><b>Modbus</b>: met het IP-adres van de accu leest het paneel hem lokaal uit, elke 5 seconden en zonder Anker-account (aanzetten in de Anker-app: apparaat → instellingen → Three-Party Control → Modbus TCP). Alleen dan kan het paneel de accu ook sturen (Energie → Thuisaccu).</p>
-    <p class="voet">Je gewone Anker-account; de Anker-app blijft ingelogd. Gegevens staan alleen op de server. Zonder accu kan het account al gekoppeld zijn; zodra er een Solarbank bij komt, verschijnen accu en zon vanzelf.</p>
+    <p class="voet"><b>Modbus</b>: met het IP-adres van de accu leest het paneel hem lokaal uit, elke 5 seconden en zonder Anker-account (aanzetten in de Anker-app: apparaat → instellingen → Three-Party Control → Modbus TCP). Alleen dan kan het paneel de accu ook sturen (Energie → Thuisaccu). Meerdere accu's (elk met een eigen IP-adres) worden samengeteld en samen gestuurd. Is er een Modbus-adres, dan gebruikt het paneel het account niet.</p>
+    <p class="voet an-acc">Je gewone Anker-account; de Anker-app blijft ingelogd. Gegevens staan alleen op de server. Zonder accu kan het account al gekoppeld zijn; zodra er een Solarbank bij komt, verschijnen accu en zon vanzelf.</p>
     </section>
 
     <section data-plugin="meters">
@@ -412,8 +414,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.14.0"></script>
-<script src="/static/admin.js?v=1.14.0"></script>
-<script src="/static/automatisering.js?v=1.14.0"></script>
+<script src="/static/i18n.js?v=1.15.0"></script>
+<script src="/static/admin.js?v=1.15.0"></script>
+<script src="/static/automatisering.js?v=1.15.0"></script>
 </body>
 </html>

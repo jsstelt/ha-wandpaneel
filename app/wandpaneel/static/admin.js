@@ -215,6 +215,7 @@ async function laden() {
   $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
   $('#an-email').value = an.email; $('#an-land').value = an.land;
   $('#an-int').value = an.interval; $('#an-modbus').value = an.modbus || ''; $('#an-cap').value = an.capaciteit || '';
+  $('#an-account').checked = an.account !== false; ankerAccount();
   $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
   $('#st-anker').innerHTML = statusHtml(d.bronnen.anker);
@@ -313,7 +314,7 @@ $('#opslaan').onclick = async () => {
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
       cameras: {aan: PLUGIN_AAN.cameras, gebruiker: $('#cam-gebruiker').value.trim(), password: $('#cam-pw').value || '__ingevuld__', lijst: CAMLIJST},
-      anker: {aan: PLUGIN_AAN.anker, email: $('#an-email').value.trim(), modbus: $('#an-modbus').value.trim(), capaciteit: +$('#an-cap').value || null,
+      anker: {aan: PLUGIN_AAN.anker, account: $('#an-account').checked, email: $('#an-email').value.trim(), modbus: $('#an-modbus').value.trim(), capaciteit: +$('#an-cap').value || null,
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
               password: $('#an-pw').value || '__ingevuld__'},
@@ -615,6 +616,20 @@ $('#nas-bnu').onclick = async e => {
   e.target.disabled = false;
 };
 $('#nas-bdown').onclick = () => { location.href = '/api/admin/backup'; };
+// Anker: account aan/uit (velden verbergen) en accu's zoeken via Modbus
+function ankerAccount() { document.querySelectorAll('.an-acc').forEach(el => el.style.display = $('#an-account').checked ? '' : 'none'); }
+$('#an-account').onchange = ankerAccount;
+$('#an-zoek').onclick = async e => {
+  e.target.textContent = 'Zoeken…'; e.target.disabled = true; $('#an-melding').textContent = 'Netwerk doorzoeken (± 10 s)…';
+  try {
+    const l = (await api('/api/admin/anker/zoeken')).accus || [];
+    if (l.length) $('#an-modbus').value = l.map(x => x.host).join(', ');
+    $('#an-melding').textContent = l.length
+      ? `Gevonden: ${l.map(x => `${x.host} (${x.soc} %, ${x.modus})`).join(', ')}. Tik op Bewaar.`
+      : 'Geen accu gevonden. Staat Modbus TCP aan in de Anker-app (apparaat → instellingen → Three-Party Control)?';
+  } catch (err) { $('#an-melding').textContent = 'Zoeken lukt nu niet.'; }
+  e.target.textContent = 'Zoek accu'; e.target.disabled = false;
+};
 $('#tv-zoek').onclick = async e => {
   e.target.textContent = 'Zoeken…'; e.target.disabled = true;
   try {

@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.15.0: Anker: schakelaar voor het account, knop Zoek accu (Modbus), meerdere accu's samen uitlezen en sturen
 - v1.14.0: Anker-accu lokaal via Modbus (elke 5 s), grafiek laden/ontladen met lading, en sturen vanaf het paneel (laden: zon/goedkoop/beide; ontladen: altijd/bij dure stroom/nooit)
 - v1.13.0: WiiM: ingangen (Wi-Fi, Bluetooth, Line-in, Optisch, HDMI …) zien en kiezen op de kaart bij Muziek
 - v1.12.0: favorieten ook voor de WiiM (zijn voorkeuzes); icoon niet meer over de plaatjes

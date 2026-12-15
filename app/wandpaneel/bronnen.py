@@ -79,7 +79,12 @@ class HomeWizard(Bron):
         return w
 
 
-ANKER_PAUZE = __import__("os").path.join(__import__("os").environ.get("WANDPANEEL_DATA", "/data"), "anker-pauze.json")
+def modbus_adressen(cfg):
+    """IP-adressen van de accu's (Modbus), los of gescheiden door komma's."""
+    return [h.strip() for h in str(cfg.get("modbus") or "").replace(";", ",").split(",") if h.strip()]
+
+
+ANKER_PAUZE =__import__("os").path.join(__import__("os").environ.get("WANDPANEEL_DATA", "/data"), "anker-pauze.json")
 
 
 class Anker(Bron):
@@ -91,7 +96,7 @@ class Anker(Bron):
         self.cfg = cfg
         self.interval = max(30, int(cfg.get("interval", 60)))
         self.mb = None
-        if (cfg.get("modbus") or "").strip():
+        if modbus_adressen(cfg):
             self.interval = 5                            # lokaal: vaak uitlezen kan
         self.api = None
         self.details_tijd = 0
@@ -117,21 +122,39 @@ class Anker(Bron):
             pass
 
     async def _modbus(self):
-        """Lokaal via Modbus TCP (aan te zetten in de Anker-app): elke 5 seconden, zonder Anker-account."""
+        """Lokaal via Modbus TCP (aan te zetten in de Anker-app): elke 5 seconden, zonder Anker-account.
+        Meerdere accu's (elk een eigen IP-adres) worden samengeteld: vermogen opgeteld, lading gemiddeld."""
         from .modbus import Modbus, anker_lezen
         if self.mb is None:
-            self.mb = Modbus(self.cfg["modbus"].strip())
-        m = await anker_lezen(self.mb)
-        return {**m, "zon": 0.0, "accu_uit": 0.0, "geen_accu": False, "apparaat": self.cfg.get("naam") or "Solarbank Max AC",
-                "via": "modbus"}
+            self.mb = {h: Modbus(h) for h in modbus_adressen(self.cfg)}
+        uit, fouten = [], []
+        for h, mb in self.mb.items():
+            try:
+                uit.append({"host": h, **await anker_lezen(mb)})
+            except Exception as e:                       # noqa: BLE001 – één accu weg: de rest telt nog
+                fouten.append(f"{h}: {e}")
+        if not uit:
+            raise RuntimeError("geen accu bereikbaar via Modbus (" + "; ".join(fouten)[:200] + ")")
+        som = lambda k: sum(x.get(k) or 0 for x in uit)   # noqa: E731
+        m = dict(uit[0]) if len(uit) == 1 else {
+            **uit[0], "accu": som("accu"), "last": som("last"), "net_anker": som("net_anker"),
+            "accu_soc": round(som("accu_soc") / len(uit)), "soh": round(som("soh") / len(uit)),
+            "geladen_kwh": som("geladen_kwh"), "ontladen_kwh": som("ontladen_kwh"),
+            "laadbaar": som("laadbaar"), "ontlaadbaar": som("ontlaadbaar")}
+        m["accu_status"] = "Laden" if m["accu"] < -5 else "Ontladen" if m["accu"] > 5 else "In rust"
+        naam = self.cfg.get("naam") or "Solarbank Max AC"
+        return {**m, "zon": 0.0, "accu_uit": 0.0, "geen_accu": False, "via": "modbus", "fouten": fouten,
+                "apparaat": naam if len(self.mb) == 1 else f"{len(self.mb)} accu's", "eenheden": uit}
 
     async def sluiten(self):
-        if getattr(self, "mb", None):
-            await self.mb.sluiten()
+        for mb in (getattr(self, "mb", None) or {}).values():
+            await mb.sluiten()
 
     async def ophalen(self, sessie):
-        if (self.cfg.get("modbus") or "").strip():
+        if modbus_adressen(self.cfg):
             return await self._modbus()
+        if self.cfg.get("account") is False:
+            raise RuntimeError("Anker-account staat uit en er is geen Modbus-adres: zoek de accu bij Plugin-instellingen → Anker")
         from anker_solix_api import api as solix   # pas laden als Anker aan staat
         if self.api is None:
             if time.time() < self.login_na:
