@@ -6,7 +6,8 @@ const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augus
 
 // eigen lijn-iconen (24×24)
 const ICO = {
-  zon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  poort: '<path d="M3 21V5M21 21V5"/><path d="M3 9h18M3 17h18"/><path d="M7 9v8M11 9v8M15 9v8M19 9v8"/>',
+  zon:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   huis: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
   accu: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/><path d="M7 10v4M10 10v4"/>',
   net: '<path d="M12 2v20M7.5 22L12 2l4.5 20M5 8h14M7 14h10"/>',
@@ -657,10 +658,18 @@ function autoLocatie(v) {
 }
 // scèneknoppen (Instellingen → Automatisering) onder Nu op het overzicht
 let SCENEHTML = '';
+const SCHAKEL_LOKAAL = {};     // net geschakeld: die stand tonen tot de bron hem ook meldt (max. 30 s)
 function scenesTekenen(s) {
   const el = document.getElementById('scenebalk'); if (!el) return;
-  const l = s.scenes || [];
-  const html = l.length ? '<div class="scenes">' + l.map(x => `<button type="button" class="sceneknop" data-scene="${esc(x.id)}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span>${esc(x.naam)}</span></button>`).join('') + '</div>' : '';
+  const l = (s.scenes || []).map(x => {
+    const o = SCHAKEL_LOKAAL[x.id];
+    if (!o) return x;
+    if (Date.now() > o.tot || x.aan === o.aan) { delete SCHAKEL_LOKAAL[x.id]; return x; }
+    return {...x, aan: o.aan};
+  });
+  const html = l.length ? '<div class="scenes">' + l.map(x => x.type === 'schakelaar'
+    ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan ? 'Aan' : x.aan === false ? 'Uit' : '–'}</small></span></button>`
+    : `<button type="button" class="sceneknop" data-scene="${esc(x.id)}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span>${esc(x.naam)}</span></button>`).join('') + '</div>' : '';
   if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; }
 }
 document.addEventListener('click', async e => {
@@ -671,6 +680,12 @@ document.addEventListener('click', async e => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) toon(d.detail || 'Dat lukte niet'); else if ((d.fouten || []).length) toon('Niet alles lukte: ' + d.fouten.join('; '));
     b.classList.add(r.ok ? 'gelukt' : 'mislukt');
+    if (r.ok && b.classList.contains('schakel')) {               // meteen de nieuwe stand tonen; de volgende ververs bevestigt
+      const aan = !b.classList.contains('aan');
+      b.classList.toggle('aan', aan); b.classList.toggle('uit', !aan);
+      const sm = b.querySelector('small'); if (sm) sm.textContent = aan ? 'Aan' : 'Uit';
+      SCHAKEL_LOKAAL[b.dataset.scene] = {aan, tot: Date.now() + 30000};
+    }
   } catch (err) { toon('Geen verbinding'); }
   setTimeout(() => b.classList.remove('bezig', 'gelukt', 'mislukt'), 1500);
   setTimeout(verversen, 600);

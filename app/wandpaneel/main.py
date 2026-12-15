@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.32.0"
+VERSIE = "1.33.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -546,6 +546,22 @@ motor = automatisering.Motor({
     "hue_leden": lambda hid: hue_indeling.leden(cfg.get("hue_indeling") or {}, hid)})
 
 
+def _scenes_dashboard():
+    """Scèneknoppen voor het dashboard; schakelaars met hun huidige stand (aan/uit)."""
+    uit, s = [], None
+    for x in (cfg.get("automatisering") or {}).get("scenes", []):
+        if not x.get("dashboard", True):
+            continue
+        k = {"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
+        if x.get("type") == "schakelaar":
+            if s is None:
+                s = {"meters": _meters_met_periodes(), "hue": _hue(), "jablotron": _jablotron()}
+            k |= {"type": "schakelaar", "aan": automatisering.stand(x.get("schakel"), s,
+                                                                    lambda hid: hue_indeling.leden(cfg.get("hue_indeling") or {}, hid))}
+        uit.append(k)
+    return uit
+
+
 @app.post("/api/scene/{sid}")
 async def scene_uitvoeren(sid: str):
     """Scèneknop op het paneel (zonder inloggen, net als lampen schakelen)."""
@@ -643,8 +659,7 @@ def state():
         "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen")} | sturing.status
                        | {"kan": bool((cfg["bronnen"].get("anker") or {}).get("modbus"))},
         "nas": _adax_achtig("nas"),
-        "scenes": [{"id": x["id"], "naam": x["naam"], "ico": x.get("ico", "lamp")}
-                   for x in (cfg.get("automatisering") or {}).get("scenes", []) if x.get("dashboard", True)],
+        "scenes": _scenes_dashboard(),
         "automeldingen": [m for m in motor.meldingen if __import__("time").time() - m["tijd"] < 7200],
         "solaredge": _bronwaarden("solaredge"),
         "hue": _hue(),

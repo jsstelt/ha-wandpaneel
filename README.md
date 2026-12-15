@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.33.0: scène als schakelaar: één Hue-lamp, stekker of Jablotron-uitgang aan/uit met één knop, met stand op de knop
 - v1.32.0: overzicht op iPad liggend: rechterkolom niet hoger dan de tekening, agenda compacter en scrollbaar
 - v1.31.0: back-up bij Instellingen, met keuzelijst van gedeelde mappen op de NAS; 'Nu back-up' bewaart de map zelf
 - v1.30.0: kattenluik (ZeroMOUSE) toont weer 5 passages

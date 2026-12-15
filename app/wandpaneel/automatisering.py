@@ -75,6 +75,33 @@ def _actie_schoon(a):
     return uit
 
 
+SCHAKELBAAR = ("hue", "stekker", "jablotron")
+
+
+def stand(sw, s, leden=None):
+    """Aan/uit-stand van het apparaat achter een schakelaar-knop, uit de stand van het huis (None = onbekend)."""
+    soort, doel = (sw or {}).get("soort"), str((sw or {}).get("doel") or "")
+    if not doel:
+        return None
+    if soort == "stekker":
+        m = next((m for m in s.get("meters") or [] if m.get("id") == doel), None)
+        return None if not m or m.get("aan") is None else bool(m["aan"])
+    if soort == "jablotron":
+        x = next((x for x in (s.get("jablotron") or {}).get("schakelaars") or [] if x.get("id") == doel), None)
+        return None if not x or x.get("aan") is None else bool(x["aan"])
+    if soort == "hue":
+        kamers = (s.get("hue") or {}).get("kamers") or []
+        wat, _, hid = doel.partition(":")
+        if wat == "groep":
+            k = next((k for k in kamers if str(k.get("id")) == hid), None)
+            return None if not k or k.get("aan") is None else bool(k["aan"])
+        lampen = {str(l.get("id")): l for k in kamers for l in k.get("lampen") or []}
+        ids = (leden(hid) or []) if hid.startswith("s:") and leden else [hid]
+        st = [lampen[str(i)].get("aan") for i in ids if str(i) in lampen]
+        return any(st) if st else None
+    return None
+
+
 TRIGGERS = ("tijd", "zon_op", "zon_onder", "auto_thuis", "auto_weg", "auto_vol", "kat_binnen", "kat_buiten", "deurbel",
             "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar", "camera_lijn")
 
@@ -86,10 +113,15 @@ def schoon(d):
     for sc in (d.get("scenes") or [])[:40]:
         if not isinstance(sc, dict):
             continue
-        uit["scenes"].append({"id": re.sub(r"[^a-z0-9]", "", str(sc.get("id") or ""))[:16] or f"s{int(time.time() * 1000) % 10**9}{len(uit['scenes'])}",
-                              "naam": _tekst(sc.get("naam") or "Scène", 40), "ico": _tekst(sc.get("ico") or "lamp", 20),
-                              "dashboard": sc.get("dashboard", True) is not False,
-                              "acties": [x for x in map(_actie_schoon, (sc.get("acties") or [])[:30]) if x]})
+        nieuw = {"id": re.sub(r"[^a-z0-9]", "", str(sc.get("id") or ""))[:16] or f"s{int(time.time() * 1000) % 10**9}{len(uit['scenes'])}",
+                 "naam": _tekst(sc.get("naam") or "Scène", 40), "ico": _tekst(sc.get("ico") or "lamp", 20),
+                 "dashboard": sc.get("dashboard", True) is not False,
+                 "acties": [x for x in map(_actie_schoon, (sc.get("acties") or [])[:30]) if x]}
+        if sc.get("type") == "schakelaar":                # één apparaat dat bij elke tik omschakelt (aan ↔ uit)
+            sw = sc.get("schakel") if isinstance(sc.get("schakel"), dict) else {}
+            nieuw["type"] = "schakelaar"
+            nieuw["schakel"] = {"soort": sw.get("soort") if sw.get("soort") in SCHAKELBAAR else "hue", "doel": _tekst(sw.get("doel"), 80)}
+        uit["scenes"].append(nieuw)
     for r in (d.get("regels") or [])[:60]:
         if not isinstance(r, dict):
             continue
@@ -214,6 +246,9 @@ class Motor:
         sc = next((x for x in self.cfg.get("scenes", []) if x["id"] == sid), None)
         if not sc:
             raise KeyError(sid)
+        if sc.get("type") == "schakelaar":
+            nu = stand(sc.get("schakel"), self.ctx["staat"](), self.ctx["hue_leden"])
+            return await self.acties([{**sc["schakel"], "aan": not nu}], f"Schakelaar {sc['naam']} {'uit' if nu else 'aan'}", diepte)
         return await self.acties(sc["acties"], "Scène " + sc["naam"], diepte)
 
     def starten_op_achtergrond(self, lijst, naam):
