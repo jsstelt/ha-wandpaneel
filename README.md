@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.47.0: Energie: grafiek met zon, accu en net samen, elke lijn aan/uit te zetten; muziekvak weer groot, meldingenvak zo hoog als de meldingen
 - v1.46.0: Tapo: status-stipje bij de plugin, stekkers ook op de pagina Verlichting
 - v1.45.0: achterste windmolen links uit de tekening; klok in de tekening: meldingen weer normaal (max 5), agenda max 3; keuze volgorde agenda (laatste of eerstvolgende bovenaan)
 - v1.44.0: weer in de tekening groter (links: icoon boven de temperatuur); stroomstreepjes langer met meer ruimte

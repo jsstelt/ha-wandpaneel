@@ -782,7 +782,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
   /* agenda zo groot als de afspraken (hooguit 4), de meldingen krijgen de rest */
   .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda{flex:0 0 auto;min-height:0}
   .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda .wisselvak{flex:none;max-height:none}
-  .ov-rechts .meldvak{flex:1 1 0;min-height:120px;display:flex;flex-direction:column}
+  .ov-rechts .meldvak{flex:0 0 auto;min-height:0;display:flex;flex-direction:column}
+  .ov-rechts:has(.meldvak:not([hidden])) .sonos{flex:1 1 auto;min-height:0}
   .ov-rechts .meldvak #meldingen{gap:4px}
   .ov-rechts .meldvak #meldingen{max-height:none;flex:1 1 auto;min-height:0}
 }
@@ -803,13 +804,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .eieren.kerst-uit .kerst .lichtjes circle{animation:none;filter:none;opacity:.7;fill:#4a4f57}
 .eieren.kerst-uit .kerst .ster{filter:grayscale(1) brightness(.75)}
 
-/* klok in de tekening, liggend: muziekknoppen naast de hoes (meer ruimte voor agenda en meldingen) */
+/* klok in de tekening, liggend */
 @media (min-width:900px){
-  .ov-rechts:has(.meldvak:not([hidden])) .sonos{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
-  .ov-rechts:has(.meldvak:not([hidden])) .sonos>*{grid-column:1/-1}
-  .ov-rechts:has(.meldvak:not([hidden])) .sonos>.media{grid-column:1;min-width:0}
-  .ov-rechts:has(.meldvak:not([hidden])) .sonos>.bedien{grid-column:2;margin:0}
-  .ov-rechts:has(.meldvak:not([hidden])) .sonos .hoes{width:56px;height:56px;min-width:56px}
 }
 /* weer rechts in de tekening groter (maat naar de breedte van de tekening) */
 .sceneweer:not(.links){top:1.4cqw;right:2cqw}
@@ -830,3 +826,16 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
   .ov-rechts .meldvak .kaartkop,.ov-rechts:has(.meldvak:not([hidden])) .weer.agenda .kaartkop{margin-bottom:4px}
   .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda .ag-meer{margin-top:0;line-height:1.1}
 }
+/* Energie: zon, accu en net in één grafiek */
+.mixknoppen{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mixknop{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid var(--rand,rgba(127,127,127,.3));background:transparent;color:var(--sub);font:inherit;font-size:14px;cursor:pointer}
+.mixknop i{width:12px;height:12px;border-radius:50%;border:2px solid var(--kl);background:transparent}
+.mixknop.aan{color:var(--tekst);background:color-mix(in srgb,var(--kl) 16%,transparent);border-color:color-mix(in srgb,var(--kl) 45%,transparent)}
+.mixknop.aan i{background:var(--kl)}
+.graf.mix svg{height:150px}
+.mixvlak{position:relative}
+.mixas{position:absolute;inset:0;pointer-events:none;font-size:11px;color:var(--sub)}
+.mixas span{position:absolute;left:4px;top:0;transform:translateY(0)}
+.mixas span+span{transform:translateY(-100%)}
+.mixas .onder{top:auto;bottom:0;transform:none}
+.graf .nullijn{stroke:var(--sub);stroke-width:1;opacity:.5;vector-effect:non-scaling-stroke}

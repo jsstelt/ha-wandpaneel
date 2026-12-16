@@ -646,6 +646,43 @@ function grafiek(sl, kleur, fmt = watt) {
       ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}${socLijn}</svg>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
 }
+// ── Energie: zon, accu en net in één grafiek (lijnen); boven 0 = het huis in, onder 0 = het huis uit ──
+const MIX = [['zon', 'se', 'Zon', '#ffcc00', 1], ['accu', 'accu', 'Accu', '#30d158', -1], ['net', 'p1', 'Net', '#bf5af2', 1]];   // [id, reeks, naam, kleur, teken]
+const MIX_UIT = new Set(JSON.parse(localStorage.getItem('mixUit') || '[]'));
+function energieMix() {
+  const reeks = MIX.filter(([, sl]) => HIST && HIST.reeks[sl] && HIST.reeks[sl].length > 1);
+  if (!reeks.length) return '';
+  const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag';
+  const W = 288, H = 120, nu = Date.now() / 1000, van = vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400, tot = van + 86400;
+  const lijnen = reeks.filter(([id]) => !MIX_UIT.has(id)).map(([id, sl, , kl, teken]) =>
+    [id, kl, HIST.reeks[sl].filter(p => p[0] + 600 > van && p[0] < tot && p[1] != null).map(p => [p[0] + 300, p[1] * teken])]);
+  const alle = lijnen.flatMap(([, , pt]) => pt.map(p => p[1]));
+  const max = Math.max(100, ...alle), min = Math.min(0, ...alle), span = max - min;
+  const x = t => (t - van) / 86400 * W, y = v => 4 + (H - 8) * (max - v) / span, y0 = y(0);
+  const svgLijnen = lijnen.map(([id, kl, pt]) => {
+    if (pt.length < 2) return '';
+    // onderbreken waar meer dan 30 minuten ontbreekt
+    let d = '', vorig = null;
+    for (const [t, v] of pt) { d += (vorig && t - vorig < 1800 ? 'L' : 'M') + x(t).toFixed(1) + ' ' + y(v).toFixed(1); vorig = t; }
+    return `<path d="${d}" fill="none" stroke="${kl}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  }).join('');
+  const uren = [];
+  for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
+  const knoppen = reeks.map(([id, , naam, kl]) => `<button type="button" class="mixknop${MIX_UIT.has(id) ? '' : ' aan'}" data-mix="${id}" style="--kl:${kl}" aria-pressed="${!MIX_UIT.has(id)}"><i></i>${naam}</button>`).join('');
+  return `<h2>Zon, accu en net</h2><div class="kaart"><div class="mixknoppen">${knoppen}</div>
+    <div class="graf mix"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span><span>boven: het huis in · onder: eruit</span></div>
+    <div class="mixvlak"><div class="mixas"><span>${watt(max)}</span>${min < 0 ? `<span style="top:${(y0 / H * 100).toFixed(1)}%">0</span><span class="onder">${watt(min)}</span>` : ''}</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
+      <line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>${svgLijnen}</svg></div>
+    <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-mix]'); if (!b) return;
+  const id = b.dataset.mix;
+  if (MIX_UIT.has(id)) MIX_UIT.delete(id); else MIX_UIT.add(id);
+  localStorage.setItem('mixUit', JSON.stringify([...MIX_UIT]));
+  pgHtml = ''; paginaTekenen(LAATST);
+});
 // ── auto (Skoda / Volkswagen): accu, bereik en laden ──
 const autoLijst = s => ((s && s.auto && s.auto.autos) || []).filter(v => v.soc != null || v.bereik != null);
 const autoHoofd = s => { const l = autoLijst(s); return l.find(v => v.laadt) || l[0] || null; };
@@ -785,7 +822,7 @@ function hwPagina(s) {
 function energiePagina(s) {
   histHalen();
   const a = s.anker, se = s.solaredge, w = s.waarden || {};
-  let h = '';
+  let h = energieMix();
   if (a && a.geen_accu) {
     h += `<h2>Anker Solix</h2><div class="kaart"><div class="kaartrij">${icoon('accu', '#8e8e93')}<div><b>${esc(a.meter || 'Anker-account')}</b>
       <div class="sub">${a.geen_apparaten ? 'Gekoppeld · nog geen Anker-apparaten op dit account' : 'Gekoppeld · nog geen thuisaccu'}</div></div></div>
