@@ -198,6 +198,7 @@ async function laden() {
   $('#grafiek').value = cfg.uiterlijk.grafiek === 'vandaag' ? 'vandaag' : '24u';
   $('#jaarstart').value = String(cfg.uiterlijk.jaarstart || 1); $('#startdag').value = cfg.uiterlijk.startdag || 1;
   $('#stroomstijl').value = cfg.uiterlijk.stroomstijl === 'lijntjes' ? 'lijntjes' : 'bolletjes';
+  $('#weerplek').value = ['vak', 'klok', 'tekening'].includes(cfg.uiterlijk.weerplek) ? cfg.uiterlijk.weerplek : 'auto';
   const tk = cfg.uiterlijk.tekening || {};
   for (const k of ['auto', 'accu', 'buiten']) $('#tk-' + k).value = tk[k] || 'auto';
   hueKamersVullen();
@@ -279,7 +280,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, jaarstart: +$('#jaarstart').value || 1, startdag: Math.min(28, Math.max(1, Math.round(+$('#startdag').value || 1))), tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, weerplek: $('#weerplek').value, jaarstart: +$('#jaarstart').value || 1, startdag: Math.min(28, Math.max(1, Math.round(+$('#startdag').value || 1))), tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       zeromouse: {aan: PLUGIN_AAN.zeromouse, email: $('#zm-email').value.trim(), password: $('#zm-pw').value || '__ingevuld__'},
       bambu: {aan: PLUGIN_AAN.bambu, host: $('#bb-host').value.trim(), serie: $('#bb-serie').value.trim(), toegangscode: $('#bb-code').value.trim() || '__ingevuld__'},

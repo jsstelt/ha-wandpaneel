@@ -412,8 +412,9 @@ const SCENE = () => {
       .map(([k, [d, c]]) => flow(k, kl && k === 'airco' && wp ? 'M424 264H401V298' : d, c)).join('');
     if (!kl) return rest;
     // zonlijn: begint bij de (niet vergrote) zon en eindigt op de vergrote panelen
-    const [px, py] = voorXY(428, 197), [, ky1] = voorXY(440, 246), [, ky2] = voorXY(440, 249);
-    return flow('zon', `M200 102L${px} ${py}M440 ${ky1}V${ky2}`, lijnen.zon[1]) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
+    // daarna van de onderrand van de panelen recht omlaag en met een hoek van links het logo (de knoop) in
+    const [px, py] = voorXY(428, 197), [ox, oy] = voorXY(408, 229), [kx, ky] = voorXY(424, 264), [hx] = voorXY(414, 264);
+    return flow('zon', `M200 102L${px} ${py}M${ox} ${oy}V${+(ky - (hx - ox)).toFixed(1)}Q${ox} ${ky} ${hx} ${ky}H${kx}`, lijnen.zon[1]) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
   })()}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
@@ -474,6 +475,7 @@ const datumTekst = d => I18N.taal === 'en' ? d.toLocaleDateString('en-GB', {week
 
 const RECHTS = {
   klok: () => `<div class="kaart klok"><div class="klokdeel"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div></div><div class="klokweer" id="klokweer"></div></div>`,
+  weerweek: () => `<div class="kaart weerweek"><div class="kaartkop">${esc(PLAATS ? 'Weer · ' + PLAATS : 'Weer')}</div><div id="weerweek"></div></div>`,
   weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div class="wisselvak"><div id="weer"><div class="sub">Laden…</div></div><div id="meldingen"></div></div></div>`,
   sonos: () => `<div class="kaart sonos"><div class="kaartkop">Muziek</div><div class="kamers" id="kamers"></div>
       <div class="media"><div class="hoes" id="hoes">${knop('noot')}</div>
@@ -486,7 +488,7 @@ const RECHTS = {
         <input type="range" min="0" max="100" id="s-vol" aria-label="Volume"><b id="s-volw">–</b></div></div>`,
 };
 RECHTS.camera = () => `<button type="button" class="kaart hoofdcam" data-camgroot="${esc(HOOFDCAM.id)}"><img data-cam="${esc(HOOFDCAM.id)}" alt=""><span>${esc(HOOFDCAM.naam)}</span></button>`;
-const SCENEBLOK = () => `<div class="ov-links"><div class="scenekader">${SCENE()}</div>
+const SCENEBLOK = () => `<div class="ov-links"><div class="scenekader">${SCENE()}<div class="sceneweer" id="sceneweer"></div></div>
       <div class="ov-rij">
         <div class="tegel groot" data-t="g-accu">${icoon('accu', '#34c759')}
           <div style="width:100%"><div class="naam">Accu</div><div class="waarde">–</div><div class="balk"><i></i></div><div class="status">–</div></div></div>
@@ -511,10 +513,11 @@ const GROEPEN = {
 };
 
 let V = '0';   // versie: nieuwe tekeningen na een update niet uit de cache
-let opbouw = '', HOOFDCAM = null, WEER_AAN = true;   // HOOFDCAM: camera op het hoofdscherm (Instellingen → Uiterlijk)
+let opbouw = '', HOOFDCAM = null, WEER_AAN = true, WEERPLEK = 'auto';   // HOOFDCAM: camera op het hoofdscherm (Instellingen → Uiterlijk)
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   const rechts = ['klok', 'weer', 'sonos'].filter(t => tegels.includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'weer' || WEER_AAN));
+  if (rechts.includes('weer') && agendaAan() && WEERPLEK === 'vak') rechts.splice(rechts.indexOf('weer') + 1, 0, 'weerweek');   // agenda + weer met de week: twee vakken
   if (HOOFDCAM) rechts.push('camera');
   const links = tegels.includes('scene');
   const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
@@ -1658,21 +1661,41 @@ function sonosTekenen() {
 }
 
 // ── weer en klok ──
+const agendaAan = () => !!(LAATST && LAATST.agenda && LAATST.agenda.status !== 'uit');
+// waar het weer van vandaag staat (Instellingen → Uiterlijk → Weer op het dashboard)
+function weerPlek(ag) {
+  const klok = !!document.querySelector('.kaart.klok'), tek = !!document.querySelector('#sceneweer');
+  let p = WEERPLEK === 'auto' ? (ag ? 'klok' : 'vak') : WEERPLEK;
+  if (p === 'klok' && !klok) p = tek ? 'tekening' : 'vak';
+  if (p === 'tekening' && !tek) p = klok ? 'klok' : 'vak';
+  return p;
+}
+const weekHtml = wd => `<div class="nu">${weerIcoon(wd.code, wd.dag, 54)}<div><div class="temp">${Math.round(wd.temp)}°</div>
+      <div class="sub">${weerSoort(wd.code, wd.dag)[1]} · wind ${wd.bft} Bft</div></div></div>
+    <div class="dagen">${wd.dagen.map(d => `<div><span>${(I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[new Date(d.datum).getDay()]}</span>${weerIcoon(d.code, true, 26)}
+      <b>${Math.round(d.max)}°</b><span>${Math.round(d.min)}°</span></div>`).join('')}</div>`;
 function weerTekenen(wd) {
-  // Google Agenda aan: de weerkaart wordt de agenda, het weer van vandaag staat naast de klok
-  const ag = !!(LAATST && LAATST.agenda && LAATST.agenda.status !== 'uit');
-  klokWeer(ag ? wd : null);
+  // Google Agenda aan: de weerkaart wordt de agenda; het weer staat dan bij de klok, in de tekening of in een eigen vak
+  const ag = agendaAan(), plek = weerPlek(ag);
+  klokWeer(plek === 'klok' ? wd : null);
+  sceneWeer(plek === 'tekening' ? wd : null);
+  { const w = $('#weerweek'); if (w) w.innerHTML = wd ? weekHtml(wd) : '<div class="sub">Geen weergegevens</div>'; }
   document.querySelector('.kaart.weer')?.classList.toggle('agenda', ag);
   if (ag) { agendaTekenen(LAATST.agenda); if (!document.querySelector('.kaart.weer.toon-meldingen')) kopZetten(false); return; }
   AGENDA_KOP = '';
   if (!document.querySelector('.kaart.weer.toon-meldingen')) kopZetten(false);
   const el = $('#weer'); if (!el) return;
   if (!wd) { el.innerHTML = '<div class="sub">Geen weergegevens</div>'; return; }
-  const [, tekst] = weerSoort(wd.code, wd.dag);
-  el.innerHTML = `<div class="nu">${weerIcoon(wd.code, wd.dag, 54)}<div><div class="temp">${Math.round(wd.temp)}°</div>
-      <div class="sub">${tekst} · wind ${wd.bft} Bft</div></div></div>
-    <div class="dagen">${wd.dagen.map(d => `<div><span>${(I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[new Date(d.datum).getDay()]}</span>${weerIcoon(d.code, true, 26)}
-      <b>${Math.round(d.max)}°</b><span>${Math.round(d.min)}°</span></div>`).join('')}</div>`;
+  el.innerHTML = weekHtml(wd);
+}
+// weer van vandaag rechtsboven in de tekening
+function sceneWeer(wd) {
+  const el = $('#sceneweer'); if (!el) return;
+  if (!wd) { el.innerHTML = ''; el.hidden = true; return; }
+  const v = wd.vandaag || wd, [, tekst] = weerSoort(wd.code, wd.dag);
+  el.hidden = false;
+  el.innerHTML = `<div class="sw-nu">${weerIcoon(wd.code, wd.dag, 34)}<span class="sw-temp">${Math.round(wd.temp)}°</span></div>
+    <div class="sw-sub">${esc(I18N.t ? I18N.t(tekst) : tekst)}${wd.vandaag ? `<br><b>${Math.round(v.max)}°</b> / ${Math.round(v.min)}°${v.regen != null && v.regen >= 20 ? ' · ' + Math.round(v.regen) + '% regen' : ''}` : ''}</div>`;
 }
 const weerKop = () => AGENDA_KOP || (PLAATS ? 'Weer · ' + PLAATS : 'Weer');
 let AGENDA_KOP = '';
@@ -2031,9 +2054,10 @@ function bijwerken(s) {
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
   HOOFDCAM = s.uiterlijk && s.uiterlijk.camera_hoofd_aan === false ? null : hcl.find(c => c.id === hc) || null;
   WEER_AAN = !s.bronnen || 'weer' in s.bronnen;
+  WEERPLEK = ((s.uiterlijk || {}).weerplek) || 'auto';
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + SNEEUW() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + SNEEUW() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + WEERPLEK + agendaAan() + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
