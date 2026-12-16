@@ -18,6 +18,7 @@ from datetime import datetime
 
 log = logging.getLogger("wandpaneel.automatisering")
 PAUZE = 5 * 60                       # apparaat klaar: zo lang onder de drempel na een programma
+NAWERK_W, NAWERK_MAX = 1.0, 90 * 60  # vaatwasser: droogt nog op een paar watt; klaar onder 1 W (of na 90 min)
 
 
 def leeg():
@@ -263,10 +264,15 @@ class Motor:
         for m in meters or []:
             drempel = max(5, float(m.get("drempel") or (50 if m.get("soort") == "auto" else 5)))
             p = self.apparaat.setdefault(m["id"], {})
-            if (m.get("w") or 0) > drempel:
+            w = m.get("w") or 0
+            if w > drempel:
                 p.setdefault("start", nu)
-                p["laatst"] = nu
-            elif p.get("start") and nu - p.get("laatst", 0) > PAUZE:
+                p["laatst"] = p["nalaatst"] = nu
+            elif p.get("start") and re.search(r"vaat|dish", m.get("naam") or "", re.I) and w > NAWERK_W \
+                    and nu - p.get("laatst", 0) <= NAWERK_MAX:
+                p["nalaatst"] = nu                                         # vaatwasser droogt nog (paar watt)
+            elif p.get("start") and nu - p.get("laatst", 0) > PAUZE and (
+                    nu - p.get("nalaatst", 0) > 120 or nu - p.get("laatst", 0) > NAWERK_MAX):
                 if p["laatst"] - p["start"] >= 5 * 60:                    # alleen een echt programma (≥ 5 min)
                     self.klaar_teller[m["id"]] = self.klaar_teller.get(m["id"], 0) + 1
                 self.apparaat[m["id"]] = {}

@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.36.0: vaatwasser pas klaar na het drogen (verbruik onder 1 W, uiterlijk 90 min na het wassen)
 - v1.35.0: muziek op het dashboard: max. 3 spelers, speel-streepjes altijd op hun plek (niets verspringt); WiiM-bronnen alleen nog bij Favorieten
 - v1.34.0: liggende tablet met scèneknoppen: knoppen onder de ringen (muziek loopt door tot onderaan), tekening bovenin bijgesneden, ringen kleiner; tabbladen Meldingen en Automatisering omgedraaid; schakelaar neemt apparaat over uit bestaande actie
 - v1.33.0: scène als schakelaar: één Hue-lamp, stekker of Jablotron-uitgang aan/uit met één knop, met stand op de knop

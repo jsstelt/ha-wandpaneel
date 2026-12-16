@@ -1899,25 +1899,39 @@ function lichtTekenen(s) {
 const WASNAAM = {was: /was|washer|washing/i, droog: /droger|droog|dryer/i, vaat: /vaat|dish/i};
 const wasMeter = (k, meters) => (meters || []).find(m => WASNAAM[k].test(m.naam || '') && (k === 'vaat' || !/vaat|dish/i.test(m.naam || '')));
 const PROG = {}, PAUZE = 5 * 60000;
-function histProgramma(m) {
+// vaatwasser: na het wassen droogt hij nog een tijd op een paar watt (onder de drempel). Pas klaar als het verbruik
+// onder NAWERK_W zakt (hij gaat uit of in standby), of uiterlijk NAWERK_MAX na het laatste echte werk.
+const NAWERK_W = 1, NAWERK_MAX = 90 * 60000, NAWERK_STIL = 2 * 60000;
+function histProgramma(m, k) {
   const r = HIST && HIST.reeks['m:' + m.id]; if (!r || !r.length) return null;
   const grens = Math.max(5, drempel(m)), aan = p => (p[1] || 0) > grens;
   let i = r.length - 1; while (i >= 0 && !aan(r[i])) i--;
   if (i < 0) return {};
   let j = i; while (j > 0 && (aan(r[j - 1]) || (j > 1 && aan(r[j - 2])))) j--;
   const laatst = (r[i][0] + 600) * 1000;
-  return {start: r[j][0] * 1000, laatst, klaar: Date.now() - laatst > PAUZE ? laatst : null};
+  let na = laatst;
+  if (k === 'vaat') { let n = i + 1; while (n < r.length && (r[n][1] || 0) > NAWERK_W) n++; na = n < r.length ? r[n][0] * 1000 : Date.now(); }
+  const klaarOm = k === 'vaat' ? Math.min(na, laatst + NAWERK_MAX) : laatst;
+  const klaar = k === 'vaat' ? (Date.now() - na > NAWERK_STIL || Date.now() - laatst > NAWERK_MAX) && Date.now() - laatst > PAUZE : Date.now() - laatst > PAUZE;
+  return {start: r[j][0] * 1000, laatst, nalaatst: na, klaar: klaar ? klaarOm : null};
 }
 function programmaBijwerken(meters) {
   const nu = Date.now();
   for (const k of Object.keys(WASNAAM)) {
     const m = wasMeter(k, meters); if (!m) continue;
     const p = PROG[m.id] || (PROG[m.id] = {});
-    if (!p.uitHist && HIST) { p.uitHist = true; if (!p.start) Object.assign(p, histProgramma(m) || {}); }
-    if ((m.w || 0) > Math.max(5, drempel(m))) {
+    if (!p.uitHist && HIST) { p.uitHist = true; if (!p.start) Object.assign(p, histProgramma(m, k) || {}); }
+    const w = m.w || 0;
+    if (w > Math.max(5, drempel(m))) {
       if (!p.start || (p.klaar && nu - p.klaar > 15 * 60000)) p.start = nu;     // nieuw programma (kreukbeveiliging kort na klaar telt mee)
-      p.klaar = null; p.laatst = nu;
-    } else if (p.start && !p.klaar && nu - (p.laatst || 0) > PAUZE) p.klaar = p.laatst;
+      p.klaar = null; p.laatst = nu; p.nalaatst = nu;
+    } else if (p.start && !p.klaar && nu - (p.laatst || 0) > PAUZE) {
+      if (k !== 'vaat') p.klaar = p.laatst;
+      else {
+        if (w > NAWERK_W) p.nalaatst = nu;                                          // nog aan het drogen
+        if (nu - (p.nalaatst || 0) > NAWERK_STIL || nu - p.laatst > NAWERK_MAX) p.klaar = Math.min(p.nalaatst || p.laatst, p.laatst + NAWERK_MAX);
+      }
+    }
   }
 }
 const klokTijd = t => new Date(t).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
