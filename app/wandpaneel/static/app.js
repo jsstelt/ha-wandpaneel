@@ -2146,15 +2146,15 @@ function bijwerken(s) {
                         auto: meterW('auto'), airco: meterW('airco') + meterW('warmtepomp')};
       // streepjes van vaste lengte; meer vermogen = dichter op elkaar. Vijf standen, en alleen bij een andere stand
       // aanpassen: elke wijziging laat de animatie opnieuw beginnen, met kleine schommelingen zou hij steeds verspringen.
-      const NIVEAU = [[0, 26], [400, 16], [1000, 10], [2000, 6], [3500, 3.5]];                     // [vanaf W, ruimte tussen streepjes]
+      const NIVEAU = [[0, 32], [400, 21], [1000, 14], [2000, 9.5], [3500, 6]];                     // [vanaf W, ruimte tussen streepjes]
       sc.querySelectorAll('.flow').forEach(f => {
         const W = Math.abs(vermogen[f.dataset.f] || 0), n = NIVEAU.filter(([v]) => W >= v).length - 1;
         const c = f.dataset.niveau == null ? null : +f.dataset.niveau;
         if (c === n) return;
         if (c != null && W >= NIVEAU[c][0] * .85 && (!NIVEAU[c + 1] || W < NIVEAU[c + 1][0] * 1.15)) return;   // speling rond de grens
         f.dataset.niveau = n;
-        const st = f.querySelector('.stip'), gat = NIVEAU[n][1], p = 5 + gat;
-        st.style.strokeDasharray = `5 ${gat}`; st.style.setProperty('--p', p);
+        const st = f.querySelector('.stip'), gat = NIVEAU[n][1], p = 7 + gat;
+        st.style.strokeDasharray = `7 ${gat}`; st.style.setProperty('--p', p);
         st.style.animationDuration = (p / 15).toFixed(2) + 's';                                     // zelfde snelheid als de bolletjes
       });
     }

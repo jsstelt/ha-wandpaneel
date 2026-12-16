@@ -819,3 +819,17 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
   .ov-rechts:has(.meldvak:not([hidden])) .sonos>.bedien{grid-column:2;margin:0}
   .ov-rechts:has(.meldvak:not([hidden])) .sonos .hoes{width:56px;height:56px;min-width:56px}
 }
+/* weer rechts in de tekening groter (maat naar de breedte van de tekening) */
+.sceneweer:not(.links){top:1.4cqw;right:2cqw}
+.sceneweer:not(.links) .sw-temp{font-size:5.6cqw;letter-spacing:-.15cqw}
+.sceneweer:not(.links) .wi{width:6cqw!important;height:6cqw!important}
+.sceneweer:not(.links) .sw-sub{font-size:1.9cqw}
+.sceneklok:not(.links) .klokweer .kw-temp{font-size:4.6cqw;letter-spacing:-.12cqw}
+.sceneklok:not(.links) .klokweer .wi{width:5cqw!important;height:5cqw!important}
+.sceneklok:not(.links) .klokweer .sub{font-size:1.75cqw}
+.sceneklok.links .klokweer .kw-temp,.sceneweer.links .sw-temp{font-size:3.6cqw}
+.sceneklok.links .klokweer .wi,.sceneweer.links .wi{width:4cqw!important;height:4cqw!important}/* weer links: icoon boven de temperatuur (de strook naast de zon is smal maar hoog genoeg) */
+.sceneweer.links .sw-nu{flex-direction:column;align-items:flex-start;gap:.4cqw}
+.sceneweer.links .wi{width:5.4cqw!important;height:5.4cqw!important}
+.sceneweer.links .sw-temp{font-size:5.8cqw;letter-spacing:-.15cqw}
+.sceneweer.links .sw-sub{font-size:1.75cqw;margin-top:.3cqw}
