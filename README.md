@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.43.0: klok in de tekening: agenda-vak zo klein als de afspraken, meldingen compact en groter; kerstboom in de tekening schakelt de stekker of Hue-lamp 'Kerstboom'
 - v1.42.0: klok en weer ook links in de tekening (naast de zon); Tapo P100 uitlezen hersteld (missing field charging_status)
 - v1.41.0: klok rechts in de tekening (agenda op de plek van de klok, meldingen in een eigen vak); zonnestraal eindigt boven de lijn naar het energielogo
 - v1.40.0: Sonos-favorieten spelen weer af (metadata werd verminkt ingelezen, fout 402)

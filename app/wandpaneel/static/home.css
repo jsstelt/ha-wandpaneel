@@ -779,8 +779,11 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .meldvak #meldingen{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;scrollbar-width:none}
 .meldvak #meldingen::-webkit-scrollbar{display:none}
 @media (min-width:900px){
-  .ov-rechts:has(.meldvak) .weer.agenda{min-height:150px}
-  .ov-rechts .meldvak{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+  /* agenda zo groot als de afspraken (hooguit 4), de meldingen krijgen de rest */
+  .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda{flex:0 0 auto;min-height:0}
+  .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda .wisselvak{flex:none;max-height:none}
+  .ov-rechts .meldvak{flex:1 1 0;min-height:120px;display:flex;flex-direction:column}
+  .ov-rechts .meldvak #meldingen{gap:4px}
   .ov-rechts .meldvak #meldingen{max-height:none;flex:1 1 auto;min-height:0}
   .ov-rechts:has(.meldvak) .meldvak .mld .ic{width:30px;height:30px;min-width:30px}
   .ov-rechts:has(.meldvak) .meldvak .mld b{font-size:15px}
@@ -796,3 +799,23 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .sceneklok.links .klokweer .sub,.sceneweer.links .sw-sub{font-size:1.45cqw;white-space:normal;line-height:1.25}
 .sceneweer.links .wi{width:3.6cqw!important;height:3.6cqw!important}
 .sceneweer.links{text-shadow:0 1px 3px rgba(0,0,0,.45)}
+/* kerstboom schakelen (stekker of Hue-lamp 'Kerstboom'): tikvlak alleen als zo'n apparaat er is; uit = lichtjes en ster uit */
+.eieren .kerstklik{pointer-events:none}
+.eieren.kerst-doel .kerstklik{pointer-events:all;cursor:pointer}
+.eieren.kerst-uit .kerst .lichtjes circle{animation:none;filter:none;opacity:.7;fill:#4a4f57}
+.eieren.kerst-uit .kerst .ster{filter:grayscale(1) brightness(.75)}
+
+/* klok in de tekening, liggend: meldingen compact op één regel, muziekknoppen naast de hoes */
+@media (min-width:900px){
+  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld .mld-t{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld b{flex:none;max-width:60%;font-size:14px}
+  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld .ic{width:24px;height:24px;min-width:24px}
+  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld-x{padding:2px 4px}
+  .ov-rechts:has(.meldvak:not([hidden])) .meldvak #meldingen{gap:3px}
+  .ov-rechts:has(.meldvak:not([hidden])) .sonos{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
+  .ov-rechts:has(.meldvak:not([hidden])) .sonos>*{grid-column:1/-1}
+  .ov-rechts:has(.meldvak:not([hidden])) .sonos>.media{grid-column:1;min-width:0}
+  .ov-rechts:has(.meldvak:not([hidden])) .sonos>.bedien{grid-column:2;margin:0}
+  .ov-rechts:has(.meldvak:not([hidden])) .sonos .hoes{width:56px;height:56px;min-width:56px}
+}

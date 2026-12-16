@@ -367,6 +367,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   ${INFOVLAK().map(([k, p]) => `<path class="infoklik" data-info="${k}" d="${p}" fill="transparent"/>`).join('')}
   <rect class="deurklik" x="331" y="268" width="28" height="64" fill="transparent"/></g>
   <circle class="maanklik" cx="175" cy="90" r="32" fill="transparent"/>
+  ${KERST() ? '<rect class="kerstklik" x="456" y="281" width="28" height="48" fill="transparent"/>' : ''}
 </svg>`;
 // tik op de auto (lichten), de maan (shuttle + astronaut) of het huis (deur + kat)
 const EIKLIK = [['.autoklik', 'lichten', 4200], ['.maanklik', 'maan', 15500], ['.deurklik', 'kat', 6200]];
@@ -2026,6 +2027,33 @@ document.addEventListener('click', e => {
   if (t) { infoTonen(t.dataset.info || 'auto', e.clientX, e.clientY); return; }
   if (!(e.target.closest && e.target.closest('#infopop'))) infoSluiten();
 }, true);
+// kerstboom in de tekening: tik = stekker (HomeWizard/Tapo) of Hue-lamp met 'kerstboom' in de naam aan/uit; de lichtjes volgen
+let KERST_LOKAAL = null;                                  // {aan, tot}: meteen tonen na een tik, tot de stand binnen is
+function kerstDoel(s) {
+  const st = (s.meters || []).find(m => /kerstboom/i.test(m.naam || '') && m.aan != null);
+  if (st) return {soort: 'hw', id: st.id, aan: !!(st.ok && st.aan)};
+  for (const k of ((s.hue || {}).kamers || [])) for (const l of k.lampen || [])
+    if (/kerstboom/i.test(l.naam || '')) return {soort: 'hue', id: l.id, aan: !!l.aan && l.bereikbaar !== false};
+  return null;
+}
+function kerstTekenen(s) {
+  const e = document.querySelector('.eieren'); if (!e) return;
+  const d = kerstDoel(s);
+  let aan = d ? d.aan : true;
+  if (KERST_LOKAAL && Date.now() < KERST_LOKAAL.tot) aan = KERST_LOKAAL.aan; else KERST_LOKAAL = null;
+  e.classList.toggle('kerst-doel', !!d);
+  e.classList.toggle('kerst-uit', !!d && !aan);
+}
+document.addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('.kerstklik'))) return;
+  const d = LAATST && kerstDoel(LAATST); if (!d) return;
+  const nu = KERST_LOKAAL ? KERST_LOKAAL.aan : d.aan;
+  KERST_LOKAAL = {aan: !nu, tot: Date.now() + 15000};
+  kerstTekenen(LAATST);
+  const url = d.soort === 'hw' ? `/api/hw/${encodeURIComponent(d.id)}/schakel` : `/api/hue/lamp/${encodeURIComponent(d.id)}`;
+  fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aan: !nu})})
+    .then(r => { if (!r.ok) throw 0; }).catch(() => { KERST_LOKAAL = null; kerstTekenen(LAATST); });
+});
 // wasmachine en droger (HomeWizard-stekkers, herkend aan de naam): trommel draait boven de drempel
 function wasDraait(meters) {
   const e = document.querySelector('.eieren'); if (!e) return;
@@ -2163,7 +2191,7 @@ function bijwerken(s) {
   neerslagTekenen(s);
   lichtTekenen(s);
   accuLampjes(s.waarden || {}); rookTekenen(s.waarden || {});
-  wasDraait(s.meters || []);
+  wasDraait(s.meters || []); kerstTekenen(s);
   programmaBijwerken(s.meters || []);
   { const e = document.querySelector('.eieren'); if (e) e.classList.toggle('tv', tvAan()); }
   { const e = document.querySelector('.eieren'); if (e) for (const k of Object.keys(WASNAAM)) { const m = wasMeter(k, s.meters); const ps = m ? programmaStand(m) : {}; e.classList.toggle(k + '-klaar', !!ps.net); e.classList.toggle(k + '-bezig', !!ps.bezig); } }
