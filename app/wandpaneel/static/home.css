@@ -198,13 +198,13 @@ h2::after{border-color:rgba(255,255,255,.75)}
 #weerkop{display:flex;align-items:center;gap:8px}
 .mld-teller{display:inline-flex;align-items:center;gap:3px;margin-left:auto;padding:1px 8px 1px 2px;border-radius:10px;background:rgba(255,159,10,.18);color:#ff9f0a;font-weight:700;letter-spacing:0;cursor:pointer}
 .mld-teller .ic{width:18px;height:18px;min-width:18px;background:none}.mld-teller .ic svg{stroke:#ff9f0a;width:80%;height:80%}
-.weer .mld{display:flex;align-items:center;gap:10px;cursor:pointer}
-.weer .mld .ic{width:34px;height:34px;min-width:34px;flex:none;background:var(--kleur)}.weer .mld .ic svg{stroke:#fff}
-.weer .mld b{font-size:16px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.weer .mld .sub{font-size:12px}
-.weer .mld .mld-t{flex:1;min-width:0}
-.weer .mld-tijd{color:var(--tekst);font-weight:600;margin-right:8px;font-variant-numeric:tabular-nums}
-.weer .mld-x{color:var(--sub);font-size:13px;padding:4px}
+.weer .mld,.meldvak .mld{display:flex;align-items:center;gap:10px;cursor:pointer}
+.weer .mld .ic,.meldvak .mld .ic{width:34px;height:34px;min-width:34px;flex:none;background:var(--kleur)}.weer .mld .ic svg,.meldvak .mld .ic svg{stroke:#fff}
+.weer .mld b,.meldvak .mld b{font-size:16px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weer .mld .sub,.meldvak .mld .sub{font-size:12px}
+.weer .mld .mld-t,.meldvak .mld .mld-t{flex:1;min-width:0}
+.weer .mld-tijd,.meldvak .mld-tijd{color:var(--tekst);font-weight:600;margin-right:8px;font-variant-numeric:tabular-nums}
+.weer .mld-x,.meldvak .mld-x{color:var(--sub);font-size:13px;padding:4px}
 .weer .nu{display:flex;align-items:center;gap:14px}
 .weer .temp{font-size:40px;font-weight:600;letter-spacing:-1px;line-height:1}
 .weer .dagen{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;text-align:center;font-size:13px}
@@ -763,3 +763,25 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .eieren .kerst .ster{filter:drop-shadow(0 0 2px #ffd54a)}
 .scene.nacht .eieren:not(.woon-aan) .kerst path:not(.ster),.scene.nacht .eieren:not(.woon-aan) .kerst rect{opacity:.55}
 @media (prefers-reduced-motion:reduce){.eieren .kerst .lichtjes circle{animation:none}}
+
+/* klok rechtsboven in de tekening (de zon staat links); weer van vandaag eronder */
+.sceneklok{position:absolute;top:10px;right:16px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;text-align:right;color:#fff;pointer-events:none;
+  text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.sceneklok .tijd{font-size:clamp(34px,5.2vw,62px);font-weight:600;letter-spacing:-1.5px;line-height:1}
+.sceneklok>.sub{color:#fff;opacity:.95;font-size:13px;margin-top:2px;white-space:nowrap}
+.sceneklok .klokweer{margin-top:6px;color:#fff}
+.sceneklok .klokweer .sub{color:#fff;opacity:.92}
+.sceneklok .klokweer .kw-mm b{color:#fff}
+.sceneklok .klokweer .kw-temp{font-size:26px}
+.sceneklok .wi{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.ov-rechts .meldvak{grid-column:1/-1}
+.meldvak[hidden]{display:none}
+.meldvak #meldingen{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;scrollbar-width:none}
+.meldvak #meldingen::-webkit-scrollbar{display:none}
+@media (min-width:900px){
+  .ov-rechts:has(.meldvak) .weer.agenda{min-height:150px}
+  .ov-rechts .meldvak{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+  .ov-rechts .meldvak #meldingen{max-height:none;flex:1 1 auto;min-height:0}
+  .ov-rechts:has(.meldvak) .meldvak .mld .ic{width:30px;height:30px;min-width:30px}
+  .ov-rechts:has(.meldvak) .meldvak .mld b{font-size:15px}
+}

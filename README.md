@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.41.0: klok rechts in de tekening (agenda op de plek van de klok, meldingen in een eigen vak); zonnestraal eindigt boven de lijn naar het energielogo
 - v1.40.0: Sonos-favorieten spelen weer af (metadata werd verminkt ingelezen, fout 402)
 - v1.39.0: plugin TP-Link Tapo: stekkers lokaal (ook het nieuwe TPAP-protocol) aan/uit, P110/P115 met verbruik; zoeken in het netwerk; korte teksten bij 'Weer op het dashboard'
 - v1.38.0: Sonos-favoriet mislukt: de foutcode van Sonos in de melding en het logboek
