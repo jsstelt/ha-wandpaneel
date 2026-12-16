@@ -416,7 +416,8 @@ const SCENE = () => {
     const [px, py] = voorXY(428, 197), [ox, oy] = voorXY(408, 229), [kx, ky] = voorXY(424, 264), [hx] = voorXY(414, 264);
     // straal eindigt recht boven de lijn naar het energielogo (zelfde x), op de lijn zon → panelen
     const ey = +(102 + (py - 102) * (ox - 200) / (px - 200)).toFixed(1);
-    return flow('zon', `M200 102L${ox} ${ey}M${ox} ${oy}V${+(ky - (hx - ox)).toFixed(1)}Q${ox} ${ky} ${hx} ${ky}H${kx}`, lijnen.zon[1]) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
+    const oy2 = +(oy - (oy - ey) * .4).toFixed(1);   // lijn naar het logo begint iets hoger (over de onderrand van de panelen): langer
+    return flow('zon', `M200 102L${ox} ${ey}M${ox} ${oy2}V${+(ky - (hx - ox)).toFixed(1)}Q${ox} ${ky} ${hx} ${ky}H${kx}`, lijnen.zon[1]) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
   })()}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
@@ -493,7 +494,7 @@ const RECHTS = {
 };
 RECHTS.camera = () => `<button type="button" class="kaart hoofdcam" data-camgroot="${esc(HOOFDCAM.id)}"><img data-cam="${esc(HOOFDCAM.id)}" alt=""><span>${esc(HOOFDCAM.naam)}</span></button>`;
 const SCENEBLOK = () => `<div class="ov-links"><div class="scenekader">${SCENE()}<div class="sceneweer" id="sceneweer"></div>
-      ${KLOK_TEK ? '<div class="sceneklok" id="sceneklok"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div><div class="klokweer" id="klokweer"></div></div>' : ''}</div>
+      ${KLOK_TEK ? '<div class="sceneklok' + (KLOKPLEK === 'links' ? ' links' : '') + '" id="sceneklok"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div><div class="klokweer" id="klokweer"></div></div>' : ''}</div>
       <div class="ov-rij">
         <div class="tegel groot" data-t="g-accu">${icoon('accu', '#34c759')}
           <div style="width:100%"><div class="naam">Accu</div><div class="waarde">–</div><div class="balk"><i></i></div><div class="status">–</div></div></div>
@@ -522,7 +523,7 @@ let opbouw = '', HOOFDCAM = null, WEER_AAN = true, WEERPLEK = 'auto', KLOKPLEK =
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   // klok rechts in de tekening (Instellingen → Uiterlijk): op de plek van de klok komt de agenda (of het weer), meldingen in een eigen vak
-  KLOK_TEK = KLOKPLEK === 'tekening' && tegels.includes('scene') && tegels.includes('klok');
+  KLOK_TEK = ['tekening', 'links'].includes(KLOKPLEK) && tegels.includes('scene') && tegels.includes('klok');
   const rechts = ['klok', 'weer', 'sonos'].filter(t => tegels.includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'weer' || WEER_AAN) && !(t === 'klok' && KLOK_TEK));
   if (KLOK_TEK && rechts.includes('weer')) rechts.splice(rechts.indexOf('weer') + 1, 0, 'meldvak');
   if (rechts.includes('weer') && agendaAan() && WEERPLEK === 'vak') rechts.splice(rechts.indexOf('weer') + 1, 0, 'weerweek');   // agenda + weer met de week: twee vakken
@@ -1673,8 +1674,9 @@ const agendaAan = () => !!(LAATST && LAATST.agenda && LAATST.agenda.status !== '
 // waar het weer van vandaag staat (Instellingen → Uiterlijk → Weer op het dashboard)
 function weerPlek(ag) {
   const klok = !!document.querySelector('.kaart.klok, #sceneklok'), tek = !!document.querySelector('#sceneweer');
-  let p = WEERPLEK === 'auto' ? (ag ? 'klok' : 'vak') : WEERPLEK;
-  if (p === 'tekening' && document.querySelector('#sceneklok')) p = 'klok';   // klok staat al rechts in de tekening: weer eronder
+  let p = WEERPLEK === 'auto' ? (ag ? 'klok' : 'vak') : WEERPLEK === 'links' ? 'tekening' : WEERPLEK;
+  // klok staat aan dezelfde kant in de tekening: weer eronder
+  if (p === 'tekening' && document.querySelector('#sceneklok') && (WEERPLEK === 'links') === (KLOKPLEK === 'links')) p = 'klok';
   if (p === 'klok' && !klok) p = tek ? 'tekening' : 'vak';
   if (p === 'tekening' && !tek) p = klok ? 'klok' : 'vak';
   return p;
@@ -1701,6 +1703,7 @@ function weerTekenen(wd) {
 function sceneWeer(wd) {
   const el = $('#sceneweer'); if (!el) return;
   if (!wd) { el.innerHTML = ''; el.hidden = true; return; }
+  el.classList.toggle('links', WEERPLEK === 'links');   // links: smalle strook naast de zon
   const v = wd.vandaag || wd, [, tekst] = weerSoort(wd.code, wd.dag);
   el.hidden = false;
   el.innerHTML = `<div class="sw-nu">${weerIcoon(wd.code, wd.dag, 34)}<span class="sw-temp">${Math.round(wd.temp)}°</span></div>

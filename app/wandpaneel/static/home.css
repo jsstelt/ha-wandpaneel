@@ -785,3 +785,14 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
   .ov-rechts:has(.meldvak) .meldvak .mld .ic{width:30px;height:30px;min-width:30px}
   .ov-rechts:has(.meldvak) .meldvak .mld b{font-size:15px}
 }
+/* links in de tekening: alleen de strook tussen de rand en de zon (± 14 % van de breedte) is vrij, dus maat in cqw */
+.scenekader{container-type:inline-size}
+.sceneklok.links,.sceneweer.links{left:1.6cqw;right:auto;top:1.4cqw;align-items:flex-start;text-align:left;max-width:11.5cqw}
+.sceneklok.links .tijd{font-size:4.4cqw;letter-spacing:-.1cqw}
+.sceneklok.links>.sub{font-size:1.5cqw;white-space:normal;line-height:1.25}
+.sceneklok.links .klokweer{align-items:flex-start;text-align:left;margin-top:1cqw}
+.sceneklok.links .klokweer .wi{width:3.6cqw!important;height:3.6cqw!important}
+.sceneklok.links .klokweer .kw-temp,.sceneweer.links .sw-temp{font-size:3cqw}
+.sceneklok.links .klokweer .sub,.sceneweer.links .sw-sub{font-size:1.45cqw;white-space:normal;line-height:1.25}
+.sceneweer.links .wi{width:3.6cqw!important;height:3.6cqw!important}
+.sceneweer.links{text-shadow:0 1px 3px rgba(0,0,0,.45)}

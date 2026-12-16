@@ -199,8 +199,8 @@ async function laden() {
   $('#grafiek').value = cfg.uiterlijk.grafiek === 'vandaag' ? 'vandaag' : '24u';
   $('#jaarstart').value = String(cfg.uiterlijk.jaarstart || 1); $('#startdag').value = cfg.uiterlijk.startdag || 1;
   $('#stroomstijl').value = cfg.uiterlijk.stroomstijl === 'lijntjes' ? 'lijntjes' : 'bolletjes';
-  $('#klokplek').value = cfg.uiterlijk.klokplek === 'tekening' ? 'tekening' : 'vak';
-  $('#weerplek').value = ['vak', 'klok', 'tekening'].includes(cfg.uiterlijk.weerplek) ? cfg.uiterlijk.weerplek : 'auto';
+  $('#klokplek').value = ['tekening', 'links'].includes(cfg.uiterlijk.klokplek) ? cfg.uiterlijk.klokplek : 'vak';
+  $('#weerplek').value = ['vak', 'klok', 'tekening', 'links'].includes(cfg.uiterlijk.weerplek) ? cfg.uiterlijk.weerplek : 'auto';
   const tk = cfg.uiterlijk.tekening || {};
   for (const k of ['auto', 'accu', 'buiten']) $('#tk-' + k).value = tk[k] || 'auto';
   hueKamersVullen();

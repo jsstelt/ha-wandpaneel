@@ -17,6 +17,15 @@ METEN = ("P110", "P115", "P110M", "P111")     # modellen met energiemeting
 INTERVAL = 10                                   # seconden tussen twee keer aflezen per stekker
 
 
+def _naam(n):
+    """In de ruwe info is de naam uit de Tapo-app base64."""
+    import base64
+    try:
+        return base64.b64decode(n or "").decode() or ""
+    except Exception:                           # noqa: BLE001
+        return n or ""
+
+
 class Tapo:
     def __init__(self, cfg):
         cfg = cfg or {}
@@ -46,11 +55,11 @@ class Tapo:
     async def _handler(self, host):
         if host not in self.stekkers:
             api = self._api()
-            h = await api.p110(host)            # werkt ook voor P100 (alleen de energie-aanroepen niet)
-            info = (await h.get_device_info()).to_dict()
+            h = await api.p100(host)            # eerst als gewone stekker; ruwe info (P100 mist velden van de P110)
+            info = await h.get_device_info_json()
             self.model[host] = str(info.get("model") or "").upper()
-            if not self.model[host].startswith(METEN):
-                h = await api.p100(host)
+            if self.model[host].startswith(METEN):
+                h = await api.p110(host)
             self.stekkers[host] = h
         return self.stekkers[host]
 
@@ -85,11 +94,11 @@ class Tapo:
         async with self.slot.setdefault(host, asyncio.Lock()):
             try:
                 h = await self._handler(host)
-                info = (await h.get_device_info()).to_dict()
+                info = await h.get_device_info_json()
                 model = self.model.get(host, "")
                 uit = {"ok": True, "aan": bool(info.get("device_on")), "w": None, "kwh": None,
                        "type": "TAPO-" + (model.split("(")[0] or "STEKKER"), "product": "Tapo " + (model.split("(")[0] or ""),
-                       "tapo_naam": info.get("nickname") or "",
+                       "tapo_naam": _naam(info.get("nickname")),
                        "data": {"rssi": info.get("rssi"), "fw": info.get("fw_ver"), "aan_sinds_s": info.get("on_time")}}
                 if model.startswith(METEN):
                     p = (await h.get_current_power()).to_dict()
