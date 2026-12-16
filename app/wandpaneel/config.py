@@ -23,6 +23,8 @@ STANDAARD = {
         "homebridge": {"aan": False, "url": "", "gebruiker": "", "password": ""},
         # losse HomeWizard kWh-meters/stekkers: [{"id", "naam", "host", "soort": auto|airco|stekker|warmtepomp}]
         "meters": {"aan": False, "lijst": []},
+        # TP-Link Tapo-stekkers (lokaal); de stekkers zelf staan in meters.lijst met "merk": "tapo"
+        "tapo": {"aan": False, "account": "", "password": ""},
         "weer": {"aan": True},                   # Open-Meteo, op de locatie hierboven
         # energieprijzen (EnergyZero): opslag = inkoopvergoeding van je leverancier per kWh / m³, excl. btw
         "prijzen": {"aan": True, "leverancier": "anders", "opslag_stroom": 0.02, "opslag_gas": 0.06,

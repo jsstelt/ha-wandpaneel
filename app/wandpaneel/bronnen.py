@@ -223,13 +223,22 @@ class Meters(Bron):
     naam = "meters"
     interval = 3
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, tapo_cfg=None):
         super().__init__()
-        self.lijst = [m for m in cfg.get("lijst", []) if m.get("host", "").strip()]
+        # HomeWizard-meters alleen als die plugin aan staat, Tapo-stekkers (merk "tapo") alleen met de Tapo-plugin aan
+        self.tapo = None
+        if (tapo_cfg or {}).get("aan"):
+            from .tapo import Tapo
+            self.tapo = Tapo(tapo_cfg)
+        hw = cfg.get("aan", False)
+        self.lijst = [m for m in cfg.get("lijst", []) if m.get("host", "").strip()
+                      and ((m.get("merk") == "tapo" and self.tapo) or (m.get("merk") != "tapo" and hw))]
         self.info = {}                                   # host → {"type", "product"} (één keer opgehaald)
 
     async def _een(self, sessie, m):
         host = m["host"].strip()
+        if m.get("merk") == "tapo":
+            return await self.tapo.lezen(host)
         t = aiohttp.ClientTimeout(total=4)
         try:
             if host not in self.info:
@@ -252,6 +261,11 @@ class Meters(Bron):
 
     async def schakelen(self, sessie, mid, aan):
         m = next((m for m in self.lijst if m["id"] == mid), None)
+        if m and m.get("merk") == "tapo":
+            await self.tapo.schakelen(m["host"].strip(), bool(aan))
+            if mid in self.waarden:
+                self.waarden[mid]["aan"] = bool(aan)
+            return
         if not m or self.info.get(m["host"].strip(), {}).get("type") != "HWE-SKT":
             raise KeyError(mid)
         if (self.waarden.get(mid) or {}).get("slot"):
@@ -354,6 +368,8 @@ def _maak(naam, bcfg, cfg):
     if naam == "weer":
         from .weer import Weer
         return Weer(bcfg, cfg["locatie"])
+    if naam == "meters":
+        return Meters(bcfg, cfg["bronnen"].get("tapo"))
     return SOORTEN[naam](bcfg) if naam in SOORTEN else None
 
 
@@ -368,8 +384,12 @@ class Verzamelaar:
     async def starten(self, cfg):
         await self.stoppen()
         self.sessie = aiohttp.ClientSession()
+        tapo_aan = (cfg["bronnen"].get("tapo") or {}).get("aan")
         for naam, bcfg in cfg["bronnen"].items():
-            bron = _maak(naam, bcfg, cfg) if bcfg.get("aan") else None
+            if naam == "tapo":                          # Tapo-stekkers lopen via de bron "meters"
+                continue
+            aan = bcfg.get("aan") or (naam == "meters" and tapo_aan)
+            bron = _maak(naam, bcfg, cfg) if aan else None
             if bron:
                 self.bronnen[naam] = bron
                 self.taken.append(asyncio.create_task(self._lus(bron)))
@@ -422,8 +442,9 @@ class Verzamelaar:
         """Lijst voor de tegels 'Apparaten': naam, soort, vermogen (W) en meterstand (kWh)."""
         bron = self.bronnen.get("meters")
         uit = []
+        tapo_aan, hw_aan = (cfg["bronnen"].get("tapo") or {}).get("aan"), cfg["bronnen"].get("meters", {}).get("aan")
         for m in cfg["bronnen"].get("meters", {}).get("lijst", []):
-            if not m.get("host", "").strip():
+            if not m.get("host", "").strip() or not (tapo_aan if m.get("merk") == "tapo" else hw_aan):
                 continue
             v = bron.waarden.get(m["id"], {}) if bron else {}
             try:                                  # vanaf dit vermogen telt het apparaat als "aan" (laadpaal: niet bij een lampje)
@@ -433,7 +454,8 @@ class Verzamelaar:
             uit.append({"id": m["id"], "naam": m.get("naam") or m["host"], "soort": m.get("soort", "stekker"), "drempel": drempel,
                         "ok": bool(v.get("ok")), "w": v.get("w"), "kwh": v.get("kwh"),
                         "type": v.get("type"), "product": v.get("product"), "aan": v.get("aan"),
-                        "slot": v.get("slot"), "data": v.get("data") or {}})
+                        "slot": v.get("slot"), "data": v.get("data") or {}, "merk": m.get("merk") or "homewizard",
+                        "fout": v.get("fout", "")})
         return uit
 
     def waarden(self, cfg):

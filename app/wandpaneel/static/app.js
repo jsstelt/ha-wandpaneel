@@ -727,7 +727,7 @@ function autoBadge(s) {
 }
 function hwPagina(s) {
   histHalen();
-  const p = s.p1, socks = volgordeToepassen('stekkers', METERS.filter(m => m.type === 'HWE-SKT')), kwhm = volgordeToepassen('kwh', METERS.filter(m => m.type !== 'HWE-SKT'));
+  const p = s.p1, isSok = m => m.type === 'HWE-SKT' || m.merk === 'tapo', socks = volgordeToepassen('stekkers', METERS.filter(isSok)), kwhm = volgordeToepassen('kwh', METERS.filter(m => !isSok(m)));
   let h = '';   // de auto staat bij Overig
   if (p) {
     const fasen = [1, 2, 3].filter(i => p[`active_power_l${i}_w`] != null);
@@ -765,9 +765,9 @@ function hwPagina(s) {
   h += `<h2>Stekkers</h2>` + (socks.length ? `<div class="kaarten" data-vl="stekkers">${socks.map(m => {
     const aan = m.ok && m.aan, vd = vandaagKwh('m:' + m.id);
     return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
-        <div class="sub">${!m.ok ? 'Niet bereikbaar' : (aan ? 'Aan' : 'Uit') + (m.slot ? ' · op slot' : '')}</div></div>
+        <div class="sub">${!m.ok ? 'Niet bereikbaar' + (m.merk === 'tapo' && m.fout ? ': ' + esc(m.fout) : '') : (aan ? 'Aan' : 'Uit') + (m.slot ? ' · op slot' : '') + (m.merk === 'tapo' ? ' · ' + esc(m.product || 'Tapo') : '')}</div></div>
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
-      ${m.ok ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}</div>`; }).join('')}</div>`
+      ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}</div>`; }).join('')}</div>`
     : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
   return h;
 }

@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.38.0"
+VERSIE = "1.39.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -985,7 +985,7 @@ async def hw_schakelen(mid: str, request: Request):
     except KeyError:
         raise HTTPException(404, "Geen stekker")
     except Exception as e:                      # noqa: BLE001
-        raise HTTPException(502, f"HomeWizard: {e}")
+        raise HTTPException(502, f"Stekker: {e}")
     return {"ok": True}
 
 
@@ -1519,6 +1519,20 @@ async def hw_zoeken(request: Request):
     from .bronnen import hw_zoeken as zoek
     async with aiohttp.ClientSession() as s:
         return {"apparaten": await zoek(s, _net(request))}
+
+
+@app.get("/api/admin/tapo/zoeken")
+async def tapo_zoeken(request: Request):
+    """Tapo-stekkers op het netwerk (broadcast). Met een bewaard account ook hun naam uit de Tapo-app."""
+    eis_admin(request)
+    from .tapo import Tapo
+    b = verzamelaar.bronnen.get("meters")
+    t = (b.tapo if b and getattr(b, "tapo", None) else None) or Tapo(cfg["bronnen"].get("tapo"))
+    try:
+        stekkers = await t.zoeken()
+    except Exception as e:                          # noqa: BLE001
+        raise HTTPException(502, f"Tapo zoeken: {e}"[:200])
+    return {"stekkers": stekkers, "account": t.ingesteld}
 
 
 @app.get("/api/admin/hue/zoeken")

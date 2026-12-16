@@ -8,6 +8,7 @@ const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan',
 const PLUGINS = [
   ['homewizard', 'HomeWizard P1-meter', 'Stroom en gas van de slimme meter · lokaal'],
   ['meters', 'Losse meters (HomeWizard)', 'kWh-meters en Energy Sockets · lokaal'],
+  ['tapo', 'TP-Link Tapo', 'Slimme stekkers (P100, P110, P115) · lokaal, met Tapo-account'],
   ['solaredge', 'SolarEdge-omvormer', 'Zonnestroom via Modbus TCP · lokaal'],
   ['anker', 'Anker Solix', 'Thuisaccu en Anker-meter · cloud of lokaal (Modbus)'],
   ['hue', 'Philips Hue', 'Lampen per kamer · lokaal'],
@@ -244,6 +245,7 @@ async function laden() {
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
   metersTekenen();
+  { const tp = cfg.bronnen.tapo || {}; $('#tp-account').value = tp.account || ''; $('#tp-pw').value = ''; $('#tp-pw').placeholder = tp.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist'; }
   spelers = (cfg.bronnen.sonos && cfg.bronnen.sonos.spelers || []).map(m => ({...m}));
   spelerStatus = (d.bronnen.sonos && d.bronnen.sonos.waarden) || {};
   spelersTekenen();
@@ -298,6 +300,7 @@ $('#opslaan').onclick = async () => {
         vast_stroom: +$('#pr-vs').value || 0, vast_gas: +$('#pr-vg').value || 0, btw: $('#pr-btw').value === '' ? 21 : +$('#pr-btw').value},
       solaredge: {aan: PLUGIN_AAN.solaredge, host: $('#se-host').value.trim(), poort: +$('#se-poort').value || 1502, eenheid: +$('#se-eenheid').value || 1},
       meters: {aan: PLUGIN_AAN.meters, lijst: meters.filter(m => m.host.trim())},
+      tapo: {aan: PLUGIN_AAN.tapo, account: $('#tp-account').value.trim(), password: $('#tp-pw').value || '__ingevuld__'},
       sonos: {aan: PLUGIN_AAN.sonos, spelers: spelers.filter(m => m.host.trim())},
       wiim: {aan: PLUGIN_AAN.wiim, spelers: WIIM.filter(m => m.host.trim())},
       jablotron: {aan: PLUGIN_AAN.jablotron, email: $('#jb-email').value.trim(), password: $('#jb-pw').value || '__ingevuld__',
@@ -418,6 +421,7 @@ const METERSOORT = {auto: 'Laadpaal / auto', airco: 'Airco', warmtepomp: 'Warmte
 let meters = [], meterStatus = {};
 function metersTekenen() {
   $('#meters').innerHTML = meters.map((m, i) => {
+    if (m.merk === 'tapo') return '';
     const st = meterStatus[m.id];
     const regel = !m.host ? '' : !st ? 'Nog niet opgehaald – druk op Bewaar' :
       st.ok ? `<span class="stip ok"></span>${st.w ?? '–'} W · ${st.kwh ?? '–'} kWh` : `<span class="stip bad"></span>${esc(st.fout || 'niet bereikbaar')}`;
@@ -456,6 +460,7 @@ function metersTekenen() {
   };
   $('#meters').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meters[el.dataset.i][el.dataset.k] = el.value; });
   $('#meters').querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { meters.splice(+b.dataset.weg, 1); metersTekenen(); });
+  tapoTekenen();
   $('#meter-erbij').onclick = () => {
     meters.push({id: Math.random().toString(36).slice(2, 8), naam: '', host: '', soort: 'stekker'}); metersTekenen();
   };
@@ -946,4 +951,40 @@ async function meldingLogLaden() {
     return kop + `<div class="rij logrij"><span class="stip" style="background:${LOGKLEUR[m.soort] || '#8e8e93'}"></span><span class="logtekst"><b>${esc(m.tekst)}</b><br><small class="sub">${esc(m.sub || '')}</small></span>`
       + (bel ? `<a href="${bel}" target="_blank"><img class="logfoto" src="${bel}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : '') + '</div>';
   }).join('');
+}
+// ── TP-Link Tapo: stekkers staan in dezelfde lijst als de HomeWizard-meters (merk "tapo") ──
+function tapoTekenen() {
+  const el = $('#tapolijst'); if (!el) return;
+  const lijst = meters.map((m, i) => [m, i]).filter(([m]) => m.merk === 'tapo');
+  el.innerHTML = lijst.map(([m, i]) => {
+    const st = meterStatus[m.id];
+    const regel = !st ? 'Nog niet opgehaald – druk op Bewaar' : st.ok
+      ? `<span class="stip ok"></span>${st.aan ? 'aan' : 'uit'}${st.w != null ? ' · ' + st.w + ' W' : ''} · ${esc(st.product || '')}`
+      : `<span class="stip bad"></span>${esc(st.fout || 'niet bereikbaar')}`;
+    return `<div class="meter">
+      <input type="text" data-tp="${i}" data-k="naam" value="${esc(m.naam || '')}" placeholder="Naam" aria-label="Naam">
+      <input type="text" data-tp="${i}" data-k="host" value="${esc(m.host || '')}" placeholder="IP-adres" aria-label="IP-adres">
+      <select data-tp="${i}" data-k="soort" aria-label="Soort">${Object.entries(METERSOORT).map(([k, n]) => `<option value="${k}" ${m.soort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <button type="button" class="knop grijs klein" data-tpweg="${i}" aria-label="Verwijder">✕</button>
+      <div class="sub">${regel}</div></div>`;
+  }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="tp-zoek">Zoek Tapo-stekkers</button></div>`;
+  el.querySelectorAll('[data-tp]').forEach(x => x.oninput = () => { meters[x.dataset.tp][x.dataset.k] = x.value; });
+  el.querySelectorAll('[data-tpweg]').forEach(b => b.onclick = () => { meters.splice(+b.dataset.tpweg, 1); metersTekenen(); });
+  $('#tp-zoek').onclick = async e => {
+    e.target.textContent = 'Zoeken…'; e.target.disabled = true;
+    try {
+      const d = await api('/api/admin/tapo/zoeken'), nieuw = [];
+      for (const a of d.stekkers || []) {
+        const er = meters.find(m => m.merk === 'tapo' && (m.host.trim() === a.host || (a.mac && m.mac === a.mac)));
+        if (er) { if (er.host !== a.host) er.host = a.host; continue; }
+        meters.push({id: Math.random().toString(36).slice(2, 8), merk: 'tapo', naam: a.naam || ('Tapo ' + a.host.split('.').pop()), host: a.host, mac: a.mac || '', soort: 'stekker'});
+        nieuw.push(a.host);
+      }
+      $('#tp-melding').innerHTML = (d.stekkers || []).length
+        ? (nieuw.length ? `${nieuw.length} nieuw toegevoegd – geef ze een naam en druk op <b>Bewaar</b>.` : 'Geen nieuwe stekkers gevonden.')
+          + (d.account ? '' : ' <br>Vul ook je Tapo-account in en druk op Bewaar, anders kan het paneel ze niet bedienen.')
+        : 'Geen Tapo-stekkers gevonden. Staan ze aan en in hetzelfde netwerk?';
+    } catch (err) { $('#tp-melding').textContent = 'Zoeken lukt nu niet: ' + err.message; }
+    metersTekenen();
+  };
 }
