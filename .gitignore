@@ -4,3 +4,4 @@ secrets.yaml
 home-assistant_v2.db*
 *.log
 __pycache__/
+demo/dist/
