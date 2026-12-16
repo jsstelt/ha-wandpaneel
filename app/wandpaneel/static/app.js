@@ -647,36 +647,49 @@ function grafiek(sl, kleur, fmt = watt) {
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
 }
 // ── Energie: zon, accu en net in één grafiek (lijnen); boven 0 = het huis in, onder 0 = het huis uit ──
-const MIX = [['zon', 'se', 'Zon', '#ffcc00', 1], ['accu', 'accu', 'Accu', '#30d158', -1], ['net', 'p1', 'Net', '#bf5af2', 1]];   // [id, reeks, naam, kleur, teken]
+const MIX = [['zon', 'se', 'Zon', '#30d158', 1], ['accu', 'accu', 'Accu', '#0a84ff', -1], ['net', 'p1', 'Net', '#bf5af2', 1]];   // [id, reeks, naam, kleur, teken]
 const MIX_UIT = new Set(JSON.parse(localStorage.getItem('mixUit') || '[]'));
 function energieMix() {
   const reeks = MIX.filter(([, sl]) => HIST && HIST.reeks[sl] && HIST.reeks[sl].length > 1);
   if (!reeks.length) return '';
   const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag';
   const W = 288, H = 120, nu = Date.now() / 1000, van = vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400, tot = van + 86400;
-  const lijnen = reeks.filter(([id]) => !MIX_UIT.has(id)).map(([id, sl, , kl, teken]) =>
-    [id, kl, HIST.reeks[sl].filter(p => p[0] + 600 > van && p[0] < tot && p[1] != null).map(p => [p[0] + 300, p[1] * teken])]);
-  const alle = lijnen.flatMap(([, , pt]) => pt.map(p => p[1]));
-  const max = Math.max(100, ...alle), min = Math.min(0, ...alle), span = max - min;
-  const x = t => (t - van) / 86400 * W, y = v => 4 + (H - 8) * (max - v) / span, y0 = y(0);
-  const svgLijnen = lijnen.map(([id, kl, pt]) => {
-    if (pt.length < 2) return '';
-    // onderbreken waar meer dan 30 minuten ontbreekt
-    let d = '', vorig = null;
-    for (const [t, v] of pt) { d += (vorig && t - vorig < 1800 ? 'L' : 'M') + x(t).toFixed(1) + ' ' + y(v).toFixed(1); vorig = t; }
-    return `<path d="${d}" fill="none" stroke="${kl}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  }).join('');
+  const aan = reeks.filter(([id]) => !MIX_UIT.has(id));
+  // per vak van 10 minuten: de waarde van elke bron (+ = het huis in, - = eruit)
+  const vakken = new Map();
+  for (const [id, sl, , , teken] of aan)
+    for (const p of HIST.reeks[sl]) if (p[0] + 600 > van && p[0] < tot && p[1] != null) {
+      if (!vakken.has(p[0])) vakken.set(p[0], {});
+      vakken.get(p[0])[id] = p[1] * teken;
+    }
+  const tijden = [...vakken.keys()].sort((x, y) => x - y);
+  let max = 100, min = 0;
+  for (const t of tijden) { const v = Object.values(vakken.get(t));
+    max = Math.max(max, v.filter(w => w > 0).reduce((s, w) => s + w, 0)); min = Math.min(min, v.filter(w => w < 0).reduce((s, w) => s + w, 0)); }
+  const span = max - min, x = t => (t - van) / 86400 * W, y = v => 4 + (H - 8) * (max - v) / span, y0 = y(0);
+  const kleur = Object.fromEntries(MIX.map(([id, , , kl]) => [id, kl]));
+  let staven = '', saldo = '', vorig = null;
+  for (const t of tijden) {
+    const v = vakken.get(t), a = Math.max(0, x(t)), b = Math.min(W, x(t + 600)), br = Math.max(.6, b - a - .4);
+    let op = 0, neer = 0;                                  // gestapeld: boven 0 de bronnen, onder 0 waar de stroom heen gaat
+    for (const [id] of aan) { const w = v[id]; if (!w) continue;
+      const v0 = w > 0 ? op : neer, v1 = v0 + w; if (w > 0) op = v1; else neer = v1;
+      staven += `<rect x="${a.toFixed(1)}" y="${Math.min(y(v0), y(v1)).toFixed(1)}" width="${br.toFixed(1)}" height="${Math.max(.4, Math.abs(y(v1) - y(v0))).toFixed(1)}" fill="${kleur[id]}"/>`; }
+    // + en - van elkaar afgetrokken: met alle drie aan is dat het verbruik van het huis
+    saldo += (vorig && t - vorig < 1800 ? 'L' : 'M') + x(t + 300).toFixed(1) + ' ' + y(op + neer).toFixed(1); vorig = t;
+  }
+  const allesAan = aan.length === reeks.length && reeks.length === MIX.length, saldoNaam = allesAan ? 'verbruik' : 'saldo';
   const uren = [];
   for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
   const knoppen = reeks.map(([id, , naam, kl]) => `<button type="button" class="mixknop${MIX_UIT.has(id) ? '' : ' aan'}" data-mix="${id}" style="--kl:${kl}" aria-pressed="${!MIX_UIT.has(id)}"><i></i>${naam}</button>`).join('');
   return `<h2>Zon, accu en net</h2><div class="kaart"><div class="mixknoppen">${knoppen}</div>
-    <div class="graf mix"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span><span>boven: het huis in · onder: eruit</span></div>
+    <div class="graf mix"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span><span>boven: het huis in · onder: eruit · <i class="gl lijn"></i>${saldoNaam}</span></div>
     <div class="mixvlak"><div class="mixas"><span>${watt(max)}</span>${min < 0 ? `<span style="top:${(y0 / H * 100).toFixed(1)}%">0</span><span class="onder">${watt(min)}</span>` : ''}</div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
-      <line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>${svgLijnen}</svg></div>
+      ${staven}<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>
+      ${aan.length > 1 ? `<path d="${saldo}" fill="none" stroke="#fff" stroke-width="1.5" opacity=".9" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}</svg></div>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div></div>`;
-}
-document.addEventListener('click', e => {
+}document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-mix]'); if (!b) return;
   const id = b.dataset.mix;
   if (MIX_UIT.has(id)) MIX_UIT.delete(id); else MIX_UIT.add(id);
