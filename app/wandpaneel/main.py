@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.45.0"
+VERSIE = "1.46.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -675,6 +675,14 @@ def state():
     }
 
 
+def _tapo_status():
+    """Tapo loopt via de bron "meters": groen stipje als alle Tapo-stekkers bereikbaar zijn."""
+    lijst = [m for m in verzamelaar.meters(cfg) if m.get("merk") == "tapo"]
+    if not (cfg["bronnen"].get("tapo") or {}).get("aan") or not lijst:
+        return {}
+    return {"tapo": {"ok": all(m.get("ok") for m in lijst), "leeftijd": None}}
+
+
 # ── beheer ──
 @app.get("/api/admin/status")
 def admin_status(request: Request):
@@ -710,7 +718,7 @@ def logout(response: Response):
 def config_lezen(request: Request):
     eis_admin(request)
     import json
-    bronnen = {n: b.status() for n, b in verzamelaar.bronnen.items()}
+    bronnen = {n: b.status() for n, b in verzamelaar.bronnen.items()} | _tapo_status()
     try:
         backup = json.loads(BACKUPSTATUS.read_text())
     except Exception:                               # noqa: BLE001

@@ -546,7 +546,7 @@ const PAGINAS = [
   {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
   {id: 'energie', naam: 'Energie', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
-  {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length},
+  {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length || tapoStekkers(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
   {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit') || (s.tv && s.tv.status !== 'uit') || (s.nas && s.nas.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
@@ -1502,8 +1502,17 @@ function stofzuigerPagina(s) {
 }
 // verlichting: Hue-lampen plus de schakelaars van Jablotron
 function verlichtingPagina(s) {
-  const hue = s.hue && s.hue.status !== 'uit', jb = jbSchakelaarsHtml(s);
+  const hue = s.hue && s.hue.status !== 'uit', jb = jbSchakelaarsHtml(s) + tapoStekkersHtml(s);
   return (hue || !jb ? huePagina(s) : '') + jb;
+}
+// Tapo-stekkers (meestal lampen of de kerstboom) ook bij Verlichting; dezelfde knop als bij HomeWizard → Stekkers
+const tapoStekkers = s => (s.meters || []).filter(m => m.merk === 'tapo');
+function tapoStekkersHtml(s) {
+  const lijst = volgordeToepassen('stekkers', tapoStekkers(s));
+  return !lijst.length ? '' : `<h2>Stekkers</h2><div class="kaarten">${lijst.map(m => { const aan = m.ok && m.aan;
+    return `<div class="kaart"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
+      <div class="sub">${!m.ok ? 'Niet bereikbaar' : aan ? 'Aan' : 'Uit'}</div></div>
+      <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.ok ? '' : 'disabled'} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div></div>`; }).join('')}</div>`;
 }
 const PAGINAHTML = {beveiliging: beveiligingPagina, stofzuiger: overigPagina, homewizard: hwPagina, energie: energiePagina, sonos: sonosPagina, hue: verlichtingPagina, klimaat: klimaatPagina};
 // ── volgorde van kaarten per lijst (muziek, kWh-meters, stekkers, omvormers, tado, adax, camera's, jablotron) ──
