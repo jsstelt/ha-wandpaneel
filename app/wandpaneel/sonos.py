@@ -82,7 +82,9 @@ class Sonos(Bron):
             except Exception:                  # noqa: BLE001
                 continue
             uit = []
-            for it in re.findall(r"<item\b[\s\S]*?</item>", html.unescape(_tag(t, "Result"))):
+            # _tag ontsleutelt Result al één keer; nóg een keer maakt van de ingesloten resMD losse XML (met een eigen
+            # <item>), waardoor de metadata leeg bleef en Sonos de favoriet weigerde (fout 402)
+            for it in re.findall(r"<item\b[\s\S]*?</item>", _tag(t, "Result")):
                 fid = (re.search(r'\bid="([^"]+)"', it) or [None, ""])[1]
                 res = re.search(r"<res[^>]*>(.*?)</res>", it, re.S)
                 plaat = _tag(it, "albumArtURI")
