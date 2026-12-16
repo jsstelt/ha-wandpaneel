@@ -930,7 +930,7 @@ document.addEventListener('click', e => {
 });
 function sonosPagina() {
   return favorietenBlok() + `<h2>Muziek</h2><div class="kaarten" data-vl="muziek">${SPELERS.map(sonosNet).map(p => `<div class="kaart sonos-p" data-vk="${esc(p.id)}">
-    <div class="kaartkop">${p.speelt ? '<i class="eq"><i></i><i></i><i></i></i> ' : ''}${esc(p.naam)}</div>
+    <div class="kaartkop">${EQ(p.speelt)} ${esc(p.naam)}</div>
     <div class="media"><div class="hoes">${p.hoes ? `<img src="${esc(p.hoes)}" alt="" onerror="this.remove()">` : knop('noot')}</div>
       <div class="titels"><b>${esc(!p.ok ? 'Niet bereikbaar' : p.titel || p.zender || (p.speelt ? 'Speelt' : 'Niets aan het afspelen'))}</b>
       <span>${esc([p.artiest, p.titel && p.zender ? p.zender : ''].filter(Boolean).join(' · '))}</span></div></div>
@@ -939,7 +939,7 @@ function sonosPagina() {
       <button type="button" data-sid="${esc(p.id)}" data-sa="next" aria-label="Volgende">${knop('volgende')}</button></div>
     <div class="volume"><button type="button" data-sid="${esc(p.id)}" data-sa="mute" data-w="${p.stil ? 0 : 1}" aria-label="Geluid aan of uit">${knop(p.stil ? 'stil' : 'luid')}</button>
       <input type="range" min="0" max="100" value="${p.volume || 0}" data-svol="${esc(p.id)}" style="--v:${p.volume || 0}%" aria-label="Volume"><b>${p.volume ?? '–'}</b></div>
-    ${(p.bronnen || []).length > 1 ? `<div class="bronnen" role="group" aria-label="Bron">${p.bronnen.map(x => `<button type="button" class="${x.code === p.bron ? 'actief' : ''}" data-sid="${esc(p.id)}" data-sa="bron" data-bron="${esc(x.code)}">${esc(x.naam)}</button>`).join('')}</div>` : ''}
+    ${p.merk !== 'wiim' && (p.bronnen || []).length > 1 ? `<div class="bronnen" role="group" aria-label="Bron">${p.bronnen.map(x => `<button type="button" class="${x.code === p.bron ? 'actief' : ''}" data-sid="${esc(p.id)}" data-sa="bron" data-bron="${esc(x.code)}">${esc(x.naam)}</button>`).join('')}</div>` : ''}
   </div>`).join('')}</div>`;
 }
 
@@ -1607,9 +1607,14 @@ $('#inhoud').addEventListener('change', e => {
 let AUTO = null;
 let PLAATS = '';
 let SPELERS = [], SPELER = localStorage.getItem('sonos-kamer') || '', bezig = 0;
+// op het dashboard hooguit 3 spelers (de eerste 3 in de volgorde van de pagina Muziek)
+const DASHSPELERS = () => SPELERS.slice(0, 3);
 function gekozen() {
-  return SPELERS.find(p => p.id === SPELER) || SPELERS.find(p => p.speelt) || SPELERS[0];
+  const l = DASHSPELERS();
+  return l.find(p => p.id === SPELER) || l.find(p => p.speelt) || l[0];
 }
+// speelt-teken altijd in de knop (stil: grijs en stil), zodat de knoppen niet verspringen
+const EQ = speelt => `<i class="eq${speelt ? '' : ' rust'}"><i></i><i></i><i></i></i>`;
 async function sonos(actie, waarde) {
   const p = gekozen(); if (!p) return;
   bezig = Date.now();
@@ -1633,8 +1638,7 @@ function sonosKoppelen() {
 function sonosTekenen() {
   const k = document.querySelector('.sonos'); if (!k) return;
   let p = gekozen();
-  $('#kamers').innerHTML = SPELERS.map(s => `<button type="button" data-k="${esc(s.id)}" class="${s === p ? 'actief' : ''}">${
-    s.speelt ? '<i class="eq"><i></i><i></i><i></i></i>' : ''}${esc(s.naam)}</button>`).join('');
+  $('#kamers').innerHTML = DASHSPELERS().map(s => `<button type="button" data-k="${esc(s.id)}" class="${s === p ? 'actief' : ''}">${EQ(s.speelt)}${esc(s.naam)}</button>`).join('');
   if (!p) return;
   if (!p.ok) { $('#s-titel').textContent = 'Niet bereikbaar'; $('#s-artiest').textContent = ''; return; }
   p = sonosNet(p);
