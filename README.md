@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.49.0: trommel van wasmachine en droger draait zolang het programma loopt, afwisselend links- en rechtsom
 - v1.48.0: grafiek zon/accu/net als gestapelde staafjes met een lijn voor het saldo (verbruik)
 - v1.47.0: Energie: grafiek met zon, accu en net samen, elke lijn aan/uit te zetten; muziekvak weer groot, meldingenvak zo hoog als de meldingen
 - v1.46.0: Tapo: status-stipje bij de plugin, stekkers ook op de pagina Verlichting

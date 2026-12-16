@@ -2118,7 +2118,8 @@ document.addEventListener('click', e => {
 // wasmachine en droger (HomeWizard-stekkers, herkend aan de naam): trommel draait boven de drempel
 function wasDraait(meters) {
   const e = document.querySelector('.eieren'); if (!e) return;
-  const bezig = re => meters.some(m => re.test(m.naam || '') && !/vaat/i.test(m.naam || '') && (m.w || 0) > Math.max(5, +m.drempel || 0));
+  // draait zolang het programma loopt (ook tijdens de stille pauzes tussendoor), niet alleen boven de drempel
+  const bezig = re => meters.some(m => re.test(m.naam || '') && !/vaat/i.test(m.naam || '') && ((m.w || 0) > Math.max(5, +m.drempel || 0) || programmaStand(m).bezig));
   e.classList.toggle('was', bezig(/was|washer|washing/i));
   e.classList.toggle('droog', bezig(/droger|droog|dryer/i));
 }
