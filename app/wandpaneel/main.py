@@ -19,7 +19,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.37.0"
+VERSIE = "1.38.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -949,7 +949,8 @@ async def sonos_favoriet(sid: str, request: Request):
     except KeyError:
         raise HTTPException(404, "Onbekende favoriet")
     except Exception as e:                          # noqa: BLE001
-        raise HTTPException(502, str(e)[:120])
+        logging.getLogger("wandpaneel.sonos").warning("favoriet op %s: %s", sid, e)
+        raise HTTPException(502, str(e)[:160])
     return {"ok": True}
 
 

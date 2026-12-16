@@ -45,8 +45,15 @@ async def soap(sessie, host, dienst, actie, args=None, timeout=4):
                            timeout=aiohttp.ClientTimeout(total=timeout)) as r:
         t = await r.text()
         if r.status != 200:
-            raise RuntimeError(f"{actie}: HTTP {r.status}")
+            code = _tag(t, "errorCode")
+            uitleg = UPNPFOUT.get(code, "")
+            raise RuntimeError(f"{actie}: {'Sonos-fout ' + code if code else 'HTTP ' + str(r.status)}{' (' + uitleg + ')' if uitleg else ''}")
         return t
+
+
+UPNPFOUT = {"402": "ongeldige gegevens", "701": "kan nu niet (speler bezig of in een groep)", "711": "niet toegestaan",
+            "714": "dit soort bron speelt deze speler niet af", "800": "speler zit in een groep: kies de groepsleider",
+            "1023": "bron niet bereikbaar"}
 
 
 class Sonos(Bron):
