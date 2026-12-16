@@ -785,8 +785,6 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
   .ov-rechts .meldvak{flex:1 1 0;min-height:120px;display:flex;flex-direction:column}
   .ov-rechts .meldvak #meldingen{gap:4px}
   .ov-rechts .meldvak #meldingen{max-height:none;flex:1 1 auto;min-height:0}
-  .ov-rechts:has(.meldvak) .meldvak .mld .ic{width:30px;height:30px;min-width:30px}
-  .ov-rechts:has(.meldvak) .meldvak .mld b{font-size:15px}
 }
 /* links in de tekening: alleen de strook tussen de rand en de zon (± 14 % van de breedte) is vrij, dus maat in cqw */
 .scenekader{container-type:inline-size}
@@ -805,14 +803,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .eieren.kerst-uit .kerst .lichtjes circle{animation:none;filter:none;opacity:.7;fill:#4a4f57}
 .eieren.kerst-uit .kerst .ster{filter:grayscale(1) brightness(.75)}
 
-/* klok in de tekening, liggend: meldingen compact op één regel, muziekknoppen naast de hoes */
+/* klok in de tekening, liggend: muziekknoppen naast de hoes (meer ruimte voor agenda en meldingen) */
 @media (min-width:900px){
-  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld .mld-t{display:flex;align-items:baseline;gap:8px;min-width:0}
-  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld b{flex:none;max-width:60%;font-size:14px}
-  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld .ic{width:24px;height:24px;min-width:24px}
-  .ov-rechts:has(.meldvak:not([hidden])) .meldvak .mld-x{padding:2px 4px}
-  .ov-rechts:has(.meldvak:not([hidden])) .meldvak #meldingen{gap:3px}
   .ov-rechts:has(.meldvak:not([hidden])) .sonos{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
   .ov-rechts:has(.meldvak:not([hidden])) .sonos>*{grid-column:1/-1}
   .ov-rechts:has(.meldvak:not([hidden])) .sonos>.media{grid-column:1;min-width:0}
@@ -832,4 +824,9 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .sceneweer.links .sw-nu{flex-direction:column;align-items:flex-start;gap:.4cqw}
 .sceneweer.links .wi{width:5.4cqw!important;height:5.4cqw!important}
 .sceneweer.links .sw-temp{font-size:5.8cqw;letter-spacing:-.15cqw}
-.sceneweer.links .sw-sub{font-size:1.75cqw;margin-top:.3cqw}
+.sceneweer.links .sw-sub{font-size:1.75cqw;margin-top:.3cqw}/* lage schermen (iPad mini liggend): meldingen iets dichter op elkaar, zelfde grootte */
+@media (min-width:900px) and (max-height:780px){
+  .ov-rechts .meldvak #meldingen{gap:1px}
+  .ov-rechts .meldvak .kaartkop,.ov-rechts:has(.meldvak:not([hidden])) .weer.agenda .kaartkop{margin-bottom:4px}
+  .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda .ag-meer{margin-top:0;line-height:1.1}
+}

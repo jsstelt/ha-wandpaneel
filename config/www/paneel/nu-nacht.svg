@@ -128,15 +128,6 @@
       </g>
     </g>
   </g>
-  <g fill="#4b587a" opacity=".55">
-    <path d="M705.6 268L706.2 228H706.8L707.4 268Z"/>
-    <g transform="translate(706.5 227) scale(.45)">
-      <g><animateTransform attributeName="transform" type="rotate" from="80" to="440" dur="9.5s" repeatCount="indefinite"/>
-        <use href="#n-wiek"/><use href="#n-wiek" transform="rotate(120)"/><use href="#n-wiek" transform="rotate(240)"/>
-        <circle r="3"/>
-      </g>
-    </g>
-  </g>
   <g fill="#173a24" opacity=".8">
     <circle cx="150" cy="283" r="7"/><circle cx="161" cy="280" r="9"/><circle cx="173" cy="284" r="6"/>
     <circle cx="214" cy="281" r="8"/><circle cx="226" cy="284" r="6"/>

@@ -1741,8 +1741,10 @@ function agendaTekenen(a) {
   AGENDA_KOP = 'Agenda' + (dagnaam ? ' · ' + (I18N.t ? I18N.t(dagnaam) : dagnaam) : '');
   if (!a.items) { el.innerHTML = `<div class="sub">${a.status === 'fout' ? esc(a.fout || 'Agenda niet bereikbaar') : 'Agenda laden…'}</div>`; return; }
   if (!k) { el.innerHTML = '<div class="sub">Geen afspraken de komende tijd</div>'; return; }
-  const nu = Date.now() / 1000, max = 4;
-  const lijst = k.lijst.slice().sort((a, b) => b.begin - a.begin || a.hele_dag - b.hele_dag);   // laatste bovenaan
+  const nu = Date.now() / 1000, max = KLOK_TEK ? 3 : 4;   // klok in de tekening: 3 afspraken, de rest is voor de meldingen
+  // volgorde (Instellingen → Uiterlijk): standaard de laatste bovenaan, of de eerstvolgende bovenaan
+  const eerst = ((LAATST && LAATST.uiterlijk) || {}).agendavolgorde === 'eerst';
+  const lijst = k.lijst.slice().sort((a, b) => (eerst ? a.begin - b.begin : b.begin - a.begin) || a.hele_dag - b.hele_dag);
   el.innerHTML = '<div class="ag-lijst">' + lijst.slice(0, max).map(x => {
     const tijd = x.hele_dag ? (I18N.t ? I18N.t('Hele dag') : 'Hele dag') : klokTijd(Math.max(x.begin, k.dag / 1000) * 1000);
     const bezig = !x.hele_dag && x.begin <= nu && x.eind > nu;
@@ -1848,7 +1850,7 @@ function meldingenTekenen(s) {
   const el = $('#meldingen'); if (!el) return;
   const vak = el.closest('.meldvak');                 // eigen vak (klok in de tekening): altijd zichtbaar, niet wisselen
   if (vak) vak.hidden = !MELDINGEN.length;
-  el.innerHTML = MELDINGEN.slice(0, vak ? 8 : 5).map(m => { const o = meldingSub(m);
+  el.innerHTML = MELDINGEN.slice(0, 5).map(m => { const o = meldingSub(m);
     return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; }).join('');
   el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg (aanbellen: tik = foto, ✕ = weg)
     ev.stopPropagation();
@@ -2101,7 +2103,7 @@ function bijwerken(s) {
   KLOKPLEK = ((s.uiterlijk || {}).klokplek) || 'vak';
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + SNEEUW() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + WEERPLEK + KLOKPLEK + agendaAan() + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
+  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + SNEEUW() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + WEERPLEK + KLOKPLEK + agendaAan() + ((s.uiterlijk || {}).agendavolgorde || '') + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
