@@ -61,6 +61,8 @@ status "Herstarten" false false "Herstarten"
 install -m 755 "$SRC/pi/update.sh" /usr/local/sbin/wandpaneel-update || true
 install -m 644 "$SRC/pi/wandpaneel-update.path" "$SRC/pi/wandpaneel-update.service" /etc/systemd/system/ || true
 systemctl daemon-reload || true
+# netwerkhulp (IP-adres instellen vanuit het paneel) installeren of bijwerken
+bash "$SRC/pi/netwerk-installeren.sh" >/dev/null 2>&1 || true
 docker image prune -f >/dev/null 2>&1 || true
 
 echo "== klaar: $WENS"

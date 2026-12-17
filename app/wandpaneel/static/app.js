@@ -825,7 +825,7 @@ function hwPagina(s) {
   h += `<h2>Stekkers</h2>` + (socks.length ? `<div class="kaarten" data-vl="stekkers">${socks.map(m => {
     const aan = m.ok && m.aan, vd = vandaagKwh('m:' + m.id);
     return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
-        <div class="sub">${!m.ok ? 'Niet bereikbaar' + (m.merk === 'tapo' && m.fout ? ': ' + esc(m.fout) : '') : (aan ? 'Aan' : 'Uit') + (m.slot ? ' · op slot' : '') + (m.merk === 'tapo' ? ' · ' + esc(m.product || 'Tapo') : '')}</div></div>
+        <div class="sub">${!m.ok ? 'Niet bereikbaar' + (m.merk === 'tapo' && m.fout ? ': ' + esc(m.fout) : '') : (aan ? 'Aan' : m.afgeschakeld ? `Uitgezet om ${klokTijd(m.afgeschakeld.tijd * 1000)}: net boven ${getal(m.afgeschakeld.grens, 0)} W` : 'Uit') + (m.slot ? ' · op slot' : '') + (m.merk === 'tapo' ? ' · ' + esc(m.product || 'Tapo') : '')}</div></div>
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
       ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}</div>`; }).join('')}</div>`
     : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
@@ -1352,22 +1352,19 @@ function belControle(s) {
   belTonen(b);
 }
 function belFotoTonen(x) { belTonen({terug: x, naam: x.naam, tijd: x.tijd}); }
-function belTonen(b, opnieuw) {
-  // aanbellen: altijd naar het overzicht (bovenaan), dan komt de melding op de plek van klok en weer
-  const ov = document.querySelector('#tabs [data-p=overzicht]');
-  if (!opnieuw && (PAGINA !== 'overzicht' || window.scrollY > 0) && ov) {
-    if (PAGINA !== 'overzicht') ov.click();
-    window.scrollTo(0, 0);
-    setTimeout(() => belTonen(b, true), 250);
-    return;
-  }
+// aanbellen: altijd op dezelfde vaste plek rechtsboven in beeld, op elke pagina (ook als je gescrold hebt)
+function belPlek(el) {
+  const kol = document.querySelector('.ov-rechts'), r = kol && PAGINA === 'overzicht' ? kol.getBoundingClientRect() : null;
+  const tabs = document.querySelector('#tabs'), boven = Math.max(12, tabs ? tabs.getBoundingClientRect().bottom + 10 : 12);
+  const breed = Math.min(r && r.width > 260 ? r.width : 440, innerWidth - 24);
+  Object.assign(el.style, {right: Math.max(12, r && r.width > 260 ? innerWidth - r.right : 16) + 'px', top: boven + 'px', left: 'auto',
+    width: breed + 'px', height: Math.min(breed * .78 + 70, innerHeight - boven - 12) + 'px'});
+}
+addEventListener('resize', () => { const el = document.getElementById('belmelding'); if (el) belPlek(el); });
+function belTonen(b) {
   document.getElementById('belmelding')?.remove(); clearTimeout(BEL_TIMER);
-  const el = document.createElement('div'); el.id = 'belmelding';
-  const doel = [...document.querySelectorAll('.kaart.klok, .kaart.weer')].map(k => k.getBoundingClientRect()).filter(r => r.width);
-  if (doel.length && PAGINA === 'overzicht') {
-    const l = Math.min(...doel.map(r => r.left)), t = Math.min(...doel.map(r => r.top)), r = Math.max(...doel.map(r => r.right)), o = Math.max(...doel.map(r => r.bottom));
-    Object.assign(el.style, {left: l + 'px', top: t + 'px', width: (r - l) + 'px', height: (o - t) + 'px'});
-  } else el.classList.add('midden');
+  const el = document.createElement('div'); el.id = 'belmelding'; el.classList.add('hoek');
+  belPlek(el);
   const tijd = new Date(b.tijd * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
   if (b.terug) {                                 // melding 'Er is aangebeld' aangetikt: bewaarde foto van de voordeur
     el.classList.add('katmelding', 'belterug');

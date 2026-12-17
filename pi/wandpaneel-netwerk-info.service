@@ -1,0 +1,11 @@
+[Unit]
+Description=Wandpaneel: huidige netwerkinstelling doorgeven aan de app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wandpaneel-netwerk info
+
+[Install]
+WantedBy=multi-user.target

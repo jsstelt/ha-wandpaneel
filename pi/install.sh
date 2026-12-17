@@ -7,7 +7,7 @@
 # Wat het doet:
 #   1. Docker en git installeren
 #   2. de repo ophalen naar /opt/wandpaneel/src en de nieuwste uitgebrachte versie (tag vX.Y.Z) kiezen
-#   3. de updater installeren (de knop "Bijwerken" in de instellingen)
+#   3. de updater en de netwerkhulp installeren (de knop "Bijwerken" en het IP-adres in de instellingen)
 #   4. de paneel-app bouwen en starten op poort 8080
 # Instellingen staan in /opt/wandpaneel/data en blijven bij opnieuw installeren bewaard.
 set -euo pipefail
@@ -66,6 +66,8 @@ install -m 755 "$SRC/pi/update.sh" /usr/local/sbin/wandpaneel-update
 install -m 644 "$SRC/pi/wandpaneel-update.path" "$SRC/pi/wandpaneel-update.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now wandpaneel-update.path
+echo "-- netwerkhulp installeren (IP-adres instellen vanuit de instellingen)"
+bash "$SRC/pi/netwerk-installeren.sh" || echo "   (netwerkhulp overgeslagen)"
 # laat de app weten dat er een updater is en waar de repo staat
 printf '{"repo": "%s"}\n' "${REPO%.git}" > "$DATA/updater.json"
 chown "$APP_UID:$APP_UID" "$DATA/updater.json"

@@ -1,0 +1,7 @@
+[Unit]
+Description=Wandpaneel: IP-adres van deze computer aanpassen
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wandpaneel-netwerk
+TimeoutStartSec=10min

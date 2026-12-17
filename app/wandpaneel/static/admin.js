@@ -44,6 +44,74 @@ function melding(id, tekst, ok) {
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
+// ── netwerk van deze server (IP-adres: DHCP of vast; de netwerkhulp op de computer voert het uit) ──
+let NET = null, NET_KEUZE = null, NET_TIMER = null;
+async function netwerkLaden() {
+  try { NET = await api('/api/admin/netwerk'); } catch (e) { return; }
+  netwerkTekenen();
+  clearTimeout(NET_TIMER);
+  const st = NET.status;
+  if (NET.bezig || (st && !st.klaar)) NET_TIMER = setTimeout(netwerkLaden, 2000);   // voortgang volgen
+}
+function netwerkTekenen() {
+  const d = NET || {}, i = d.info, st = d.status, kaart = $('#netwerk'), poort = location.port ? ':' + location.port : '';
+  if (!d.hulp || !i) {
+    kaart.innerHTML = `<div class="rij"><span>Huidig adres</span><b>${esc(location.hostname)}</b></div>
+      <div class="sub">Om het IP-adres hier te kunnen aanpassen, moet de netwerkhulp één keer op deze computer staan. Een nieuwe installatie heeft hem al, en anders komt hij mee bij de volgende keer <b>Bijwerken</b>. Met de hand, op de server zelf:<br><code>sudo bash /opt/wandpaneel/src/pi/netwerk-installeren.sh</code></div>`;
+    return;
+  }
+  // bezig of wachten op bevestiging
+  if (st && !st.klaar && st.stap === 'Bevestigen') {
+    const hier = location.hostname === st.ip, rest = Math.max(0, Math.round(st.tot - Date.now() / 1000));
+    kaart.innerHTML = `<div class="rij"><span>Nieuw adres</span><b>${esc(st.ip)}</b></div>
+      <div class="sub">${hier ? 'Het paneel werkt op het nieuwe adres. Druk op Bevestigen om het te houden.' : `Open <a href="http://${esc(st.ip)}${poort}/admin">http://${esc(st.ip)}${poort}/admin</a> en druk daar op Bevestigen.`}
+      Nog ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}, daarna komt het oude adres terug.</div>
+      <div class="rij"><span></span><button type="button" class="knop" id="net-bevestig">Bevestigen</button></div>`;
+    $('#net-bevestig').onclick = async e => {
+      e.target.disabled = true;
+      try { await api('/api/admin/netwerk/bevestig', {method: 'POST', body: '{}'}); melding('#netwerk-melding', 'Bevestigd. Het nieuwe adres blijft.', true); }
+      catch (err) { melding('#netwerk-melding', err.message, false); e.target.disabled = false; }
+    };
+    return;
+  }
+  if (d.bezig) { kaart.innerHTML = `<div class="rij"><span>Netwerk</span><span class="sub">${esc((st && st.melding) || 'Bezig…')}</span></div>`; return; }
+  if (st && st.klaar && Date.now() / 1000 - st.tijd < 3600) melding('#netwerk-melding', st.melding, st.ok);
+  const k = NET_KEUZE || {modus: i.modus, ip: i.ip, prefix: i.prefix, gateway: i.gateway, dns: i.dns};
+  NET_KEUZE = k;
+  const vast = k.modus === 'statisch';
+  kaart.innerHTML = `<div class="rij"><span>Huidig adres</span><b>${esc(i.ip)}/${esc(i.prefix)}</b></div>
+    <div class="sub">${i.modus === 'dhcp' ? 'Via DHCP (van de router)' : 'Vast adres'} · ${esc(i.interface)}${i.wifi ? ' (wifi)' : ''} · gateway ${esc(i.gateway || '–')} · DNS ${esc(i.dns || '–')}</div>
+    <div class="rij"><span>Adres</span><div class="segment" id="net-modus"><button type="button" data-v="dhcp" class="${vast ? '' : 'actief'}">DHCP</button><button type="button" data-v="statisch" class="${vast ? 'actief' : ''}">Vast</button></div></div>
+    ${vast ? `<div class="rij"><label for="net-ip">IP-adres</label><input type="text" id="net-ip" inputmode="decimal" value="${esc(k.ip || '')}"></div>
+    <div class="rij"><label for="net-prefix">Subnet (24 = 255.255.255.0)</label><input type="number" id="net-prefix" min="8" max="30" value="${esc(k.prefix || 24)}"></div>
+    <div class="rij"><label for="net-gw">Gateway (router)</label><input type="text" id="net-gw" inputmode="decimal" value="${esc(k.gateway || '')}"></div>
+    <div class="rij"><label for="net-dns">DNS-server(s)</label><input type="text" id="net-dns" value="${esc(k.dns || k.gateway || '')}" placeholder="bv. 192.168.2.1"></div>` : ''}
+    <div class="rij"><span></span><button type="button" class="knop" id="net-toepassen">Toepassen</button></div>`;
+  kaart.querySelectorAll('#net-modus button').forEach(b => b.onclick = () => { netwerkVelden(); k.modus = b.dataset.v; netwerkTekenen(); });
+  $('#net-toepassen').onclick = netwerkToepassen;
+}
+function netwerkVelden() {
+  const k = NET_KEUZE; if (!k || !$('#net-ip')) return;
+  k.ip = $('#net-ip').value.trim(); k.prefix = +$('#net-prefix').value; k.gateway = $('#net-gw').value.trim(); k.dns = $('#net-dns').value.trim();
+}
+async function netwerkToepassen() {
+  netwerkVelden();
+  const k = NET_KEUZE, i = NET.info, poort = location.port ? ':' + location.port : '';
+  if (k.modus === 'dhcp' && i.modus === 'dhcp') return melding('#netwerk-melding', 'Deze server gebruikt al DHCP.', true);
+  if (k.modus === 'statisch' && i.modus === 'statisch' && k.ip === i.ip && +k.prefix === +i.prefix && k.gateway === i.gateway && k.dns === i.dns) return melding('#netwerk-melding', 'Er is niets veranderd.', true);
+  const tekst = k.modus === 'dhcp'
+    ? 'De server vraagt zijn adres voortaan aan de router. Het kan een ander adres worden; dat zie je dan in je router. Je hebt 3 minuten om het paneel op het nieuwe adres te openen en te bevestigen, anders komt het oude adres terug. Doorgaan?'
+    : `De server krijgt het adres ${k.ip}. Open daarna http://${k.ip}${poort}/admin en druk op Bevestigen binnen 3 minuten, anders komt het oude adres terug. Doorgaan?`;
+  if (!confirm(tekst)) return;
+  $('#net-toepassen').disabled = true;
+  try {
+    await api('/api/admin/netwerk', {method: 'POST', body: JSON.stringify(k)});
+    melding('#netwerk-melding', k.modus === 'dhcp' ? 'Bezig. Zoek het nieuwe adres in je router en open daar /admin om te bevestigen.'
+      : `Bezig. Open zo meteen http://${k.ip}${poort}/admin en druk op Bevestigen.`, true);
+    NET_KEUZE = null; setTimeout(netwerkLaden, 1500);
+  } catch (e) { melding('#netwerk-melding', e.message, false); $('#net-toepassen').disabled = false; }
+}
+
 // ── tabbladen Instellingen / Plugins / Plugin-instellingen ──
 $('#admintabs').onclick = e => {
   const t = e.target.dataset.tab; if (!t) return;
@@ -180,6 +248,7 @@ async function laden() {
   const nw = cfg.netwerk || {}, nm = Object.keys(nw.macs || {}).length, l = nw.laatst;
   $('#netwerk-info').textContent = `Apparaten worden op MAC-adres herkend (${nm} bekend): krijgt er een een nieuw IP-adres, bijvoorbeeld na een stroomstoring, dan zoekt het paneel het binnen een paar minuten vanzelf op.`
     + (l ? ` Laatst bijgewerkt ${new Date(l.tijd * 1000).toLocaleString()}: ${l.wijzigingen.map(w => w[0].split('.').pop().replace(/#\d/, '') + ' ' + w[1] + ' → ' + w[2]).join(', ')}.` : '');
+  netwerkLaden();
   $('#instellingen').style.display = '';
   $('#admintabs').hidden = false;
   const st = await api('/api/admin/status');
@@ -220,7 +289,7 @@ async function laden() {
   const se = cfg.bronnen.solaredge || {};
   $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
   $('#an-email').value = an.email; $('#an-land').value = an.land;
-  $('#an-int').value = an.interval; $('#an-modbus').value = an.modbus || ''; $('#an-cap').value = an.capaciteit || '';
+  $('#an-int').value = an.interval; $('#an-modbus').value = an.modbus || ''; $('#an-cap').value = an.capaciteit || ''; $('#an-maxnet').value = an.max_net || '';
   $('#an-account').checked = an.account !== false; ankerAccount();
   $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
@@ -322,7 +391,7 @@ $('#opslaan').onclick = async () => {
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
       cameras: {aan: PLUGIN_AAN.cameras, gebruiker: $('#cam-gebruiker').value.trim(), password: $('#cam-pw').value || '__ingevuld__', lijst: CAMLIJST},
-      anker: {aan: PLUGIN_AAN.anker, account: $('#an-account').checked, email: $('#an-email').value.trim(), modbus: $('#an-modbus').value.trim(), capaciteit: +$('#an-cap').value || null,
+      anker: {aan: PLUGIN_AAN.anker, account: $('#an-account').checked, email: $('#an-email').value.trim(), modbus: $('#an-modbus').value.trim(), capaciteit: +$('#an-cap').value || null, max_net: +$('#an-maxnet').value || 0,
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
               password: $('#an-pw').value || '__ingevuld__'},
@@ -433,6 +502,7 @@ function metersTekenen() {
       <select data-i="${i}" data-k="soort" aria-label="Soort">${Object.entries(METERSOORT).map(([k, n]) =>
         `<option value="${k}" ${m.soort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <label class="drempel">Aan vanaf <input type="number" min="0" max="10000" step="5" data-i="${i}" data-k="drempel" value="${m.drempel ?? (m.soort === 'auto' ? 50 : 5)}" aria-label="Aan vanaf (W)"> W</label>
+      ${m.soort === 'stekker' ? `<label class="drempel" title="Zet deze stekker uit als het huis meer dan dit uit het net haalt; weer aan als er 5 minuten ruimte is. Leeg = nooit.">Uit boven <input type="number" min="0" max="50000" step="100" data-i="${i}" data-k="max_net" value="${m.max_net || ''}" placeholder="–" aria-label="Uitzetten als het net boven dit vermogen komt (W)"> W net</label>` : ''}
       <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
       ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
   }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="hw-zoek">Zoek apparaten</button>
@@ -460,7 +530,7 @@ function metersTekenen() {
     } catch (err) { $('#hw-zoek-melding').textContent = 'Zoeken lukt nu niet.'; }
     metersTekenen();
   };
-  $('#meters').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meters[el.dataset.i][el.dataset.k] = el.value; });
+  $('#meters').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meters[el.dataset.i][el.dataset.k] = el.value; if (el.tagName === 'SELECT') metersTekenen(); });
   $('#meters').querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { meters.splice(+b.dataset.weg, 1); metersTekenen(); });
   tapoTekenen();
   $('#meter-erbij').onclick = () => {

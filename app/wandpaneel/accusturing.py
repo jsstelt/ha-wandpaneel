@@ -9,7 +9,8 @@ Ontladen: "altijd"   wanneer het huis stroom afneemt
 
 Werkwijze: de accu gaat in werkmodus 3 ("sturing door derden"); het paneel zet elke 5 seconden het vermogen:
 vast laden uit het net in een goedkoop kwartier, en anders bijregelen op de P1-meter (overschot erin, afname eruit),
-begrensd door wat volgens de keuzes mag. Valt de P1-meter of Modbus weg, of gaat de sturing uit, dan krijgt de
+begrensd door wat volgens de keuzes mag, en door de grens voor het net (max_net bij Anker): laden gaat
+nooit zo hard dat het huis meer dan die grens uit het net haalt. Valt de P1-meter of Modbus weg, of gaat de sturing uit, dan krijgt de
 accu zijn oude werkmodus terug (bv. de AI-modus van Anker).
 """
 import asyncio
@@ -22,6 +23,14 @@ from .modbus import VERMOGEN, WERKMODUS
 log = logging.getLogger("wandpaneel.accu")
 TIK = 5
 STANDAARD = {"aan": False, "laden": "zon", "ontladen": "altijd", "max_laden": 2400, "vorige_modi": {}}
+
+
+def max_net(cfg):
+    """Hoeveel W het huis hooguit uit het net mag halen terwijl de accu laadt (0 = geen grens)."""
+    try:
+        return max(0.0, float((cfg["bronnen"].get("anker") or {}).get("max_net") or 0))
+    except (TypeError, ValueError):
+        return 0.0
 
 
 class Sturing:
@@ -147,6 +156,17 @@ class Sturing:
             if abs(net) > 25:
                 self.setpunt += 0.8 * net
             self.setpunt = max(lo, min(hi, self.setpunt))
+        # grens voor het net: nooit zo hard laden dat het huis meer dan max_net uit het net haalt
+        # (bv. auto aan de lader en de boiler springt aan); zit het huis zelf al boven de grens, dan levert
+        # de accu bij als ontladen nu mag.
+        grens = max_net(cfg)
+        if grens:
+            accu_nu = w.get("accu")
+            zonder_accu = net + (accu_nu if accu_nu is not None else self.setpunt)   # afname als de accu niets deed
+            minimum = min(hi if vast is None else 0, zonder_accu - grens)
+            if self.setpunt < minimum:
+                self.setpunt = minimum
+                tekst += f" · begrensd: max {int(grens)} W uit het net"
         doel = round(self.setpunt / 10) * 10
         await self._zet(a, 3, doel)
         self.status = {"actief": True, "tekst": tekst, "setpunt": doel}

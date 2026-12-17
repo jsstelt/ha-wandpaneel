@@ -1,0 +1,10 @@
+# Wacht tot de app in de instellingen om een ander IP-adres vraagt (zie netwerk.sh).
+[Unit]
+Description=Wandpaneel: wacht op een netwerk-aanvraag uit de instellingen
+
+[Path]
+PathExists=/opt/wandpaneel/data/netwerk-aanvraag.json
+Unit=wandpaneel-netwerk.service
+
+[Install]
+WantedBy=multi-user.target

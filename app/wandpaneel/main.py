@@ -4,8 +4,11 @@ Dashboard:  /            (alleen lezen, voor het LAN)
 Beheer:     /admin       (wachtwoord; bronnen, koppeling en tegels instellen)
 """
 import asyncio
+import ipaddress
+import json
 import logging
 import re
+import time
 import zlib
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,12 +17,12 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import accusturing, auth, automatisering, config, hue_indeling, netwerk, zon
+from . import accusturing, auth, automatisering, belasting, config, hue_indeling, netwerk, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.49.0"
+VERSIE = "1.50.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -28,6 +31,8 @@ verzamelaar = Verzamelaar()
 historie = Historie()
 updates = Updates(VERSIE)
 sturing = accusturing.Sturing()
+# stekkers uitzetten bij te veel afname uit het net; melding op het dashboard (zoals Automatisering)
+bewaker = belasting.Bewaker(lambda tekst: motor.melding(tekst))
 
 
 @asynccontextmanager
@@ -42,12 +47,14 @@ async def levensloop(app):
     nas = asyncio.create_task(_nas_meldingen())    # NAS: schijf vol, schijf niet in orde, back-up mislukt
     bkp = asyncio.create_task(_nachtelijke_backup())  # elke nacht alle instellingen naar de NAS
     acc = asyncio.create_task(accusturing.lus(sturing, verzamelaar, cfg))   # thuisaccu sturen (als dat aan staat)
+    blt = asyncio.create_task(belasting.lus(bewaker, verzamelaar, cfg))     # stekkers uit bij te veel afname
     yield
     bel.cancel()
     lijn.cancel()
     nas.cancel()
     bkp.cancel()
     acc.cancel()
+    blt.cancel()
     await sturing.terug(verzamelaar, cfg)         # bij afsluiten: accu terug naar zijn eigen werkmodus
     if motor.taak:
         motor.taak.cancel()
@@ -831,6 +838,65 @@ async def update_starten(request: Request):
     return {"ok": True}
 
 
+# ── netwerk van de server of Pi (IP-adres: DHCP of vast); uitvoeren doet pi/netwerk.sh op de computer zelf ──
+NET_INFO, NET_STATUS = config.DATA / "netwerk-info.json", config.DATA / "netwerk-status.json"
+NET_AANVRAAG, NET_BEVESTIGD = config.DATA / "netwerk-aanvraag.json", config.DATA / "netwerk-bevestigd"
+
+
+def _json_bestand(p):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+@app.get("/api/admin/netwerk")
+def netwerk_lezen(request: Request):
+    eis_admin(request)
+    st = _json_bestand(NET_STATUS)
+    return {"hulp": NET_INFO.exists(), "info": _json_bestand(NET_INFO), "status": st,
+            "bezig": NET_AANVRAAG.exists() or bool(st and not st.get("klaar") and time.time() - (st.get("tijd") or 0) < 600)}
+
+
+@app.post("/api/admin/netwerk")
+async def netwerk_instellen(request: Request):
+    eis_admin(request)
+    if not NET_INFO.exists():
+        raise HTTPException(409, "De netwerkhulp staat nog niet op deze computer (zie de uitleg)")
+    b = await request.json()
+    modus = b.get("modus")
+    ipv4 = lambda s: bool(re.fullmatch(r"(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}", str(s or "").strip()))   # noqa: E731
+    if modus == "dhcp":
+        aanvraag = {"modus": "dhcp"}
+    elif modus == "statisch":
+        ip, gw = str(b.get("ip", "")).strip(), str(b.get("gateway", "")).strip()
+        dns = [d for d in re.split(r"[\s,;]+", str(b.get("dns") or "")) if d]
+        try:
+            prefix = int(b.get("prefix") or 24)
+        except (TypeError, ValueError):
+            prefix = 0
+        if not ipv4(ip) or not ipv4(gw) or not 8 <= prefix <= 30 or not all(ipv4(d) for d in dns):
+            raise HTTPException(400, "Controleer IP-adres, subnet, gateway en DNS")
+        if ipaddress.ip_address(gw) not in ipaddress.ip_network(f"{ip}/{prefix}", strict=False):
+            raise HTTPException(400, "De gateway valt niet in hetzelfde subnet als het IP-adres")
+        aanvraag = {"modus": "statisch", "ip": ip, "prefix": prefix, "gateway": gw, "dns": " ".join(dns or [gw])}
+    else:
+        raise HTTPException(400, "Kies DHCP of een vast adres")
+    NET_BEVESTIGD.unlink(missing_ok=True)
+    tmp = NET_AANVRAAG.with_suffix(".tmp")
+    tmp.write_text(json.dumps(aanvraag))
+    tmp.replace(NET_AANVRAAG)
+    return {"ok": True}
+
+
+@app.post("/api/admin/netwerk/bevestig")
+def netwerk_bevestigen(request: Request):
+    """Het paneel is bereikbaar op het nieuwe adres: de netwerkhulp houdt de nieuwe instelling."""
+    eis_admin(request)
+    NET_BEVESTIGD.write_text(str(int(time.time())))
+    return {"ok": True}
+
+
 # ── eigen achtergrondfoto ──
 ACHTERGROND = config.DATA / "achtergrond"
 FOTOSOORTEN = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"RIFF": "image/webp"}
@@ -1073,7 +1139,7 @@ def _meters_met_periodes():
         mnd = historie.meter_periode(m["id"], m.get("kwh"), maand)
         if j and mnd and mnd["kwh"] > j["kwh"]:          # zelf ingevuld jaarverbruik is leidend
             mnd["kwh"] = j["kwh"]
-        uit.append(m | {"jaar": j, "maand": mnd})
+        uit.append(m | {"jaar": j, "maand": mnd, "afgeschakeld": bewaker.status(m["id"])})
     return uit
 
 

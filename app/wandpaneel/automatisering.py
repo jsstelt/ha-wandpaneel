@@ -181,8 +181,8 @@ class Motor:
         if s == "wacht":
             await asyncio.sleep(a.get("sec", 10))
         elif s == "melding":
-            self.meldingen = [m for m in self.meldingen if time.time() - m["tijd"] < 7200][-9:]
-            self.meldingen.append({"id": f"am{int(time.time() * 1000)}", "tekst": a.get("tekst") or "Melding", "tijd": int(time.time())})
+            self.melding(a.get("tekst") or "Melding")
+
         elif s == "scene":
             if diepte < 3:
                 await self.scene(a.get("doel"), diepte + 1)
@@ -372,6 +372,11 @@ class Motor:
             except Exception as e:                                       # noqa: BLE001
                 log.warning("automatisering: %s", e)
             await asyncio.sleep(5)
+
+    def melding(self, tekst):
+        """Melding op het dashboard (2 uur zichtbaar, hooguit 10)."""
+        self.meldingen = [m for m in self.meldingen if time.time() - m["tijd"] < 7200][-9:]
+        self.meldingen.append({"id": f"am{int(time.time() * 1000)}", "tekst": tekst, "tijd": int(time.time())})
 
     def start(self):
         if not self.taak:
