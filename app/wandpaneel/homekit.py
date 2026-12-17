@@ -59,6 +59,10 @@ def apparaten(s, motor):
         n = int(x.get("knoppen") or 1)
         uit.append({"id": "knop:" + str(x["id"]), "naam": x["naam"], "groep": "Hue-schakelaars",
                     "soort": f"Schakelaar met {n} knop{'pen' if n > 1 else ''} (kort en lang drukken)"})
+    for x in s.get("sonos") or []:
+        merk = "WiiM" if x.get("merk") == "wiim" else "Sonos"
+        uit.append({"id": "muziek:" + str(x["id"]), "naam": x["naam"], "groep": "Muziek",
+                    "soort": f"{merk}: aan = afspelen, uit = pauze, met volume"})
     for c in (s.get("cameras") or {}).get("lijst") or []:
         uit.append({"id": "camera:" + str(c["id"]), "naam": c["naam"], "groep": "Camera's", "soort": "Camera: beeld en live video"})
     for x in (s.get("jablotron") or {}).get("schakelaars") or []:
@@ -228,6 +232,19 @@ class Brug:
                 log.warning("HomeKit-actie %s: %s", aid, e)
         asyncio.get_running_loop().create_task(doen())
 
+    def _volume(self, aid, doel, v):
+        """Alleen het volume (zonder afspelen of pauzeren)."""
+        self.rust[aid] = time.time() + RUST
+
+        async def doen():
+            try:
+                bron = self.motor.ctx["speler_bron"](doel)
+                if bron:
+                    await bron.bedienen(self.motor.ctx["verzamelaar"].sessie, doel, "volume", max(0, min(100, v)))
+            except Exception as e:                                        # noqa: BLE001
+                log.warning("HomeKit-volume %s: %s", aid, e)
+        asyncio.get_running_loop().create_task(doen())
+
     def _maak(self, drv, a, s):
         from pyhap.accessory import Accessory
         from pyhap import const
@@ -261,6 +278,15 @@ class Brug:
                 sv.configure_char("ServiceLabelIndex", value=k)
                 acc.chars[f"k{k}"] = sv.configure_char("ProgrammableSwitchEvent", valid_values={"SinglePress": 0, "LongPress": 2})
             acc.tellers = dict((s.get("hue") or {}).get("tellers") or {})
+        elif soort == "muziek":
+            acc.category = const.CATEGORY_SPEAKER
+            sv = acc.add_preload_service("Switch")
+            acc.chars["aan"] = sv.configure_char("On", setter_callback=lambda v: self._actie(
+                aid, {"soort": "muziek", "doel": doel, "actie": "play" if v else "pause"}))
+            vs = acc.add_preload_service("Fan", chars=["RotationSpeed"])        # volume als schuif (zoals homebridge-zp)
+            acc.chars["vol_aan"] = vs.configure_char("On", setter_callback=lambda v: self._actie(
+                aid, {"soort": "muziek", "doel": doel, "actie": "play" if v else "pause"}))
+            acc.chars["vol"] = vs.configure_char("RotationSpeed", setter_callback=lambda v: self._volume(aid, doel, int(v)))
         elif soort == "jablotron":
             acc.category = const.CATEGORY_SWITCH
             sv = acc.add_preload_service("Switch")
@@ -359,6 +385,13 @@ class Brug:
                         if tellers.get(sl, 0) > acc.tellers.get(sl, 0):
                             c.set_value(ev)
                         acc.tellers[sl] = tellers.get(sl, 0)
+            elif soort == "muziek":
+                x = next((x for x in s.get("sonos") or [] if str(x.get("id")) == doel), None)
+                if x:
+                    zet(acc, "aan", bool(x.get("speelt")))
+                    zet(acc, "vol_aan", bool(x.get("speelt")))
+                    if x.get("volume") is not None:
+                        zet(acc, "vol", max(0, min(100, int(x["volume"]))))
             elif soort == "jablotron" and doel in jab:
                 zet(acc, "aan", bool(jab[doel].get("aan")) if jab[doel].get("aan") is not None else None)
             elif soort == "scene" and doel in scenes and scenes[doel].get("aan") is not None:

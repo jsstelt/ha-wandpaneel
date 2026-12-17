@@ -640,11 +640,15 @@ function grafiek(sl, kleur, fmt = watt) {
   for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours();
     if (zon ? u === DAG[0] || u % 6 === 0 && binnen(t) : u % 6 === 0) uren.push([x(t), u]); }
   const piek = Math.max(...ws);
+  // aantikken: per staafje [van, tot (in grafiek-eenheden), tijd, regels]
+  const tik = zicht.map(p => { const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), w = p[1];
+    const regel = accu ? (w >= 0 ? 'laden ' : 'ontladen ') + fmt(Math.abs(w)) : sl === 'p1' && w < 0 ? 'terug ' + fmt(-w) : fmt(w);
+    return [+a.toFixed(1), +b.toFixed(1), uurTekst(p[0]) + '–' + uurTekst(p[0] + 600), [regel, ...(accu && p[2] != null ? ['lading ' + Math.round(p[2]) + ' %'] : [])]]; });
   const kop = accu ? `<span><i class="gl" style="background:#30d158"></i>laden <i class="gl" style="background:#ff9f0a"></i>ontladen <i class="gl lijn"></i>lading</span>`
     : `<span>piek ${fmt(piek)}</span>`;
   return `<div class="graf"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span>${kop}</div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
-      ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}${socLijn}</svg>
+    <div class="tikwrap"><svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op de grafiek voor de waarde">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
+      ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}${socLijn}</svg><div class="prijsbel tikbel" hidden></div></div>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
 }
 // ── Energie: zon, accu en net in één grafiek (lijnen); boven 0 = het huis in, onder 0 = het huis uit ──
@@ -680,15 +684,20 @@ function energieMix() {
     saldo += (vorig && t - vorig < 1800 ? 'L' : 'M') + x(t + 300).toFixed(1) + ' ' + y(op + neer).toFixed(1); vorig = t;
   }
   const allesAan = aan.length === reeks.length && reeks.length === MIX.length, saldoNaam = allesAan ? 'verbruik' : 'saldo';
+  const naamVan = Object.fromEntries(MIX.map(([id, , naam]) => [id, naam]));
+  const tik = tijden.map(t => { const v = vakken.get(t), som = Object.values(v).reduce((s, w) => s + w, 0);
+    return [+Math.max(0, x(t)).toFixed(1), +Math.min(W, x(t + 600)).toFixed(1), uurTekst(t) + '–' + uurTekst(t + 600),
+      [...aan.filter(([id]) => v[id] != null).map(([id]) => `<span style="color:${kleur[id]}">${naamVan[id]}</span> ${watt(v[id])}`),
+       ...(aan.length > 1 ? [`${saldoNaam} ${watt(som)}`] : [])]]; });
   const uren = [];
   for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
   const knoppen = reeks.map(([id, , naam, kl]) => `<button type="button" class="mixknop${MIX_UIT.has(id) ? '' : ' aan'}" data-mix="${id}" style="--kl:${kl}" aria-pressed="${!MIX_UIT.has(id)}"><i></i>${naam}</button>`).join('');
   return `<h2>Zon, accu en net</h2><div class="kaart"><div class="mixknoppen">${knoppen}</div>
     <div class="graf mix"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span><span>boven: het huis in · onder: eruit · <i class="gl lijn"></i>${saldoNaam}</span></div>
     <div class="mixvlak"><div class="mixas"><span>${watt(max)}</span>${min < 0 ? `<span style="top:${(y0 / H * 100).toFixed(1)}%">0</span><span class="onder">${watt(min)}</span>` : ''}</div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
+    <svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op de grafiek voor de waarden">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
       ${staven}<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>
-      ${aan.length > 1 ? `<path d="${saldo}" fill="none" stroke="#fff" stroke-width="1.5" opacity=".9" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}</svg></div>
+      ${aan.length > 1 ? `<path d="${saldo}" fill="none" stroke="#fff" stroke-width="1.5" opacity=".9" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}</svg><div class="prijsbel tikbel" hidden></div></div>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div></div>`;
 }document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-mix]'); if (!b) return;
@@ -955,6 +964,26 @@ function prijsTonen(e) {
 }
 document.addEventListener('pointerdown', prijsTonen);
 document.addEventListener('pointermove', e => { if (e.buttons) prijsTonen(e); });
+// andere grafieken (24 uur, zon/accu/net): tik op een staafje (of veeg erover) → tijd en waarde(n) van dat vak
+function tikTonen(e) {
+  const svg = e.target.closest && e.target.closest('svg.tikgraf'); if (!svg) return;
+  let d = svg._tik; if (!d) { try { d = svg._tik = JSON.parse(svg.dataset.tik || '[]'); } catch { return; } }
+  if (!d.length) return;
+  const b = svg.getBoundingClientRect(), W = +svg.dataset.w, px = (e.clientX - b.left) / b.width * W;
+  const p = d.find(q => px >= q[0] && px < q[1]) || d.reduce((m, q) => Math.abs((q[0] + q[1]) / 2 - px) < Math.abs((m[0] + m[1]) / 2 - px) ? q : m);
+  const bel = svg.parentElement.querySelector('.tikbel'); if (!bel) return;
+  bel.innerHTML = `<small>${p[2]}</small>${p[3].map((r, i) => i ? `<small class="tikregel">${r}</small>` : `<b>${r}</b>`).join('')}`;
+  bel.hidden = false;
+  const mid = (p[0] + p[1]) / 2, H = svg.viewBox.baseVal.height;
+  bel.style.left = Math.max(0, Math.min(b.width - bel.offsetWidth, mid / W * b.width - bel.offsetWidth / 2)) + 'px';
+  let lijn = svg.querySelector('line.tiklijn');
+  if (!lijn) { lijn = document.createElementNS('http://www.w3.org/2000/svg', 'line'); lijn.setAttribute('class', 'tiklijn'); svg.appendChild(lijn); }
+  lijn.setAttribute('x1', mid); lijn.setAttribute('x2', mid); lijn.setAttribute('y1', 0); lijn.setAttribute('y2', H);
+  clearTimeout(bel._t); bel._t = setTimeout(() => { bel.hidden = true; lijn.remove(); }, 6000);
+  bezig = Date.now();                                    // niet meteen opnieuw tekenen terwijl je kijkt
+}
+document.addEventListener('pointerdown', tikTonen);
+document.addEventListener('pointermove', e => { if (e.buttons) tikTonen(e); });
 // Sonos geeft na stoppen soms een interne bron-URI als titel (x-rincon…, x-sonos…, lange tekst zonder spaties): niet tonen
 const sonosRommel = x => x && (/^(x-|aac:|hls|http)|:\/\/|[?&]sid=|^RINCON_/i.test(x) || (x.length > 40 && !/\s/.test(x)));
 const sonosNet = p => p ? {...p, titel: sonosRommel(p.titel) ? '' : p.titel, zender: sonosRommel(p.zender) ? '' : p.zender, artiest: sonosRommel(p.artiest) ? '' : p.artiest} : p;

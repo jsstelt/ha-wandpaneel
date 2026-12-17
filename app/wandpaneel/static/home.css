@@ -854,3 +854,10 @@ body.licht .grens .stap{background:rgba(0,0,0,.08)}
 @keyframes xsflits{to{background:rgba(255,69,58,.28)}}
 .xs-alarm{color:#ff453a}
 @media (prefers-reduced-motion:reduce){.xs-afgaan{animation:none}}
+
+/* grafieken aantikken (zoals de energieprijzen) */
+.tikwrap{position:relative}
+.tikgraf{cursor:pointer;touch-action:pan-y}
+.tikgraf .tiklijn{stroke:#fff;stroke-width:1.5;opacity:.85;vector-effect:non-scaling-stroke}
+.tikbel{top:-6px;transform:translateY(-100%);z-index:3}
+.tikbel .tikregel{font-size:12px;opacity:.9}
