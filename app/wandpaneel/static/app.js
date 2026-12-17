@@ -22,6 +22,7 @@ const ICO = {
   nas: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3"/><path d="M15.5 17.5h.01" stroke-width="2.6"/>',
   stekker: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
   noot: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  rook: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/>',
   schild: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   thermo: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   lampen: '<path d="M5 20h4M15 20h4"/><path d="M7 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 7 4zM17 4a4 4 0 0 0-2.3 7.3c.4.3.6.8.6 1.3V16h4v-3.4c0-.5.2-1 .6-1.3A4 4 0 0 0 17 4z"/>',
@@ -549,7 +550,7 @@ const PAGINAS = [
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length || tapoStekkers(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
   {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit') || (s.tv && s.tv.status !== 'uit') || (s.nas && s.nas.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
-  {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout))},
+  {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout)) || (s.xsense && s.xsense.status !== 'uit')},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
 if (PAGINA === 'cameras' || PAGINA === 'jablotron') PAGINA = 'beveiliging';   // vroeger twee losse pagina's
@@ -1329,8 +1330,21 @@ function codeKlavier(sid) {
 function beveiligingPagina(s) {
   const cam = s.cameras && s.cameras.status !== 'uit', jb = s.jablotron && s.jablotron.status !== 'uit', ez = deurbelHtml(s);
   // deurbel links, camera's ernaast (op een smal scherm onder elkaar)
-  if (ez && cam) return `<div class="bevrij"><div class="bev-bel">${ez}</div><div class="bev-cam"><h2>Camera's</h2>${camerasPagina(s)}</div></div>` + (jb ? jablotronPagina(s) : '');
-  return ez + (cam ? (jb || ez ? "<h2>Camera's</h2>" : '') + camerasPagina(s) : '') + (jb ? jablotronPagina(s) : '');
+  if (ez && cam) return `<div class="bevrij"><div class="bev-bel">${ez}</div><div class="bev-cam"><h2>Camera's</h2>${camerasPagina(s)}</div></div>` + (jb ? jablotronPagina(s) : '') + xsenseHtml(s);
+  return ez + (cam ? (jb || ez ? "<h2>Camera's</h2>" : '') + camerasPagina(s) : '') + (jb ? jablotronPagina(s) : '') + xsenseHtml(s);
+}
+// X-Sense: rook-, CO- en andere melders; alarm in het rood, batterij bijna leeg of offline in het oranje
+function xsenseHtml(s) {
+  const x = s.xsense; if (!x || x.status === 'uit') return '';
+  const lijst = volgordeToepassen('xsense', x.melders || []);
+  if (!lijst.length) return '<h2>Rookmelders</h2>' + leeg('X-Sense: ' + esc(x.status === 'fout' ? x.fout : 'verbinden…'));
+  return `<h2>Rookmelders</h2><div class="kaarten" data-vl="xsense">${lijst.map(m => {
+    const laag = m.batterij != null && m.batterij <= 34, kl = m.alarm ? '#ff453a' : !m.online || laag || m.einde ? '#ff9f0a' : '#30d158';
+    const st = m.alarm ? '<b class="xs-alarm">Alarm</b>' : !m.online ? 'Niet bereikbaar' : m.einde ? 'Einde levensduur' : laag ? 'Batterij bijna leeg' : 'In orde';
+    return `<div class="kaart${m.alarm ? ' xs-afgaan' : ''}" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon('rook', kl)}<div><b>${esc(m.naam)}</b>
+      <div class="sub">${st} · ${esc(m.soortnaam)}${m.kamer ? ' · ' + esc(m.kamer) : ''}${m.stil ? ' · stil' : ''}</div></div></div>
+      <div class="stats">${m.batterij != null ? stat('Batterij', m.batterij + ' %') : ''}${m.co != null ? stat('CO', m.co + ' ppm') : ''}${m.temp != null ? stat('Temperatuur', getal(m.temp, 1) + ' °C') : ''}${m.vocht != null ? stat('Vocht', getal(m.vocht, 0) + ' %') : ''}</div></div>`;
+  }).join('')}</div>${x.status === 'fout' ? leeg('X-Sense: ' + esc(x.fout)) : ''}`;
 }
 function deurbelHtml(s) {
   const e = s.ezviz || {status: 'uit'};

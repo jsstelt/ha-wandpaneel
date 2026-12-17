@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.55.0b">
-<link rel="stylesheet" href="/static/style.css?v=1.55.0b">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.56.0">
+<link rel="stylesheet" href="/static/style.css?v=1.56.0">
 </head>
 <body>
 <div class="admin">
@@ -339,6 +339,16 @@
     <p class="voet">Via de cloud van de Sure Petcare-app (SureFlap-kattenluik met hub). Sure Petcare heeft geen officiële koppeling, dus dit kan stoppen als zij hun dienst veranderen. Vul je account in en tik op Bewaar; het paneel logt dan zelf in. Komt een kat binnen, dan verschijnt er een melding op het dashboard. Alles staat alleen op de server.</p>
     </section>
 
+    <section data-plugin="xsense">
+    <h2>X-Sense</h2>
+    <div class="card">
+      <div class="rij"><label for="xs-email">E-mail</label><input type="text" id="xs-email" autocomplete="off" placeholder="X-Sense-account"></div>
+      <div class="rij"><label for="xs-pw">Wachtwoord</label><input type="password" id="xs-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div id="st-xs"></div>
+    </div>
+    <p class="voet">Rook-, CO- en andere melders via de cloud van de X-Sense-app (met basisstation). X-Sense laat een account maar op één plek tegelijk ingelogd: maak daarom een tweede account aan en deel je huis daarmee in de X-Sense-app (Ik → Delen), anders word je in de app uitgelogd. Vul dat tweede account hier in en tik op Bewaar. Gaat een melder af, dan verschijnt er een melding op het dashboard; een bijna lege batterij komt bij Meldingen.</p>
+    </section>
+
     <section data-plugin="ezviz">
     <h2>EZVIZ</h2>
     <div class="card">
@@ -460,8 +470,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.55.0b"></script>
-<script src="/static/admin.js?v=1.55.0b"></script>
-<script src="/static/automatisering.js?v=1.55.0b"></script>
+<script src="/static/i18n.js?v=1.56.0"></script>
+<script src="/static/admin.js?v=1.56.0"></script>
+<script src="/static/automatisering.js?v=1.56.0"></script>
 </body>
 </html>

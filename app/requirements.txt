@@ -13,3 +13,4 @@ aiomqtt>=2.3,<3
 tapo>=0.13,<1
 HAP-python>=6,<7
 segno>=1.6,<2
+python-xsense>=0.0.17,<0.1

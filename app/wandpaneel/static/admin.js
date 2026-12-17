@@ -24,6 +24,7 @@ const PLUGINS = [
   ['zeromouse', 'ZeroMOUSE', 'Prooidetectie op het kattenluik: foto als de kat binnenkomt · cloud'],
   ['bambu', 'Bambu Lab', '3D-printer: voortgang, temperaturen en camera · lokaal'],
   ['agenda', 'Google Agenda', 'Afspraken van vandaag op het dashboard, in plaats van het weer · iCal-adres'],
+  ['xsense', 'X-Sense', 'Rook- en CO-melders: alarm, batterij en of ze bereikbaar zijn · cloud'],
   ['surepet', 'Sure Petcare', 'Kattenluik (SureFlap): wie is binnen of buiten · cloud'],
   ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
   ['auto', 'Skoda en Volkswagen', 'Accu en bereik van de auto · cloud'],
@@ -407,7 +408,7 @@ async function laden() {
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
-  spTekenen(d.bronnen.surepet); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
+  spTekenen(d.bronnen.surepet); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -454,6 +455,7 @@ $('#opslaan').onclick = async () => {
       zeromouse: {aan: PLUGIN_AAN.zeromouse, email: $('#zm-email').value.trim(), password: $('#zm-pw').value || '__ingevuld__'},
       bambu: {aan: PLUGIN_AAN.bambu, host: $('#bb-host').value.trim(), serie: $('#bb-serie').value.trim(), toegangscode: $('#bb-code').value.trim() || '__ingevuld__'},
       agenda: {aan: PLUGIN_AAN.agenda, ical: $('#ag-ical').value.trim() || '__ingevuld__'},
+      xsense: {aan: PLUGIN_AAN.xsense, email: $('#xs-email').value.trim(), password: $('#xs-pw').value || '__ingevuld__'},
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
@@ -938,6 +940,12 @@ function spTekenen(st) {
   const e = cfg.bronnen.surepet || {};
   $('#sp-email').value = e.email || ''; $('#sp-pw').value = ''; $('#sp-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
   $('#st-sp').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {huisdieren: (st.waarden.dieren || []).map(p => p.naam + (p.binnen === true ? ' (binnen)' : p.binnen === false ? ' (buiten)' : '')), apparaten: (st.waarden.luiken || []).map(l => l.naam + (l.accu != null ? ' · accu ' + l.accu + ' %' : ''))} : {}}) : '';
+}
+function xsTekenen(st) {
+  const e = cfg.bronnen.xsense || {};
+  $('#xs-email').value = e.email || ''; $('#xs-pw').value = ''; $('#xs-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
+  $('#st-xs').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {basisstations: (st.waarden.stations || []).map(x => x.naam + (x.online ? '' : ' (offline)')),
+    melders: (st.waarden.melders || []).map(m => m.naam + ' · ' + m.soortnaam + (m.batterij != null ? ' · batterij ' + m.batterij + ' %' : '') + (m.online ? '' : ' · offline'))} : {}}) : '';
 }
 // ── EZVIZ: inloggen in stappen (wachtwoord → eventueel plaatje → eventueel code) ──
 function ezvizTekenen(st) {

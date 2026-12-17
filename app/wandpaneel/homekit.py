@@ -66,6 +66,10 @@ def apparaten(s, motor):
         uit.append({"id": "adax:" + str(k["id"]), "naam": k["naam"], "groep": "Verwarming", "soort": "Thermostaat (Adax)"})
     for d in (s.get("surepet") or {}).get("dieren") or []:
         uit.append({"id": "kat:" + str(d["id"]), "naam": d["naam"] + " thuis", "groep": "Huisdieren", "soort": "Melder: binnen"})
+    for m in (s.get("xsense") or {}).get("melders") or []:
+        if m.get("soort") in ("smoke", "combi", "heat", "co", "water", "temperature"):
+            uit.append({"id": "xsense:" + str(m["id"]), "naam": m["naam"], "groep": "Rookmelders (X-Sense)",
+                        "soort": m.get("soortnaam") or "Melder"})
     if (s.get("weer") or {}).get("temp") is not None:
         uit.append({"id": "buitentemp", "naam": "Buiten", "groep": "Sensoren", "soort": "Temperatuur"})
     return uit
@@ -265,6 +269,16 @@ class Brug:
             acc.category = const.CATEGORY_SENSOR
             sv = acc.add_preload_service("OccupancySensor")
             acc.chars["ja"] = sv.configure_char("OccupancyDetected")
+        elif soort == "xsense":
+            acc.category = const.CATEGORY_SENSOR
+            m = next((x for x in (s.get("xsense") or {}).get("melders") or [] if str(x["id"]) == doel), {})
+            dienst, kar = {"co": ("CarbonMonoxideSensor", "CarbonMonoxideDetected"), "water": ("LeakSensor", "LeakDetected"),
+                           "temperature": ("TemperatureSensor", "CurrentTemperature")}.get(m.get("soort"), ("SmokeSensor", "SmokeDetected"))
+            sv = acc.add_preload_service(dienst, chars=["StatusLowBattery"])
+            acc.chars["alarm" if dienst != "TemperatureSensor" else "temp"] = sv.configure_char(kar)
+            acc.chars["bat"] = sv.configure_char("StatusLowBattery")
+            if dienst == "TemperatureSensor":
+                acc.chars["vocht"] = acc.add_preload_service("HumiditySensor").configure_char("CurrentRelativeHumidity")
         elif a["id"] == "buitentemp":
             acc.category = const.CATEGORY_SENSOR
             sv = acc.add_preload_service("TemperatureSensor")
@@ -284,6 +298,7 @@ class Brug:
         tado = {str(z["id"]): z for z in (s.get("tado") or {}).get("zones") or []}
         adax = {str(k["id"]): k for k in (s.get("adax") or {}).get("kamers") or []}
         dieren = {str(d["id"]): d for d in (s.get("surepet") or {}).get("dieren") or []}
+        melders = {str(m["id"]): m for m in (s.get("xsense") or {}).get("melders") or []}
 
         def zet(acc, k, v):
             c = acc.chars.get(k)
@@ -325,6 +340,14 @@ class Brug:
                 zet(acc, "ja", 1 if (self.motor.apparaat.get(doel) or {}).get("start") else 0)
             elif soort == "kat" and doel in dieren:
                 zet(acc, "ja", 1 if dieren[doel].get("binnen") else 0)
+            elif soort == "xsense" and doel in melders:
+                m = melders[doel]
+                zet(acc, "alarm", 1 if m.get("alarm") else 0)
+                zet(acc, "bat", 1 if m.get("batterij") is not None and m["batterij"] <= 34 else 0)
+                if m.get("temp") is not None:
+                    zet(acc, "temp", round(float(m["temp"]), 1))
+                if m.get("vocht") is not None:
+                    zet(acc, "vocht", max(0, min(100, round(float(m["vocht"])))))
             elif aid == "buitentemp":
                 t = (s.get("weer") or {}).get("temp")
                 if t is not None:

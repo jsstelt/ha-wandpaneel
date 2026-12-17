@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.55.0"
+VERSIE = "1.56.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -45,6 +45,7 @@ async def levensloop(app):
     bel = asyncio.create_task(_bel_volgen())      # aanbellen: foto van de voordeurcamera bewaren
     lijn = asyncio.create_task(_lijnen_starten())  # lijnoverschrijding van de ONVIF-camera's
     nas = asyncio.create_task(_nas_meldingen())    # NAS: schijf vol, schijf niet in orde, back-up mislukt
+    xs = asyncio.create_task(_xsense_meldingen())  # X-Sense: alarm meteen, batterij bijna leeg één keer per dag
     bkp = asyncio.create_task(_nachtelijke_backup())  # elke nacht alle instellingen naar de NAS
     acc = asyncio.create_task(accusturing.lus(sturing, verzamelaar, cfg))   # thuisaccu sturen (als dat aan staat)
     blt = asyncio.create_task(belasting.lus(bewaker, verzamelaar, cfg))     # stekkers uit bij te veel afname
@@ -54,6 +55,7 @@ async def levensloop(app):
     bel.cancel()
     lijn.cancel()
     nas.cancel()
+    xs.cancel()
     bkp.cancel()
     acc.cancel()
     blt.cancel()
@@ -356,6 +358,49 @@ async def _nas_meldingen():
             raise
         except Exception as e:                      # noqa: BLE001
             logging.getLogger("wandpaneel.nas").warning("NAS-meldingen: %s", e)
+
+
+async def _xsense_meldingen():
+    """X-Sense: alarm als melding op het dashboard (bij het begin), batterij bijna leeg of einde levensduur in het logboek (1× per dag)."""
+    import time as _t
+    alarm_was = set()
+    while True:
+        await asyncio.sleep(15)
+        try:
+            b = verzamelaar.bronnen.get("xsense")
+            if not b or not b.ok:
+                continue
+            melders = b.waarden.get("melders") or []
+            nu_alarm = {m["id"] for m in melders if m.get("alarm")}
+            for m in melders:
+                if m["id"] in nu_alarm - alarm_was:
+                    plek = f" ({m['kamer']})" if m.get("kamer") else ""
+                    motor.melding(f"ALARM: {m['soortnaam']} {m['naam']}{plek} gaat af")
+            alarm_was = nu_alarm
+            if ((cfg.get("uiterlijk") or {}).get("meldingen") or {}).get("xsense") is False:
+                continue
+            dag = _t.strftime("%Y%m%d")
+            log_ = _meldinglog()
+            bekend = {x["id"] for x in log_}
+            nieuw = []
+            for m in melders:
+                if m.get("batterij") is not None and m["batterij"] <= 34:
+                    nieuw.append((f"xsense:bat:{m['id']}:{dag}", f"{m['naam']}: batterij bijna leeg"))
+                if m.get("einde"):
+                    nieuw.append((f"xsense:einde:{m['id']}:{dag}", f"{m['naam']}: einde levensduur, vervang de melder"))
+                if not m.get("online"):
+                    nieuw.append((f"xsense:off:{m['id']}:{dag}", f"{m['naam']}: niet bereikbaar"))
+            nieuw = [x for x in nieuw if x[0] not in bekend]
+            if not nieuw:
+                continue
+            for i, tekst in nieuw:
+                log_.append({"id": i, "t": _t.time() * 1000, "tekst": tekst[:120], "sub": "X-Sense", "ruw": "X-Sense",
+                             "soort": "xsense", "ico": "rook"})
+            MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                      # noqa: BLE001
+            logging.getLogger("wandpaneel.xsense").warning("X-Sense-meldingen: %s", e)
 
 
 # ── back-up van het hele paneel: alle instellingen van alle plugins (config.json, met wachtwoorden en sleutels),
@@ -691,6 +736,7 @@ def state():
         "meldingen": _meldingen_nu(),
         "cameralijn": _cameralijn(),
         "surepet": _adax_achtig("surepet"),
+        "xsense": _adax_achtig("xsense"),
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
         "bambu": _adax_achtig("bambu"),

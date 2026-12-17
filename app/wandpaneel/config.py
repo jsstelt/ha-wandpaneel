@@ -46,6 +46,7 @@ STANDAARD = {
         "zeromouse": {"aan": False, "email": "", "password": "", "interval": 20},
         # Bambu Lab-printer lokaal (MQTT, LAN): IP-adres, serienummer en toegangscode van het printerscherm
         "bambu": {"aan": False, "host": "", "serie": "", "toegangscode": ""},
+        "xsense": {"aan": False, "email": "", "password": "", "interval": 60},
         "surepet": {"aan": False, "email": "", "password": "", "token": "", "apparaat": "", "interval": 30},
         "ezviz": {"aan": False, "email": "", "password": "", "token": {}, "url": "apiieu.ezvizlife.com", "verificatiecode": "", "interval": 20, "camera": ""},
         # accu van de auto: Skoda (API-sleutel uit de MyŠkoda-app + VIN) en/of Volkswagen (Volkswagen ID-account)
