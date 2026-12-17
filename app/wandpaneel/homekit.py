@@ -44,7 +44,8 @@ def apparaten(s, motor):
     meters = s.get("meters") or []
     for m in meters:
         if m.get("aan") is not None:
-            uit.append({"id": "stekker:" + m["id"], "naam": m["naam"], "groep": "Stekkers", "soort": "Stopcontact"})
+            uit.append({"id": "stekker:" + m["id"], "naam": m["naam"], "groep": "TP-Link" if m.get("merk") == "tapo" else "HomeWizard",
+                        "soort": "Stopcontact" + (" (Tapo)" if m.get("merk") == "tapo" else "")})
     for m in meters:
         if m.get("id") and m.get("naam"):
             uit.append({"id": "bezig:" + m["id"], "naam": m["naam"] + " bezig", "groep": "Apparaat bezig",
