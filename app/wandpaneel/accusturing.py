@@ -27,8 +27,11 @@ STANDAARD = {"aan": False, "laden": "zon", "ontladen": "altijd", "max_laden": 24
 
 def max_net(cfg):
     """Hoeveel W het huis hooguit uit het net mag halen terwijl de accu laadt (0 = geen grens)."""
+    a = cfg["bronnen"].get("anker") or {}
+    if a.get("max_net_aan") is False:
+        return 0.0
     try:
-        return max(0.0, float((cfg["bronnen"].get("anker") or {}).get("max_net") or 0))
+        return max(0.0, float(a.get("max_net") or 0))
     except (TypeError, ValueError):
         return 0.0
 

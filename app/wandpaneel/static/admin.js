@@ -66,7 +66,7 @@ function netwerkTekenen() {
     kaart.innerHTML = `<div class="rij"><span>Nieuw adres</span><b>${esc(st.ip)}</b></div>
       <div class="sub">${hier ? 'Het paneel werkt op het nieuwe adres. Druk op Bevestigen om het te houden.' : `Open <a href="http://${esc(st.ip)}${poort}/admin">http://${esc(st.ip)}${poort}/admin</a> en druk daar op Bevestigen.`}
       Nog ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}, daarna komt het oude adres terug.</div>
-      <div class="rij"><span></span><button type="button" class="knop" id="net-bevestig">Bevestigen</button></div>`;
+      <div class="rij" style="justify-content:flex-end"><button type="button" class="knop" id="net-bevestig" style="margin-left:auto">Bevestigen</button></div>`;
     $('#net-bevestig').onclick = async e => {
       e.target.disabled = true;
       try { await api('/api/admin/netwerk/bevestig', {method: 'POST', body: '{}'}); melding('#netwerk-melding', 'Bevestigd. Het nieuwe adres blijft.', true); }
@@ -86,7 +86,7 @@ function netwerkTekenen() {
     <div class="rij"><label for="net-prefix">Subnet (24 = 255.255.255.0)</label><input type="number" id="net-prefix" min="8" max="30" value="${esc(k.prefix || 24)}"></div>
     <div class="rij"><label for="net-gw">Gateway (router)</label><input type="text" id="net-gw" inputmode="decimal" value="${esc(k.gateway || '')}"></div>
     <div class="rij"><label for="net-dns">DNS-server(s)</label><input type="text" id="net-dns" value="${esc(k.dns || k.gateway || '')}" placeholder="bv. 192.168.2.1"></div>` : ''}
-    <div class="rij"><span></span><button type="button" class="knop" id="net-toepassen">Toepassen</button></div>`;
+    <div class="rij" style="justify-content:flex-end"><button type="button" class="knop" id="net-toepassen" style="margin-left:auto">Toepassen</button></div>`;
   kaart.querySelectorAll('#net-modus button').forEach(b => b.onclick = () => { netwerkVelden(); k.modus = b.dataset.v; netwerkTekenen(); });
   $('#net-toepassen').onclick = netwerkToepassen;
 }
@@ -330,7 +330,7 @@ async function laden() {
   const se = cfg.bronnen.solaredge || {};
   $('#se-host').value = se.host || ''; $('#se-poort').value = se.poort || 1502; $('#se-eenheid').value = se.eenheid || 1;
   $('#an-email').value = an.email; $('#an-land').value = an.land;
-  $('#an-int').value = an.interval; $('#an-modbus').value = an.modbus || ''; $('#an-cap').value = an.capaciteit || ''; $('#an-maxnet').value = an.max_net || '';
+  $('#an-int').value = an.interval; $('#an-modbus').value = an.modbus || ''; $('#an-cap').value = an.capaciteit || '';
   $('#an-account').checked = an.account !== false; ankerAccount();
   $('#an-pw').value = ''; $('#an-pw').placeholder = an.password ? 'ingevuld' : 'vereist';
   $('#st-homewizard').innerHTML = statusHtml(d.bronnen.homewizard);
@@ -432,7 +432,7 @@ $('#opslaan').onclick = async () => {
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
       cameras: {aan: PLUGIN_AAN.cameras, gebruiker: $('#cam-gebruiker').value.trim(), password: $('#cam-pw').value || '__ingevuld__', lijst: CAMLIJST},
-      anker: {aan: PLUGIN_AAN.anker, account: $('#an-account').checked, email: $('#an-email').value.trim(), modbus: $('#an-modbus').value.trim(), capaciteit: +$('#an-cap').value || null, max_net: +$('#an-maxnet').value || 0,
+      anker: {aan: PLUGIN_AAN.anker, account: $('#an-account').checked, email: $('#an-email').value.trim(), modbus: $('#an-modbus').value.trim(), capaciteit: +$('#an-cap').value || null,
               land: $('#an-land').value.trim().toUpperCase() || 'NL',
               interval: parseInt($('#an-int').value) || 60,
               password: $('#an-pw').value || '__ingevuld__'},
@@ -543,7 +543,6 @@ function metersTekenen() {
       <select data-i="${i}" data-k="soort" aria-label="Soort">${Object.entries(METERSOORT).map(([k, n]) =>
         `<option value="${k}" ${m.soort === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <label class="drempel">Aan vanaf <input type="number" min="0" max="10000" step="5" data-i="${i}" data-k="drempel" value="${m.drempel ?? (m.soort === 'auto' ? 50 : 5)}" aria-label="Aan vanaf (W)"> W</label>
-      ${m.soort === 'stekker' ? `<label class="drempel" title="Zet deze stekker uit als het huis meer dan dit uit het net haalt; weer aan als er 5 minuten ruimte is. Leeg = nooit.">Uit boven <input type="number" min="0" max="50000" step="100" data-i="${i}" data-k="max_net" value="${m.max_net || ''}" placeholder="–" aria-label="Uitzetten als het net boven dit vermogen komt (W)"> W net</label>` : ''}
       <button type="button" class="knop grijs klein" data-weg="${i}" aria-label="Verwijder">✕</button>
       ${regel ? `<div class="sub">${regel}</div>` : ''}</div>`;
   }).join('') + `<div class="rij"><button type="button" class="knop grijs klein" id="hw-zoek">Zoek apparaten</button>

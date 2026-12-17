@@ -841,3 +841,11 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .mixas span+span{transform:translateY(-100%)}
 .mixas .onder{top:auto;bottom:0;transform:none}
 .graf .nullijn{stroke:var(--sub);stroke-width:1;opacity:.5;vector-effect:non-scaling-stroke}
+/* grens voor het net (accu en stekkers): schakelaar en − / + */
+.grens{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grens .stap{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer;touch-action:manipulation}
+.grens .stap:active{background:rgba(255,255,255,.3)}
+.grens b{min-width:78px;text-align:center;font-variant-numeric:tabular-nums}
+.grens.uit .stap,.grens.uit b{opacity:.45}
+.grensblok{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+body.licht .grens .stap{background:rgba(0,0,0,.08)}

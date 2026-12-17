@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.51.0"
+VERSIE = "1.52.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -664,6 +664,7 @@ def state():
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
         "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen")} | sturing.status
+                       | {"max_net": (cfg["bronnen"].get("anker") or {}).get("max_net") or None, "max_net_aan": accusturing.max_net(cfg) > 0}
                        | {"kan": bool((cfg["bronnen"].get("anker") or {}).get("modbus"))},
         "nas": _adax_achtig("nas"),
         "scenes": _scenes_dashboard(),
@@ -1049,6 +1050,26 @@ async def sonos_hoes(sid: str):
 
 
 # ── HomeWizard-stekkers en Hue bedienen (vanaf het paneel, zonder inloggen) ──
+@app.post("/api/hw/{mid}/grens")
+async def hw_grens(mid: str, request: Request):
+    """Stekker uitzetten bij te veel afname uit het net: {"aan": true|false} en/of {"w": 8000}."""
+    body = await request.json()
+    m = next((x for x in (cfg["bronnen"].get("meters") or {}).get("lijst", []) if x.get("id") == mid), None)
+    if not m:
+        raise HTTPException(404, "Onbekende stekker")
+    if "w" in body:
+        try:
+            m["max_net"] = max(500, min(50000, int(float(body["w"]))))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Ongeldige grens")
+    if "aan" in body:
+        m["max_net_aan"] = bool(body["aan"])
+        if m["max_net_aan"] and not m.get("max_net"):
+            m["max_net"] = 8000
+    config.opslaan(cfg)
+    return {"ok": True}
+
+
 @app.post("/api/hw/{mid}/schakel")
 async def hw_schakelen(mid: str, request: Request):
     b = verzamelaar.bronnen.get("meters")
@@ -1169,6 +1190,16 @@ async def accu_sturing(request: Request):
         st["laden"] = body["laden"]
     if body.get("ontladen") in ("altijd", "duur", "nooit"):
         st["ontladen"] = body["ontladen"]
+    an = cfg["bronnen"].setdefault("anker", {})
+    if "max_net" in body:                                   # grens voor het net tijdens laden (W)
+        try:
+            an["max_net"] = max(500, min(50000, int(float(body["max_net"]))))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Ongeldige grens")
+    if "max_net_aan" in body:
+        an["max_net_aan"] = str(body["max_net_aan"]).lower() in ("1", "true")
+        if an["max_net_aan"] and not an.get("max_net"):
+            an["max_net"] = 8000
     if "aan" in body:
         if body["aan"] and not (cfg["bronnen"].get("anker") or {}).get("modbus"):
             raise HTTPException(400, "Vul eerst bij Instellingen → Anker het Modbus-adres van de accu in")

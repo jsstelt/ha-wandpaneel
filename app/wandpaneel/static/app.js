@@ -827,7 +827,8 @@ function hwPagina(s) {
     return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
         <div class="sub">${!m.ok ? 'Niet bereikbaar' + (m.merk === 'tapo' && m.fout ? ': ' + esc(m.fout) : '') : (aan ? 'Aan' : m.afgeschakeld ? `Uitgezet om ${klokTijd(m.afgeschakeld.tijd * 1000)}: net boven ${getal(m.afgeschakeld.grens, 0)} W` : 'Uit') + (m.slot ? ' · op slot' : '') + (m.merk === 'tapo' ? ' · ' + esc(m.product || 'Tapo') : '')}</div></div>
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
-      ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}</div>`; }).join('')}</div>`
+      ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}
+      <div class="grensblok"><span class="sub">Uitzetten bij meer dan</span>${grensHtml(`data-hwgrens="${esc(m.id)}"`, m.max_net_aan, +m.max_net || 8000)}<span class="sub">uit het net</span></div></div>`; }).join('')}</div>`
     : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
   return h;
 }
@@ -870,8 +871,25 @@ function accuSturing(st) {
   return `<div class="accusturing"><div class="kaartrij"><div><b>Paneel stuurt de accu</b><div class="sub">${esc(st.aan ? st.tekst || '' : 'Uit · de accu volgt de Anker-app')}${st.aan && st.actief && st.setpunt ? ' · ' + (st.setpunt < 0 ? 'laden ' : 'ontladen ') + watt(Math.abs(st.setpunt)) : ''}</div></div>
       <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button></div>
     <div class="accukeus${st.aan ? '' : ' uit'}"><span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
-    <span class="sub">Ontladen</span>${seg('ontladen', [['altijd', 'Altijd'], ['duur', 'Bij dure stroom'], ['nooit', 'Nooit']], st.ontladen || 'altijd')}</div></div>`;
+    <span class="sub">Ontladen</span>${seg('ontladen', [['altijd', 'Altijd'], ['duur', 'Bij dure stroom'], ['nooit', 'Nooit']], st.ontladen || 'altijd')}
+    <span class="sub">Max. uit het net</span>${grensHtml('data-agrens="1"', st.max_net_aan, +st.max_net || 8000)}</div></div>`;
 }
+// grens voor het net: aan/uit en − / + in stappen van 500 W (zonder typen, makkelijk op een tablet)
+function grensHtml(attr, aan, w) {
+  return `<div class="grens${aan ? '' : ' uit'}"><button type="button" class="schakelaar klein${aan ? ' aan' : ''}" ${attr} data-g="aan" data-w="${aan ? 0 : 1}" aria-label="Grens aan of uit"><i></i></button>
+    <button type="button" class="stap" ${attr} data-g="w" data-w="${Math.max(500, w - 500)}" aria-label="500 W lager">−</button><b>${getal(w, 0)} W</b><button type="button" class="stap" ${attr} data-g="w" data-w="${Math.min(50000, w + 500)}" aria-label="500 W hoger">+</button></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-agrens],[data-hwgrens]'); if (!b || ORDENEN || DEMO) return;
+  const rij = b.closest('.grens'), w = +b.dataset.w;
+  if (b.dataset.g === 'aan') { b.classList.toggle('aan', !!w); rij.classList.toggle('uit', !w); b.dataset.w = w ? 0 : 1; }
+  else {
+    rij.querySelector('b').textContent = getal(w, 0) + ' W';
+    const [min, plus] = rij.querySelectorAll('.stap'); min.dataset.w = Math.max(500, w - 500); plus.dataset.w = Math.min(50000, w + 500);
+  }
+  if (b.dataset.agrens) post('/api/accu/sturing', b.dataset.g === 'aan' ? {max_net_aan: w ? 1 : 0} : {max_net: w});
+  else post(`/api/hw/${encodeURIComponent(b.dataset.hwgrens)}/grens`, b.dataset.g === 'aan' ? {aan: !!w} : {w});
+});
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-accu]'); if (!b || ORDENEN || DEMO) return;
   const soort = b.dataset.accu, body = soort === 'aan' ? {aan: b.dataset.w === '1'} : {[soort]: b.dataset.w};

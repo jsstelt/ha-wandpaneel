@@ -20,6 +20,8 @@ MARGE = 250              # W ruimte boven op het vermogen van de stekker
 
 def grens(m):
     """Ingestelde grens in W (0 = uit)."""
+    if m.get("max_net_aan") is False:
+        return 0.0
     try:
         return max(0.0, float(m.get("max_net") or 0))
     except (TypeError, ValueError):

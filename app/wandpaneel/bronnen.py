@@ -455,7 +455,7 @@ class Verzamelaar:
                         "ok": bool(v.get("ok")), "w": v.get("w"), "kwh": v.get("kwh"),
                         "type": v.get("type"), "product": v.get("product"), "aan": v.get("aan"),
                         "slot": v.get("slot"), "data": v.get("data") or {}, "merk": m.get("merk") or "homewizard",
-                        "fout": v.get("fout", "")})
+                        "fout": v.get("fout", ""), "max_net": m.get("max_net") or None, "max_net_aan": m.get("max_net_aan") is not False and bool(m.get("max_net"))})
         return uit
 
     def waarden(self, cfg):
