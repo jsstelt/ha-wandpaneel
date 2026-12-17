@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.50.0"
+VERSIE = "1.51.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -693,7 +693,7 @@ def _tapo_status():
 # ── beheer ──
 @app.get("/api/admin/status")
 def admin_status(request: Request):
-    return {"wachtwoord_gezet": auth.heeft_wachtwoord(cfg), "wachtwoord_aan": auth.wachtwoord_aan(cfg),
+    return {"wachtwoord_gezet": auth.heeft_wachtwoord(cfg), "pin_gezet": auth.heeft_pin(cfg), "wachtwoord_aan": auth.wachtwoord_aan(cfg),
             "ingelogd": is_admin(request)}
 
 
@@ -701,9 +701,9 @@ def admin_status(request: Request):
 async def login(request: Request, response: Response):
     body = await request.json()
     ww = str(body.get("wachtwoord", ""))
-    if not auth.heeft_wachtwoord(cfg):            # eerste keer: wachtwoord instellen
-        if len(ww) < 8:
-            raise HTTPException(400, "Kies een wachtwoord van minstens 8 tekens.")
+    if not auth.heeft_wachtwoord(cfg):            # eerste keer: pincode instellen
+        if not auth.geldige_pin(ww):
+            raise HTTPException(400, "Kies een pincode van 4 cijfers.")
         auth.wachtwoord_zetten(cfg, ww)
         config.opslaan(cfg)
     else:
@@ -798,17 +798,17 @@ async def config_opslaan(request: Request):
 
 @app.post("/api/admin/wachtwoord")
 async def wachtwoord_wijzigen(request: Request, response: Response):
-    """Wachtwoord zetten/wijzigen en/of aan- of uitzetten. {"wachtwoord": "...", "aan": true|false}"""
+    """Pincode (4 cijfers) zetten/wijzigen en/of aan- of uitzetten. {"wachtwoord": "1234", "aan": true|false}"""
     eis_admin(request)
     body = await request.json()
     ww = str(body.get("wachtwoord") or "")
     if ww:
-        if len(ww) < 8:
-            raise HTTPException(400, "Kies een wachtwoord van minstens 8 tekens.")
+        if not auth.geldige_pin(ww):
+            raise HTTPException(400, "De pincode moet uit 4 cijfers bestaan.")
         auth.wachtwoord_zetten(cfg, ww)
     if "aan" in body:
-        if body["aan"] and not auth.heeft_wachtwoord(cfg):
-            raise HTTPException(400, "Kies eerst een wachtwoord (min. 8 tekens).")
+        if body["aan"] and not auth.heeft_pin(cfg):
+            raise HTTPException(400, "Kies eerst een pincode van 4 cijfers.")
         cfg["admin"]["wachtwoord_aan"] = bool(body["aan"])
     config.opslaan(cfg)
     if auth.wachtwoord_aan(cfg):                  # deze browser blijft ingelogd

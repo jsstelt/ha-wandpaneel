@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.50.0">
-<link rel="stylesheet" href="/static/style.css?v=1.50.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.51.0">
+<link rel="stylesheet" href="/static/style.css?v=1.51.0">
 </head>
 <body>
 <div class="admin">
@@ -16,15 +16,26 @@
     <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button><button type="button" data-tab="meldingen">Meldingen</button><button type="button" data-tab="automatisering">Automatisering</button>
   </div>
 
-  <!-- inloggen / wachtwoord instellen -->
-  <section id="login" style="display:none">
-    <h2 id="login-titel">Inloggen</h2>
-    <div class="card">
-      <div class="rij"><label for="ww">Wachtwoord</label><input type="password" id="ww" autocomplete="current-password" placeholder="vereist"></div>
+  <!-- ontgrendelen met de pincode (groot, midden in beeld: ook makkelijk op een tablet) -->
+  <section id="login" class="slot" style="display:none" role="dialog" aria-modal="true" aria-labelledby="login-titel">
+    <div class="slot-kaart">
+      <div class="slot-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></div>
+      <h2 id="login-titel">Instellingen ontgrendelen</h2>
+      <p class="sub" id="login-uitleg">Voer de pincode in</p>
+      <div class="pin-stippen" id="pin-stippen" aria-live="polite"><i></i><i></i><i></i><i></i></div>
+      <div class="melding" id="login-melding"></div>
+      <div class="pin-toetsen" id="pin-toetsen">
+        <button type="button" data-c="1">1</button><button type="button" data-c="2">2</button><button type="button" data-c="3">3</button>
+        <button type="button" data-c="4">4</button><button type="button" data-c="5">5</button><button type="button" data-c="6">6</button>
+        <button type="button" data-c="7">7</button><button type="button" data-c="8">8</button><button type="button" data-c="9">9</button>
+        <span></span><button type="button" data-c="0">0</button><button type="button" data-c="wis" class="wis" aria-label="Wissen">⌫</button>
+      </div>
+      <div id="oud-ww" hidden>
+        <div class="rij"><input type="password" id="ww" autocomplete="current-password" placeholder="Wachtwoord" aria-label="Wachtwoord"></div>
+        <button class="knop breed" id="login-knop" type="button">Inloggen</button>
+      </div>
+      <a class="slot-terug" href="/">Terug naar de woning</a>
     </div>
-    <p class="voet" id="login-uitleg"></p>
-    <div class="melding" id="login-melding"></div>
-    <p style="margin-top:16px"><button class="knop breed" id="login-knop">Inloggen</button></p>
   </section>
 
   <!-- instellingen -->
@@ -138,12 +149,13 @@
       <div class="sub" id="nas-bstatus"></div>
     </div>
     <p class="voet">Eén zip met alles: de instellingen van alle plugins (ook wachtwoorden en sleutels), automatiseringen, volgorde, historie en meldingen. Hij gaat met het account van <b>Plugin-instellingen → Synology NAS</b> naar de NAS: hier hoef je geen gebruikersnaam of wachtwoord in te vullen. Dat account moet schrijfrechten hebben op de gekozen gedeelde map. Oude back-ups worden niet automatisch verwijderd (± 100 kB per stuk). Download werkt ook zonder NAS.</p>
-    <h2>Beheerwachtwoord</h2>
+    <h2>Pincode voor de instellingen</h2>
     <div class="card">
-      <div class="rij"><span>Wachtwoord vragen<br><small class="sub">Uit: iedereen op je eigen netwerk kan deze instellingen openen</small></span><input type="checkbox" class="schakel" id="ww-aan"></div>
-      <div class="rij"><label for="nieuw-ww">Nieuw wachtwoord</label><input type="password" id="nieuw-ww" autocomplete="new-password" placeholder="min. 8 tekens"></div>
-      <div class="rij"><button class="knop grijs klein" id="ww-knop" type="button">Bewaar wachtwoord</button></div>
+      <div class="rij"><span>Pincode vragen<br><small class="sub">Uit: iedereen op je eigen netwerk kan deze instellingen openen</small></span><input type="checkbox" class="schakel" id="ww-aan"></div>
+      <div class="rij"><label for="nieuw-ww">Nieuwe pincode</label><input type="password" id="nieuw-ww" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 cijfers"></div>
+      <div class="rij"><button class="knop grijs klein" id="ww-knop" type="button">Bewaar pincode</button></div>
     </div>
+    <p class="voet">Met de pincode aan vraagt deze pagina eerst om de code, op een groot cijferscherm. Een browser blijft daarna 12 uur ontgrendeld. Na 5 foute pogingen kan er een kwartier niet worden ingelogd vanaf dat apparaat.</p>
     <div class="melding" id="ww-melding"></div>
 
     <div class="card" id="uitlog-kaart" style="margin-top:30px"><button class="knop rood" id="uitloggen" type="button">Log uit</button></div>
@@ -438,8 +450,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.50.0"></script>
-<script src="/static/admin.js?v=1.50.0"></script>
-<script src="/static/automatisering.js?v=1.50.0"></script>
+<script src="/static/i18n.js?v=1.51.0"></script>
+<script src="/static/admin.js?v=1.51.0"></script>
+<script src="/static/automatisering.js?v=1.51.0"></script>
 </body>
 </html>

@@ -145,19 +145,60 @@ async function start() {
   const st = await api('/api/admin/status');
   if (st.ingelogd) return laden();
   $('#login').style.display = '';
-  if (!st.wachtwoord_gezet) {
-    $('#login-titel').textContent = 'Wachtwoord instellen';
-    $('#login-uitleg').textContent = 'Eerste keer: kies een wachtwoord (min. 8 tekens) voor deze instellingen.';
-    $('#login-knop').textContent = 'Stel in';
-    $('#ww').autocomplete = 'new-password';
+  if (!st.wachtwoord_gezet) {                       // eerste keer: pincode kiezen en herhalen
+    PIN_NIEUW = true;
+    $('#login-titel').textContent = 'Pincode instellen';
+    $('#login-uitleg').textContent = 'Kies een pincode van 4 cijfers';
+  } else if (!st.pin_gezet) {                       // nog een oud wachtwoord: daarmee inloggen, daarna een pincode kiezen
+    $('#pin-stippen').hidden = $('#pin-toetsen').hidden = true; $('#oud-ww').hidden = false;
+    $('#login-uitleg').textContent = 'Log in met je wachtwoord en kies daarna bij Instellingen een pincode';
+    $('#ww').focus();
   }
 }
+function ontgrendeld() { $('#login').style.display = 'none'; document.removeEventListener('keydown', pinToetsenbord); laden(); }
+
+// ── pincode-toetsen ──
+let PIN = '', PIN_EERSTE = null, PIN_NIEUW = false, PIN_BEZIG = false;
+function pinTekenen() { $('#pin-stippen').querySelectorAll('i').forEach((s, i) => s.classList.toggle('vol', i < PIN.length)); }
+function pinToets(c) {
+  if (PIN_BEZIG) return;
+  if (c === 'wis') PIN = PIN.slice(0, -1);
+  else if (PIN.length < 4) PIN += c;
+  pinTekenen();
+  if (PIN.length === 4) { PIN_BEZIG = true; setTimeout(pinKlaar, 150); }
+}
+function pinFout(tekst) {
+  melding('#login-melding', tekst, false);
+  const s = $('#pin-stippen'); s.classList.add('fout');
+  setTimeout(() => { s.classList.remove('fout'); PIN = ''; pinTekenen(); PIN_BEZIG = false; }, 450);
+}
+async function pinKlaar() {
+  if (PIN_NIEUW && PIN_EERSTE === null) {
+    PIN_EERSTE = PIN; PIN = ''; pinTekenen(); PIN_BEZIG = false;
+    $('#login-uitleg').textContent = 'Herhaal de pincode'; $('#login-melding').textContent = ''; $('#login-melding').className = 'melding';
+    return;
+  }
+  if (PIN_NIEUW && PIN !== PIN_EERSTE) {
+    PIN_EERSTE = null; $('#login-uitleg').textContent = 'Kies een pincode van 4 cijfers';
+    return pinFout('De twee pincodes waren niet gelijk. Probeer het opnieuw.');
+  }
+  try {
+    await api('/api/admin/login', {method: 'POST', body: JSON.stringify({wachtwoord: PIN})});
+    ontgrendeld();
+  } catch (e) { pinFout(e.message); }
+}
+$('#pin-toetsen').onclick = e => { const b = e.target.closest('button[data-c]'); if (b) pinToets(b.dataset.c); };
+function pinToetsenbord(e) {
+  if ($('#login').style.display === 'none' || !$('#oud-ww').hidden) return;
+  if (/^[0-9]$/.test(e.key)) pinToets(e.key);
+  else if (e.key === 'Backspace') pinToets('wis');
+}
+document.addEventListener('keydown', pinToetsenbord);
 
 $('#login-knop').onclick = async () => {
   try {
     await api('/api/admin/login', {method: 'POST', body: JSON.stringify({wachtwoord: $('#ww').value})});
-    $('#login').style.display = 'none';
-    laden();
+    ontgrendeld();
   } catch (e) { melding('#login-melding', e.message, false); }
 };
 $('#ww').onkeydown = e => { if (e.key === 'Enter') $('#login-knop').click(); };
@@ -252,7 +293,7 @@ async function laden() {
   $('#instellingen').style.display = '';
   $('#admintabs').hidden = false;
   const st = await api('/api/admin/status');
-  wachtwoordTekenen(st.wachtwoord_aan, st.wachtwoord_gezet);
+  wachtwoordTekenen(st.wachtwoord_aan, st.pin_gezet);
   if (!UPD) updateLaden(false);
   PLUGIN_AAN = Object.fromEntries(PLUGINS.map(([id]) => [id, id === 'weer' ? !cfg.bronnen.weer || cfg.bronnen.weer.aan !== false : !!(cfg.bronnen[id] && cfg.bronnen[id].aan)]));
   pluginsTekenen(d.bronnen);
@@ -406,7 +447,7 @@ $('#opslaan').onclick = async () => {
   } catch (e) { melding('#opslaan-melding', e.message, false); }
 };
 $('#uitloggen').onclick = async () => { await api('/api/admin/logout', {method: 'POST'}); location.reload(); };
-// ── beheerwachtwoord: aan/uit (standaard uit) ──
+// ── pincode voor de instellingen: aan/uit (standaard uit) ──
 async function wachtwoordBewaren(body, tekst) {
   try {
     const d = await api('/api/admin/wachtwoord', {method: 'POST', body: JSON.stringify(body)});
@@ -417,11 +458,11 @@ async function wachtwoordBewaren(body, tekst) {
 function wachtwoordTekenen(aan, gezet) {
   $('#ww-aan').checked = aan;
   $('#uitlog-kaart').hidden = !aan;
-  $('#nieuw-ww').placeholder = gezet ? 'leeg = niet wijzigen' : 'min. 8 tekens';
+  $('#nieuw-ww').placeholder = gezet ? 'leeg = niet wijzigen' : '4 cijfers';
 }
 $('#ww-aan').onchange = () => wachtwoordBewaren({aan: $('#ww-aan').checked, wachtwoord: $('#nieuw-ww').value},
-  d => d.aan ? 'Wachtwoord staat aan. Deze browser blijft ingelogd.' : 'Wachtwoord staat uit.');
-$('#ww-knop').onclick = () => wachtwoordBewaren({wachtwoord: $('#nieuw-ww').value}, () => 'Wachtwoord bewaard.');
+  d => d.aan ? 'Pincode staat aan. Deze browser blijft ontgrendeld.' : 'Pincode staat uit.');
+$('#ww-knop').onclick = () => wachtwoordBewaren({wachtwoord: $('#nieuw-ww').value}, () => 'Pincode bewaard.');
 
 // ── software: nieuwe versie uit de repo ──
 let UPD = null, updTimer = null;

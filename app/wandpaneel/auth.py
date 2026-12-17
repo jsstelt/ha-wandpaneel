@@ -1,6 +1,10 @@
-"""Beheerwachtwoord (scrypt-hash) en ondertekende sessiecookie voor /admin."""
+"""Beheercode (pincode van 4 cijfers, scrypt-hash) en ondertekende sessiecookie voor /admin.
+
+Vroeger was het een wachtwoord van minstens 8 tekens; zo'n oud wachtwoord blijft werken tot er een pincode
+is ingesteld (soort "pin" in cfg["admin"]). Tegen raden: na 5 foute pogingen een kwartier niets per IP-adres."""
 import hashlib
 import hmac
+import re
 import secrets
 import time
 
@@ -13,10 +17,20 @@ def _hash(wachtwoord, salt):
     return hashlib.scrypt(wachtwoord.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1).hex()
 
 
+def geldige_pin(s):
+    return bool(re.fullmatch(r"\d{4}", s or ""))
+
+
 def wachtwoord_zetten(cfg, wachtwoord):
+    """Nieuwe pincode (4 cijfers) bewaren."""
     salt = secrets.token_hex(16)
     cfg["admin"]["salt"] = salt
     cfg["admin"]["hash"] = _hash(wachtwoord, salt)
+    cfg["admin"]["soort"] = "pin"
+
+
+def heeft_pin(cfg):
+    return bool(cfg["admin"]["hash"]) and cfg["admin"].get("soort") == "pin"
 
 
 def heeft_wachtwoord(cfg):
@@ -39,7 +53,7 @@ def controleren(cfg, wachtwoord, ip):
         return True, ""
     n += 1
     _pogingen[ip] = (0, time.time() + 900) if n >= 5 else (n, 0)
-    return False, "Onjuist wachtwoord."
+    return False, "Onjuiste pincode." if heeft_pin(cfg) else "Onjuist wachtwoord."
 
 
 def cookie_maken(cfg):
