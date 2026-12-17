@@ -104,7 +104,7 @@ const VOOR = 1.1, VOOR_T = `translate(440 332) scale(${VOOR}) translate(-440 -33
 const voorXY = (x, y) => [+(440 + (x - 440) * VOOR).toFixed(1), +(332 + (y - 332) * VOOR).toFixed(1)];
 // auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is.
 // foto's (eigen afbeeldingen van de gebruiker, uitgeknipt): [lengte in px op dezelfde schaal, breedte/hoogte van de png]
-const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194], idbuzz: [148, 520 / 239]};
+const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194], idbuzz: [148, 520 / 239], crafter: [160, 520 / 230]};
 function autoFoto(s) {
   const [b, v] = AUTOFOTO[s], h = b / v;
   return `<ellipse cx="${(245 - b / 2).toFixed(1)}" cy="343.5" rx="${(b * .53).toFixed(1)}" ry="3" fill="#000" opacity=".32"/>
@@ -164,7 +164,7 @@ function buitenLaag(soort) {
 
 // ── easter eggs: autolichten bij een tik op de auto, maan, deur met kat ──
 // koplamp en achterlicht als fractie van de afbeelding (x, y)
-const AUTOLICHT = {enyaq: [[.93, .43], [.05, .365]], tiguan: [[.925, .49], [.045, .405]], transporter: [[.875, .495], [.032, .495]], idbuzz: [[.95, .43], [.03, .40]]};
+const AUTOLICHT = {enyaq: [[.93, .43], [.05, .365]], tiguan: [[.925, .49], [.045, .405]], transporter: [[.875, .495], [.032, .495]], idbuzz: [[.95, .43], [.03, .40]], crafter: [[.935, .6], [.03, .565]]};
 function autoLichten(soort) {
   const [b, v] = AUTOFOTO[soort], h = b / v, x0 = 245 - b, y0 = 344 - h, [kop, ach] = AUTOLICHT[soort];
   const p = ([fx, fy]) => [(x0 + fx * b).toFixed(1), (y0 + fy * h).toFixed(1)];
@@ -176,7 +176,7 @@ function autoLichten(soort) {
   <rect class="autoklik" x="${x0}" y="${y0.toFixed(1)}" width="${b}" height="${h.toFixed(1)}" fill="transparent"/>`;
 }
 // percentage van de auto-accu op de portieren (Skoda / Volkswagen); plek als fractie van de afbeelding per model
-const AUTODEUR = {enyaq: [.47, .56], tiguan: [.47, .6], transporter: [.52, .56], idbuzz: [.5, .62]};
+const AUTODEUR = {enyaq: [.47, .56], tiguan: [.47, .6], transporter: [.52, .56], idbuzz: [.5, .62], crafter: [.46, .64]};
 function autoAccuBadge(soort) {
   const [b, v] = AUTOFOTO[soort], h = b / v, [fx, fy] = AUTODEUR[soort] || [.48, .58];
   const cx = 245 - b + fx * b, cy = 344 - h + fy * h;

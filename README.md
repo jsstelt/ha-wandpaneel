@@ -77,6 +77,7 @@ Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.53.0: nieuwe auto in de tekening: Crafter (bestelbus)
 - v1.52.0: netgrens van de accu op de pagina Energie en per stekker op de stekkerkaart, met aan/uit-knop en − / + (stappen van 500 W)
 - v1.51.0: instellingen beveiligen met een pincode van 4 cijfers, met een groot ontgrendelscherm met cijfertoetsen (ook handig op tablet en iPad)
 - v1.50.0: deurbelmelding vast rechtsboven; stekker uitzetten als het net boven een grens komt; accu laadt nooit boven een maximale netafname; IP-adres van de server instellen (DHCP of vast) met netwerkhulp en automatisch terugzetten
