@@ -17,6 +17,13 @@ RUN git clone --depth 1 --branch ${ANKER_REF} https://github.com/thomluther/anke
     && f="$(python -c 'import anker_solix_api, os; print(os.path.dirname(anker_solix_api.__file__))')/poller.py" \
     && sed -i 's/contextlib.suppress(ValueError):/contextlib.suppress(ValueError, TypeError):/' "$f"
 
+# Gezichtsherkenning (alleen x86): YuNet (gezichten vinden) en SFace (gezichten vergelijken) uit de OpenCV model zoo
+RUN if [ "$(uname -m)" = "x86_64" ]; then mkdir -p /app/modellen && python -c "\
+import urllib.request as u; b='https://github.com/opencv/opencv_zoo/raw/main/models/'; \
+[u.urlretrieve(b + p, '/app/modellen/' + p.split('/')[1]) for p in ('face_detection_yunet/face_detection_yunet_2023mar.onnx', \
+'face_recognition_sface/face_recognition_sface_2021dec.onnx')]" \
+    && test "$(stat -c %s /app/modellen/face_detection_yunet_2023mar.onnx)" -gt 100000 \
+    && test "$(stat -c %s /app/modellen/face_recognition_sface_2021dec.onnx)" -gt 10000000; fi
 COPY app/wandpaneel ./wandpaneel
 COPY config/www/paneel ./wandpaneel/static/scene
 # De vaste lichtgele stippellijn zon → panelen eruit: het paneel tekent zelf een bewegende lijn, alleen bij opwek.

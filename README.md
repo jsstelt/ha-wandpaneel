@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.60.0: gezichtsherkenning bij de voordeur (alleen x86; personen, trigger in Automatisering); melding print klaar alleen als de print hier klaar ging
 - v1.59.0: HomeKit: stekkers per merk (HomeWizard en TP-Link)
 - v1.58.0: alle grafieken aan te tikken (tijd en waarde, zoals de energieprijzen); Sonos en WiiM in HomeKit (afspelen/pauze en volume)
 - v1.57.0: HomeKit: Hue-schakelaars als knoppen (kort en lang drukken) en camera's met momentopname en live beeld (ffmpeg)

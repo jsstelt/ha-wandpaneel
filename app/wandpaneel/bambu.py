@@ -66,6 +66,8 @@ class Bambu(Bron):
         self.laatst = 0                                    # tijd van het laatste bericht
         self.fout = None
         self.naam_printer = None
+        self.vorige_code = None                            # om het moment van klaar/mislukt zelf te zien
+        self.klaar_tijd = None                             # epoch waarop een print (die we zagen lopen) klaar of mislukt was
 
     async def _vinden(self):
         if self.cfg.get("host") and self.cfg.get("serie"):
@@ -126,6 +128,13 @@ class Bambu(Bron):
             return {"wacht": True}
         s = self.staat
         code = str(s.get("gcode_state") or "").upper()
+        # alleen een melding als de printer hier van printen naar klaar/mislukt ging (niet als hij al uren op klaar staat)
+        if code in ("FINISH", "FAILED") and self.vorige_code in ("RUNNING", "PAUSE", "PREPARE", "SLICING"):
+            self.klaar_tijd = int(time.time())
+        elif code not in ("FINISH", "FAILED"):
+            self.klaar_tijd = None
+        if code:
+            self.vorige_code = code
         trays = []
         for ams in ((s.get("ams") or {}).get("ams") or []):
             for tr in ams.get("tray") or []:
@@ -140,7 +149,7 @@ class Bambu(Bron):
             "laag": s.get("layer_num"), "lagen": s.get("total_layer_num"),
             "spuitkop": s.get("nozzle_temper"), "spuitkop_doel": s.get("nozzle_target_temper"),
             "bed": s.get("bed_temper"), "bed_doel": s.get("bed_target_temper"),
-            "printfout": s.get("print_error") or 0,
+            "printfout": s.get("print_error") or 0, "klaar_tijd": self.klaar_tijd,
             "ams": trays, "bijgewerkt": int(self.laatst), "verbonden": time.time() - self.laatst < 300,
         }
 

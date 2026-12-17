@@ -1913,9 +1913,10 @@ function meldingenZoeken(s) {
   for (const m of (mag('automatisering') ? s.automeldingen || [] : [])) uit.push({t: m.tijd * 1000, id: m.id, ico: 'bel', kleur: '#5e5ce6', tekst: m.tekst, sub: 'om ' + klokTijd(m.tijd * 1000)});
   // 3D-printer (Bambu Lab): print klaar of mislukt, 2 uur
   const bb = s.bambu;
-  if (bb && (bb.code === 'FINISH' || bb.code === 'FAILED') && mag('bambu')) {
+  // de server legt vast wanneer de printer van printen naar klaar ging; een printer die al op klaar stond geeft geen melding
+  if (bb && (bb.code === 'FINISH' || bb.code === 'FAILED') && bb.klaar_tijd && mag('bambu')) {
     const sl = 'bambu:' + bb.code + ':' + (bb.bestand || '');
-    if (!BAMBU_KLAAR[sl]) { BAMBU_KLAAR[sl] = nu; localStorage.setItem('bambuKlaar', JSON.stringify(BAMBU_KLAAR)); }
+    BAMBU_KLAAR[sl] = bb.klaar_tijd * 1000;
     if (nu - BAMBU_KLAAR[sl] < 2 * 3600000)
       uit.push({t: BAMBU_KLAAR[sl], id: sl + ':' + BAMBU_KLAAR[sl], ico: 'printer', kleur: bb.code === 'FAILED' ? '#ff453a' : '#30d158',
         tekst: bb.code === 'FAILED' ? 'Print mislukt' : 'Print klaar', sub: (bb.bestand || '') + ' · om ' + klokTijd(BAMBU_KLAAR[sl])});
@@ -1952,7 +1953,7 @@ function meldingenZoeken(s) {
 }
 // elk product een eigen kleur voor het bolletje
 const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
-  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', nas: '#ff9f0a', automatisering: '#5e5ce6'};
+  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', gezicht: '#bf5af2', nas: '#ff9f0a', automatisering: '#5e5ce6'};
 // tweede regel: eerst de tijd (van een andere dag met datum: '12 dec 14:18'), daarna de rest
 function meldingSub(m) {
   const rest = String(m.sub || '').split(' · ').filter(x => x && !/^om \d\d?:\d\d$/.test(x)).join(' · ');

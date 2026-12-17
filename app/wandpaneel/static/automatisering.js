@@ -6,7 +6,7 @@ const AU_ACTIES = [['hue', 'Hue-lamp'], ['stekker', 'Stekker (HomeWizard)'], ['j
 const AU_TRIGGERS = [['tijd', 'Op een tijdstip'], ['zon_onder', 'Zonsondergang'], ['zon_op', 'Zonsopkomst'], ['auto_thuis', 'Auto komt thuis'],
   ['auto_weg', 'Auto gaat weg'], ['auto_vol', 'Auto is opgeladen'], ['kat_binnen', 'Kat komt binnen'], ['kat_buiten', 'Kat gaat naar buiten'],
   ['deurbel', 'Er wordt aangebeld'], ['apparaat_klaar', 'Apparaat klaar (wasmachine, droger…)'], ['stofzuiger_klaar', 'Stofzuiger klaar'],
-  ['teruglevering', 'Teruglevering boven'], ['verbruik', 'Verbruik van het net boven'], ['prijs_onder', 'Stroomprijs onder'], ['schakelaar', 'Hue-schakelaar ingedrukt'], ['camera_lijn', 'Camera: iemand over de lijn']];
+  ['teruglevering', 'Teruglevering boven'], ['verbruik', 'Verbruik van het net boven'], ['prijs_onder', 'Stroomprijs onder'], ['schakelaar', 'Hue-schakelaar ingedrukt'], ['camera_lijn', 'Camera: iemand over de lijn'], ['gezicht', 'Persoon herkend bij de voordeur']];
 const AU_ICO = [['lamp', 'Lamp'], ['huis', 'Huis'], ['maan', 'Nacht'], ['zon', 'Ochtend'], ['noot', 'Muziek'], ['film', 'Film'], ['weg', 'Weg'], ['thermo', 'Warmte'], ['poort', 'Poort'], ['stekker', 'Stekker']];
 const DAGNAAM = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
 
@@ -60,6 +60,7 @@ function auTriggerHtml(r, i) {
   else if (a.soort === 'stofzuiger_klaar') extra = auKeuze(p + '.doel', a.doel, auLijst('stofzuiger'), 'Elke stofzuiger');
   else if (a.soort === 'teruglevering' || a.soort === 'verbruik') extra = `<label class="klein">${auGetal(p + '.w', a.w ?? 1000, 'min="0" step="100"')} W</label>`;
   else if (a.soort === 'camera_lijn') extra = auKeuze(p + '.doel', a.doel, auLijst('cameras'), 'Kies een camera');
+  else if (a.soort === 'gezicht') extra = auKeuze(p + '.doel', a.doel, auLijst('personen'), 'Iemand die bekend is');
   else if (a.soort === 'schakelaar') {
     const sw = ((AU.opties || {}).schakelaars || []).find(x => x.id === a.doel), n = sw ? sw.knoppen : 4;
     extra = auKeuze(p + '.doel', a.doel, auLijst('schakelaars'), 'Kies een schakelaar')

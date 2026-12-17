@@ -123,9 +123,11 @@ $('#admintabs').onclick = e => {
   $('#tab-automatisering').hidden = t !== 'automatisering';
   $('#tab-meldingen').hidden = t !== 'meldingen';
   $('#tab-homekit').hidden = t !== 'homekit';
+  $('#tab-gezichten').hidden = t !== 'gezichten';
+  if (t === 'gezichten') gzLaden();
   if (t === 'homekit') hkitLaden();
   if (t === 'meldingen') meldingLogLaden();
-  document.querySelector('.opslaanbalk').hidden = t === 'automatisering' || t === 'homekit';       // automatisering bewaart zichzelf
+  document.querySelector('.opslaanbalk').hidden = t === 'automatisering' || t === 'homekit' || t === 'gezichten';       // automatisering bewaart zichzelf
   if (t === 'koppelingen') onderdelenTonen();
   if (t === 'automatisering') auLaden();
 };
@@ -1119,7 +1121,7 @@ function meldingKeuze() {
   return uit;
 }
 // ── Instellingen → Meldingen: logboek van alle meldingen (30 dagen) ──
-const LOGKLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff', was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', nas: '#ff9f0a', automatisering: '#5e5ce6'};
+const LOGKLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff', was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', gezicht: '#bf5af2', nas: '#ff9f0a', automatisering: '#5e5ce6'};
 async function meldingLogLaden() {
   let d;
   try { d = await api('/api/admin/meldingen'); } catch (e) { $('#meldingen-log').innerHTML = `<div class="sub">Laden mislukt: ${esc(e.message)}</div>`; return; }
@@ -1170,3 +1172,55 @@ function tapoTekenen() {
     metersTekenen();
   };
 }
+// ── Gezichten: herkenning bij de voordeur (alleen op x86), personen en laatst geziene gezichten ──
+let GZ = null;
+const GZ_BRON = {lijn: 'over de lijn', beweging: 'beweging', aanbellen: 'aanbellen', handmatig: 'Nu kijken'};
+async function gzLaden() {
+  try { GZ = await api('/api/admin/gezicht'); } catch (e) { return melding('#gz-meldingtekst', e.message, false); }
+  gzTekenen();
+}
+async function gzPost(body, ok) {
+  try { GZ = await api('/api/admin/gezicht', {method: 'POST', body: JSON.stringify(body)}); gzTekenen(); if (ok) melding('#gz-meldingtekst', ok, true); }
+  catch (e) { melding('#gz-meldingtekst', e.message, false); }
+}
+function gzTekenen() {
+  const d = GZ, kan = d.beschikbaar;
+  $('#gz-aan').checked = d.aan; $('#gz-aan').disabled = !kan; $('#gz-melding').checked = d.melding; $('#gz-kijk').disabled = !kan || d.bezig;
+  const ls = d.laatste_scan;
+  $('#gz-scan').innerHTML = !kan ? 'Niet beschikbaar op dit apparaat (alleen op een x86-server, niet op een Raspberry Pi).'
+    : ls ? `Laatst gekeken om ${new Date(ls.tijd * 1000).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'})} (${GZ_BRON[ls.bron] || ls.bron}): ${ls.beelden} beelden, ${ls.gezichten} gezicht${ls.gezichten === 1 ? '' : 'en'}${ls.herkend.length ? ', herkend: ' + esc(ls.herkend.join(', ')) : ''}${d.fout ? ' · ' + esc(d.fout) : ''}`
+    : 'Nog niet gekeken.' + (d.fout ? ' ' + esc(d.fout) : '');
+  const opties = d.personen.map(p => `<option value="${p.id}">${esc(p.naam)}</option>`).join('');
+  $('#gz-personen').innerHTML = d.personen.map(p => `<div class="card gz-persoon">
+      <div class="rij"><input type="text" value="${esc(p.naam)}" data-gz-naam="${p.id}" maxlength="40" aria-label="Naam">
+        <span><label class="knop klein">Foto uploaden<input type="file" accept="image/*" data-gz-upload="${p.id}" hidden></label>
+        <button type="button" class="knop klein rood" data-gz-weg="${p.id}">Verwijderen</button></span></div>
+      <div class="gz-fotos">${p.fotos.map(f => `<span class="gz-foto"><img src="/api/admin/gezicht/beeld/p-${p.id}-${f}.jpg" alt=""><button type="button" data-gz-fotoweg="${p.id}|${f}" aria-label="Gezicht weg">✕</button></span>`).join('')
+        || '<small class="sub">Nog geen gezichten. Kies ze hieronder bij Laatst gezien of upload een foto.</small>'}</div></div>`).join('')
+    || '<div class="card"><div class="rij"><small class="sub">Nog geen personen.</small></div></div>';
+  $('#gz-recent').innerHTML = d.recent.length ? `<div class="gz-recent">${d.recent.map(r => `<div class="gz-kaart">
+      <img src="/api/admin/gezicht/beeld/r-${r.id}.jpg" alt="">
+      <small>${new Date(r.tijd * 1000).toLocaleString('nl-NL', {weekday: 'short', hour: '2-digit', minute: '2-digit'})} · ${GZ_BRON[r.bron] || r.bron}</small>
+      <b>${r.naam ? esc(r.naam) + ` <small class="sub">${Math.round(r.score * 100)}%</small>` : 'Onbekend'}</b>
+      ${d.personen.length ? `<select data-gz-koppel="${r.id}"><option value="">Toevoegen aan…</option>${opties}</select>` : ''}</div>`).join('')}</div>`
+    : '<div class="card"><div class="rij"><small class="sub">Nog geen gezichten gezien in de laatste 24 uur. Ga voor de deur staan en tik op Nu kijken.</small></div></div>';
+}
+$('#gz-aan').onchange = e => gzPost({aan: e.target.checked}, e.target.checked ? 'Gezichtsherkenning staat aan.' : 'Gezichtsherkenning staat uit.');
+$('#gz-melding').onchange = e => gzPost({melding: e.target.checked});
+$('#gz-kijk').onclick = () => { $('#gz-kijk').disabled = true; $('#gz-scan').textContent = 'Kijken… (een paar seconden)'; gzPost({kijk: true}); };
+$('#gz-nieuw').onclick = () => { const n = $('#gz-naam').value.trim(); if (!n) return; $('#gz-naam').value = ''; gzPost({nieuw: n}); };
+$('#tab-gezichten').addEventListener('click', e => {
+  const w = e.target.closest('[data-gz-weg]'), f = e.target.closest('[data-gz-fotoweg]');
+  if (w && confirm('Deze persoon en de bewaarde gezichten verwijderen?')) gzPost({weg: w.dataset.gzWeg});
+  if (f) gzPost({foto_weg: f.dataset.gzFotoweg.split('|')});
+});
+$('#tab-gezichten').addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.gzNaam) gzPost({hernoem: t.dataset.gzNaam, naam: t.value});
+  if (t.dataset.gzKoppel && t.value) gzPost({koppel: [t.value, t.dataset.gzKoppel]}, 'Gezicht toegevoegd.');
+  if (t.dataset.gzUpload && t.files[0]) {
+    try { const r = await fetch(`/api/admin/gezicht/${t.dataset.gzUpload}/foto`, {method: 'POST', body: t.files[0], headers: {'Content-Type': 'application/octet-stream'}});
+      const d = await r.json(); if (!r.ok) throw new Error(d.fout || r.statusText); GZ = d; gzTekenen(); melding('#gz-meldingtekst', 'Gezicht van de foto toegevoegd.', true); }
+    catch (err) { melding('#gz-meldingtekst', err.message, false); }
+  }
+});

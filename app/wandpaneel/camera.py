@@ -203,6 +203,7 @@ class Cameras(Bron):
 # ── lijnoverschrijding (ONVIF RuleEngine/LineDetector/Crossed): het paneel luistert mee, voor Automatisering ──
 NS_EV = "http://www.onvif.org/ver10/events/wsdl"
 LIJN = {}                     # camera-id → {"tijd": epoch, "teller": n}
+BEWEGING = {}                 # idem voor beweging (o.a. voor gezichtsherkenning bij de voordeur)
 
 
 async def _soap_wsa(sessie, adres, actie, body, gebruiker, wachtwoord, timeout=20):
@@ -235,12 +236,15 @@ async def _lijn_een(sessie, c, gebruiker, wachtwoord):
                             gebruiker, wachtwoord)
         for blok in re.findall(r"NotificationMessage>(.*?)</[\w:]*NotificationMessage", t, re.S):
             top = re.search(r"Topic[^>]*>\s*([^<]+?)\s*<", blok)
-            if not top or "LineDetector" not in top.group(1) or 'PropertyOperation="Initialized"' in blok:
+            if not top or 'PropertyOperation="Initialized"' in blok:
+                continue
+            lijn = "LineDetector" in top.group(1)
+            if not lijn and not re.search(r"Motion", top.group(1)):
                 continue
             st = re.search(r'Name="(?:State|IsMotion)" Value="(\w+)"', blok)
             if st and st.group(1).lower() != "true":
                 continue
-            x = LIJN.setdefault(c["id"], {"tijd": None, "teller": 0})
+            x = (LIJN if lijn else BEWEGING).setdefault(c["id"], {"tijd": None, "teller": 0})
             x["tijd"], x["teller"] = time.time(), x["teller"] + 1
 
 

@@ -14,3 +14,5 @@ tapo>=0.13,<1
 HAP-python>=6,<7
 segno>=1.6,<2
 python-xsense>=0.0.17,<0.1
+# gezichtsherkenning bij de voordeur: alleen op x86 (op een Raspberry Pi blijft deze functie uit)
+opencv-python-headless>=4.10,<5; platform_machine == "x86_64"

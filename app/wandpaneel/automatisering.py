@@ -104,7 +104,7 @@ def stand(sw, s, leden=None):
 
 
 TRIGGERS = ("tijd", "zon_op", "zon_onder", "auto_thuis", "auto_weg", "auto_vol", "kat_binnen", "kat_buiten", "deurbel",
-            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar", "camera_lijn")
+            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar", "camera_lijn", "gezicht")
 
 
 def schoon(d):
@@ -139,6 +139,8 @@ def schoon(d):
             als["prijs"] = _getal(a.get("prijs"), 0.1, -2, 5)
         if als["soort"] == "camera_lijn":
             als["doel"] = _tekst(a.get("doel"), 40)
+        if als["soort"] == "gezicht":                     # persoon-id, "" = iedereen die bekend is, "onbekend" = een onbekend gezicht
+            als["doel"] = _tekst(a.get("doel"), 20)
         if als["soort"] == "schakelaar":                  # Hue-schakelaar: welke, welke knop (* = elke), kort of lang (* = beide)
             als["doel"] = _tekst(a.get("doel"), 40)
             als["knop"] = str(a.get("knop")) if str(a.get("knop")) in ("1", "2", "3", "4") else "*"
@@ -307,6 +309,8 @@ class Motor:
             return "|".join(f"{d.get('id')}:{d.get('sinds')}" for d in dieren if d.get("binnen") is (k == "kat_binnen")) or False
         if k == "camera_lijn":
             return ((s.get("cameralijn") or {}).get(als.get("doel") or "") or {}).get("teller", 0)
+        if k == "gezicht":
+            return ((s.get("gezicht") or {}).get("tellers") or {}).get(als.get("doel") or "*", 0)
         if k == "schakelaar":
             if not als.get("doel"):
                 return None

@@ -17,12 +17,12 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import accusturing, auth, automatisering, belasting, config, homekit, hue_indeling, netwerk, zon
+from . import accusturing, auth, automatisering, belasting, config, gezicht, homekit, hue_indeling, netwerk, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.59.0"
+VERSIE = "1.60.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -33,6 +33,7 @@ updates = Updates(VERSIE)
 sturing = accusturing.Sturing()
 # stekkers uitzetten bij te veel afname uit het net; melding op het dashboard (zoals Automatisering)
 bewaker = belasting.Bewaker(lambda tekst: motor.melding(tekst))
+gezichten = gezicht.Gezichten(cfg)               # gezichtsherkenning bij de voordeur (alleen op x86)
 
 
 @asynccontextmanager
@@ -45,6 +46,7 @@ async def levensloop(app):
     bel = asyncio.create_task(_bel_volgen())      # aanbellen: foto van de voordeurcamera bewaren
     lijn = asyncio.create_task(_lijnen_starten())  # lijnoverschrijding van de ONVIF-camera's
     nas = asyncio.create_task(_nas_meldingen())    # NAS: schijf vol, schijf niet in orde, back-up mislukt
+    gzt = asyncio.create_task(_gezicht_volgen())    # gezichtsherkenning: kijken bij lijn, beweging of aanbellen
     xs = asyncio.create_task(_xsense_meldingen())  # X-Sense: alarm meteen, batterij bijna leeg één keer per dag
     bkp = asyncio.create_task(_nachtelijke_backup())  # elke nacht alle instellingen naar de NAS
     acc = asyncio.create_task(accusturing.lus(sturing, verzamelaar, cfg))   # thuisaccu sturen (als dat aan staat)
@@ -56,6 +58,7 @@ async def levensloop(app):
     lijn.cancel()
     nas.cancel()
     xs.cancel()
+    gzt.cancel()
     bkp.cancel()
     acc.cancel()
     blt.cancel()
@@ -711,6 +714,7 @@ def _automatisering_opties():
         "stofzuiger": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("roborock") or {}).get("stofzuigers") or []],
         "dieren": [{"id": str(x["id"]), "naam": x["naam"]} for x in (s.get("surepet") or {}).get("dieren") or []],
         "schakelaars": [{"id": x["id"], "naam": x["naam"], "knoppen": x.get("knoppen", 1)} for x in hue.get("schakelaars") or []],
+        "personen": [{"id": p["id"], "naam": p["naam"]} for p in gezichten.personen] + [{"id": "onbekend", "naam": "Een onbekend gezicht"}],
         "cameras": [{"id": c["id"], "naam": c.get("naam") or c["host"]} for c in (verzamelaar.bronnen["cameras"]._lijst() if verzamelaar.bronnen.get("cameras") else [])],
     }
 
@@ -741,6 +745,7 @@ def state():
         "cameralijn": _cameralijn(),
         "surepet": _adax_achtig("surepet"),
         "xsense": _adax_achtig("xsense"),
+        "gezicht": gezichten.staat(),
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
         "bambu": _adax_achtig("bambu"),
@@ -1475,6 +1480,131 @@ async def melding_weg(request: Request):
             x["weg"] = True
     MELDINGLOG.write_text(json.dumps(log_))
     return {"ok": True}
+
+
+# ── gezichtsherkenning bij de voordeur ──
+async def _gezicht_kijken(bron):
+    """Een paar seconden van de voordeurcamera bekijken (in een thread) en herkende personen melden."""
+    import json
+    import time as _t
+    c = _lijn_camera()
+    if not c or gezichten.bezig:
+        return None
+    gezichten.bezig = True
+    try:
+        cams = verzamelaar.bronnen["cameras"]
+        url = jpg = None
+        try:
+            url = await cams.rtsp(verzamelaar.sessie, c["id"])
+        except Exception as e:                  # noqa: BLE001 – dan de momentopname
+            logging.getLogger("wandpaneel.gezicht").info("geen RTSP: %s", e)
+        if not url:
+            jpg = await cams.beeld(verzamelaar.sessie, c["id"], 0)
+        herkend = await asyncio.to_thread(gezichten.scan, url, jpg, bron)
+        if herkend and gezichten.cfg.get("melding", True) is not False:
+            log_ = _meldinglog()
+            nu = int(_t.time())
+            for naam in herkend:
+                log_.append({"id": f"gezicht:{naam}:{nu}", "t": nu * 1000, "tekst": f"{naam} bij de voordeur",
+                             "ruw": c.get("naam") or "Voordeur", "soort": "gezicht", "ico": "camera"})
+            MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
+        return herkend
+    finally:
+        gezichten.bezig = False
+
+
+async def _gezicht_volgen():
+    """Kijkt bij elke lijnoverschrijding, beweging of aanbelactie bij de voordeur (hooguit eens per 10 seconden)."""
+    import time as _t
+    from .camera import LIJN, BEWEGING
+    if not gezicht.beschikbaar():
+        return                                  # Raspberry Pi: geen OpenCV in het image
+    vorige, laatst = None, 0
+    while True:
+        await asyncio.sleep(1)
+        try:
+            c = _lijn_camera()
+            b = verzamelaar.bronnen.get("ezviz")
+            cid = c["id"] if c else ""
+            nu = ((LIJN.get(cid) or {}).get("teller", 0), (BEWEGING.get(cid) or {}).get("teller", 0),
+                  (getattr(b, "bel", None) or {}).get("id") if b else None)
+            if vorige is None or not gezichten.cfg.get("aan") or not c:
+                vorige = nu
+                continue
+            if nu == vorige or _t.time() - laatst < 10:
+                continue
+            bron = "aanbellen" if nu[2] != vorige[2] else "lijn" if nu[0] != vorige[0] else "beweging"
+            vorige, laatst = nu, _t.time()
+            await _gezicht_kijken(bron)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                  # noqa: BLE001
+            logging.getLogger("wandpaneel.gezicht").warning("gezicht volgen: %s", e)
+            await asyncio.sleep(10)
+
+
+@app.get("/api/admin/gezicht")
+def gezicht_lezen(request: Request):
+    eis_admin(request)
+    return gezichten.status()
+
+
+@app.post("/api/admin/gezicht")
+async def gezicht_opslaan(request: Request):
+    """{"aan"}, {"melding"}, {"nieuw": naam}, {"hernoem": pid, "naam"}, {"weg": pid}, {"foto_weg": [pid, fid]},
+    {"koppel": [pid, recent-id]} of {"kijk": true} (nu een paar seconden kijken)."""
+    eis_admin(request)
+    b = await request.json()
+    g = cfg.setdefault("gezicht", {"aan": False, "melding": True})
+    if "aan" in b or "melding" in b:
+        if "aan" in b:
+            g["aan"] = bool(b["aan"])
+        if "melding" in b:
+            g["melding"] = bool(b["melding"])
+        config.opslaan(cfg)
+    try:
+        if b.get("nieuw"):
+            gezichten.nieuw(b["nieuw"])
+        if b.get("hernoem"):
+            gezichten.hernoem(str(b["hernoem"]), b.get("naam") or "")
+        if b.get("weg"):
+            gezichten.weg(str(b["weg"]))
+        if isinstance(b.get("foto_weg"), list) and len(b["foto_weg"]) == 2:
+            gezichten.foto_weg(*map(str, b["foto_weg"]))
+        if isinstance(b.get("koppel"), list) and len(b["koppel"]) == 2:
+            gezichten.van_recent(*map(str, b["koppel"]))
+        if b.get("kijk"):
+            if not gezicht.beschikbaar():
+                raise ValueError("Gezichtsherkenning is op dit apparaat niet beschikbaar")
+            await _gezicht_kijken("handmatig")
+    except (KeyError, ValueError) as e:
+        raise HTTPException(400, str(e).strip("'"))
+    return gezichten.status()
+
+
+@app.post("/api/admin/gezicht/{pid}/foto")
+async def gezicht_foto(pid: str, request: Request):
+    """Foto uploaden (jpg/png, ruwe bytes): het grootste gezicht erop wordt aan de persoon toegevoegd."""
+    eis_admin(request)
+    data = await request.body()
+    if not data or len(data) > 15_000_000:
+        raise HTTPException(400, "Geen of te grote foto")
+    if not gezicht.beschikbaar():
+        raise HTTPException(400, "Gezichtsherkenning is op dit apparaat niet beschikbaar")
+    try:
+        await asyncio.to_thread(gezichten.van_foto, pid, data)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(400, str(e).strip("'"))
+    return gezichten.status()
+
+
+@app.get("/api/admin/gezicht/beeld/{naam}.jpg")
+def gezicht_beeld(naam: str, request: Request):
+    eis_admin(request)
+    jpg = gezichten.uitsnede(naam)
+    if not jpg:
+        raise HTTPException(404, "Geen beeld")
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 def _cameralijn():
