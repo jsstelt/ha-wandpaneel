@@ -1,6 +1,6 @@
 // Wandpaneel – dashboard in Apple Woning-stijl. Haalt elke 3 s /api/state op.
 const $ = s => document.querySelector(s);
-const BRONNAAM = {homewizard: 'HomeWizard', anker: 'Anker', solaredge: 'SolarEdge', meters: 'kWh-meters', weer: 'Weer', sonos: 'Sonos', wiim: 'WiiM', cameras: 'ONVIF', hikvision: 'Hikvision', homebridge: 'Homebridge', homeassistant: 'Home Assistant'};
+const BRONNAAM = {homewizard: 'HomeWizard', anker: 'Anker', solaredge: 'SolarEdge', meters: 'kWh-meters', weer: 'Weer', sonos: 'Sonos', wiim: 'WiiM', cameras: 'ONVIF', hikvision: 'Hikvision'};
 const DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 

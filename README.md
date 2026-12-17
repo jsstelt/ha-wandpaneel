@@ -1,82 +1,25 @@
-# HA-wandpaneel
+# Wandpaneel
 
-Home Assistant op een Raspberry Pi 4, met een dashboard op een ProDVX-wandpaneel (Android) en integraties voor Anker Solix, HomeWizard, Sonos en Philips Hue.
+Eigen dashboard voor de woning (FastAPI, in Docker), met een beheerpagina: energie (HomeWizard, Anker Solix, SolarEdge),
+licht (Hue), muziek (Sonos, WiiM), verwarming (tado, Adax), camera's, alarm (Jablotron) en meer. Draait zonder Home Assistant;
+apparaten kunnen via de ingebouwde HomeKit-brug in Apple Woning.
 
-> Status: plan. Er draait nog niets.
-
-## Hardware
-- Raspberry Pi 4 met SD-kaart (A2 / "high endurance", 64 GB). Later eventueel naar een USB-SSD via backup → herstel.
-- ProDVX-wandpaneel met Android (model/schermgrootte: nog navragen).
-- Anker Solix Solarbank.
-- HomeWizard P1-meter + kWh-meters / Energy Sockets.
-- Sonos-speakers, Philips Hue (bridge: nog navragen).
-
-## 1. Installatie
-- **Home Assistant OS (64-bit)** met Raspberry Pi Imager op de SD-kaart.
-- Vast adres via DHCP-reservering in de router.
-- SD-kaart sparen: `recorder` ca. 10 dagen bewaren, drukke sensoren uitsluiten.
-- Automatische backups (ingebouwd) naar NAS of Google Drive.
-- Op afstand: voorlopig alleen lokaal; optioneel Nabu Casa of de Tailscale-add-on (geen poorten openzetten).
-
-## 2. Integraties
-| Onderdeel | Integratie | Opmerking |
-|---|---|---|
-| HomeWizard P1 + kWh-meters/stekkers | Officieel, lokaal | Lokale API aanzetten in de HomeWizard-app |
-| Anker Solix Solarbank | HACS: "Anker Solix" (community) | Cloud-API. Liefst een tweede Anker-account waarmee het systeem gedeeld wordt (zelfde account logt de app uit). Bediening als lid: nog nakijken. |
-| Sonos | Officieel | Automatisch gevonden; zelfde netwerk |
-| Philips Hue | Officieel | Koppelen met de knop op de bridge |
-| Hikvision-NVR, 6 camera's | Officieel: Generic Camera (RTSP) per kanaal | Aparte gebruiker met alleen kijkrechten; substream H.264 voor het raster |
-| ProDVX-paneel | Officieel: Fully Kiosk | Scherm aan/uit, helderheid, bewegingssensor |
-
-Energie-dashboard van HA: net (import/export) en gas uit de P1, Solarbank als accu en zon, kWh-meters per apparaat.
-
-## 3. Wandpaneel
-- **Fully Kiosk Browser** met Plus-licentie (ca. €8 per apparaat).
-- Start-URL `http://<pi>:8123/paneel/overzicht`, eigen HA-gebruiker `paneel` (geen beheerder).
-- **kiosk-mode** (HACS) verbergt kop- en zijbalk.
-- Scherm aan bij beweging/aanraking, 's nachts dimmen via een automatisering.
-
-## 4. Dashboard-indeling
-1. **Overzicht** – klok en weer, scène met zon, huis en net (zoals de HomeWizard-app; na zonsondergang maan en binnenverlichting), huidig verbruik, Sonos met grote bedienknoppen en volume.
-2. **Energie** – grafieken per dag/maand, verbruik per kWh-meter, gas.
-3. **Accu** – laadtoestand, laden/ontladen, PV-opbrengst, uitgangsvermogen (als het account dat mag).
-4. **Muziek** – Sonos-kaart (HACS): groepen, volume, favorieten.
-5. **Licht** – Hue per kamer, scènes, dimmers (Mushroom-kaarten).
-6. **Camera's** – 6 Hikvision-camera's achter een NVR, live in een raster van 3×2 (Generic Camera/RTSP via go2rtc), tikken = groot beeld. Zie docs/cameras.md.
-
-HACS-kaarten: Mushroom en kiosk-mode. De scène "Nu" is een ingebouwde picture-elements-kaart.
-
-## 5. Repo-indeling
+## Repo-indeling
 ```
-dashboards/paneel.yaml   voorbeelddashboard (10" liggend), plakken in de Raw-configuratie-editor
-config/templates.yaml    template-sensoren: accu (+ ontladen / − laden) en huisverbruik
-config/www/paneel/       scène "Nu": nu-basis.svg (dag), nu-nacht.svg (nacht), bewegende lijnen → /config/www/paneel/ op de Pi
+app/                     de webapp (Dockerfile, wandpaneel/ met de Python-code en static/ met de pagina's)
+config/www/paneel/       tekeningen van het huis (SVG), worden bij het bouwen in de app gezet
 tools/maak_nacht.py      maakt nu-nacht.svg uit nu-basis.svg (na elke wijziging aan de dagversie draaien)
-docs/preview.html        preview met voorbeeldgegevens, te openen in de browser
-docs/                    installatiestappen (volgt)
+pi/                      installatie en updates op een Raspberry Pi of server (zie docs/pi.md)
+demo/                    online demo met voorbeeldgegevens
 ```
-Entity-id's met `# PAS AAN` vervangen door de echte namen zodra de integraties gekoppeld zijn.
-Echte wachtwoorden en tokens komen nooit in de repo. Uitrollen via de SSH-add-on.
-
-## Bekend (9 dec 2026)
-- Sonos: Amp Pro.
-- Camera's: 6 Hikvision-camera's achter een NVR.
-- Philips Hue: bridge aanwezig.
-- Gas: ja. Energiecontract: geen dynamisch (dus geen uurprijzen op het dashboard).
-- ProDVX: uitgangspunt 10" liggend (1280×800).
-
-## Open vragen
-- ProDVX: exact model (10")?
-- Welke ruimte(s) bedient de Sonos Amp Pro, en zijn er nog andere Sonos-speakers?
-- Kan het Anker-account het systeem delen met een tweede account?
-
+Echte wachtwoorden en tokens komen nooit in de repo.
 ## Paneel-app (algemeen, met beheerpagina) – `app/`
-Losse webapp voor wie geen Home Assistant heeft (eerste gebruiker: Homebridge op de NAS
-192.168.2.2:8581). Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
+Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Dashboard `http://192.168.2.5:8080/` – schaalt mee (telefoon, tablet, pc, wandpaneel).
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.55.0: ingebouwde HomeKit-brug (tabblad HomeKit): per apparaat kiezen wat in Apple Woning komt (stekkers, Hue, Jablotron, scènes, thermostaten, apparaat bezig, katten, buitentemperatuur); Home Assistant-resten verwijderd
 - v1.54.0: schakelaar Geavanceerd in de instellingen: uit verbergt de ruwe gegevens van de koppelingen
 - v1.53.0: nieuwe auto in de tekening: Crafter (bestelbus)
 - v1.52.0: netgrens van de accu op de pagina Energie en per stekker op de stekkerkaart, met aan/uit-knop en − / + (stappen van 500 W)

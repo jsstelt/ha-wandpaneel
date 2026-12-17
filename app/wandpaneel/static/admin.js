@@ -30,7 +30,7 @@ const PLUGINS = [
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
   ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
 ];
-const BINNENKORT = ['Homebridge', 'Home Assistant'];
+const BINNENKORT = [];
 let cfg = null, PLUGIN_AAN = {};
 
 async function api(pad, opties = {}) {
@@ -121,8 +121,10 @@ $('#admintabs').onclick = e => {
   $('#tab-koppelingen').hidden = t !== 'koppelingen';
   $('#tab-automatisering').hidden = t !== 'automatisering';
   $('#tab-meldingen').hidden = t !== 'meldingen';
+  $('#tab-homekit').hidden = t !== 'homekit';
+  if (t === 'homekit') hkitLaden();
   if (t === 'meldingen') meldingLogLaden();
-  document.querySelector('.opslaanbalk').hidden = t === 'automatisering';       // automatisering bewaart zichzelf
+  document.querySelector('.opslaanbalk').hidden = t === 'automatisering' || t === 'homekit';       // automatisering bewaart zichzelf
   if (t === 'koppelingen') onderdelenTonen();
   if (t === 'automatisering') auLaden();
 };
@@ -140,6 +142,54 @@ function onderdelenTonen() {
   document.querySelectorAll('section[data-plugin]').forEach(sec => { sec.hidden = !PLUGIN_AAN[sec.dataset.plugin]; if (!sec.hidden) zichtbaar++; });
   $('#geen-plugins').hidden = zichtbaar > 0;
 }
+
+// ── HomeKit-brug: aan/uit, koppelcode en per apparaat of het in Apple Woning komt ──
+let HKIT = null, HKIT_TIMER = null;
+async function hkitLaden() {
+  try { HKIT = await api('/api/admin/homekit'); } catch (e) { return melding('#hkit-melding', e.message, false); }
+  hkitTekenen();
+  clearTimeout(HKIT_TIMER);
+  if (HKIT.aan && !HKIT.gekoppeld && !$('#tab-homekit').hidden) HKIT_TIMER = setTimeout(hkitLaden, 5000);   // zien wanneer het koppelen gelukt is
+}
+function hkitTekenen() {
+  const d = HKIT; $('#hkit-aan').checked = d.aan;
+  let st = '';
+  if (d.fout) st = `<div class="status"><span class="stip bad"></span>${esc(d.fout)}</div>`;
+  else if (d.aan && !d.draait) st = '<div class="status">Starten…</div>';
+  else if (d.aan && d.gekoppeld) st = `<div class="status"><span class="stip ok"></span>Gekoppeld met Apple Woning</div>
+    <div class="rij"><span class="sub">Brug weg uit Apple Woning en opnieuw koppelen</span><button type="button" class="knop rood" id="hkit-ontkoppel">Ontkoppelen</button></div>`;
+  else if (d.aan) st = `<div class="hkit-koppel">${d.qr || ''}<div><b>Nog niet gekoppeld</b>
+    <ol class="sub"><li>Open Woning op je iPhone of iPad</li><li>Tik op <b>+</b> en dan <b>Voeg accessoire toe</b></li><li>Scan deze code, of kies <b>Meer opties</b> en typ de code</li></ol>
+    <div class="hkit-code">${esc(d.code || '')}</div></div></div>`;
+  $('#hkit-status').innerHTML = st;
+  const o = $('#hkit-ontkoppel');
+  if (o) o.onclick = async () => {
+    if (!confirm('De brug en alle apparaten verdwijnen uit Apple Woning, met de automatiseringen die ze gebruiken. Daarna kun je opnieuw koppelen met een nieuwe code. Doorgaan?')) return;
+    try { HKIT = await api('/api/admin/homekit/ontkoppelen', {method: 'POST', body: '{}'}); hkitTekenen(); melding('#hkit-melding', 'Ontkoppeld. Verwijder de brug ook in Apple Woning als hij daar nog staat.', true); }
+    catch (e) { melding('#hkit-melding', e.message, false); }
+  };
+  const gekozen = new Set(d.apparaten), groepen = {};
+  (d.lijst || []).forEach(a => (groepen[a.groep] = groepen[a.groep] || []).push(a));
+  $('#hkit-lijst').innerHTML = !d.aan ? '' : Object.entries(groepen).map(([g, lijst]) => `<h2>${esc(g)}</h2><div class="card">${lijst.map(a =>
+    `<div class="rij"><span>${esc(a.naam)}<br><small class="sub">${esc(a.soort)}</small></span><input type="checkbox" class="schakel" data-hkit="${esc(a.id)}" ${gekozen.has(a.id) ? 'checked' : ''} aria-label="${esc(a.naam)} in Apple Woning"></div>`).join('')}</div>`).join('')
+    || '<div class="card"><div class="status">Nog geen apparaten gevonden.</div></div>';
+}
+let HKIT_BEWAAR = null;
+$('#hkit-lijst').onchange = e => {
+  if (!e.target.dataset.hkit) return;
+  clearTimeout(HKIT_BEWAAR);
+  HKIT_BEWAAR = setTimeout(async () => {                // een paar knoppen achter elkaar: één keer herstarten
+    const ids = [...document.querySelectorAll('#hkit-lijst [data-hkit]:checked')].map(c => c.dataset.hkit);
+    melding('#hkit-melding', 'Bewaren…', true);
+    try { HKIT = {...HKIT, ...await api('/api/admin/homekit', {method: 'POST', body: JSON.stringify({apparaten: ids})})}; melding('#hkit-melding', `Bewaard: ${ids.length} apparaten in Apple Woning.`, true); }
+    catch (err) { melding('#hkit-melding', err.message, false); }
+  }, 900);
+};
+$('#hkit-aan').onchange = async e => {
+  melding('#hkit-melding', e.target.checked ? 'Brug starten…' : 'Brug stoppen…', true);
+  try { await api('/api/admin/homekit', {method: 'POST', body: JSON.stringify({aan: e.target.checked})}); melding('#hkit-melding', e.target.checked ? 'De brug draait.' : 'De brug staat uit.', true); hkitLaden(); }
+  catch (err) { melding('#hkit-melding', err.message, false); }
+};
 
 async function start() {
   const st = await api('/api/admin/status');

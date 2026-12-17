@@ -11,3 +11,5 @@ pycognito>=2024.5.1
 botocore>=1.35
 aiomqtt>=2.3,<3
 tapo>=0.13,<1
+HAP-python>=6,<7
+segno>=1.6,<2

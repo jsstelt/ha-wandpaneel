@@ -19,8 +19,6 @@ STANDAARD = {
         "homewizard": {"aan": False, "host": "", "api": "v1"},
         "anker": {"aan": False, "email": "", "password": "", "land": "NL", "interval": 60},
         "solaredge": {"aan": False, "host": "", "poort": 1502, "eenheid": 1},   # omvormer, Modbus TCP
-        "homeassistant": {"aan": False, "url": "", "token": ""},
-        "homebridge": {"aan": False, "url": "", "gebruiker": "", "password": ""},
         # losse HomeWizard kWh-meters/stekkers: [{"id", "naam", "host", "soort": auto|airco|stekker|warmtepomp}]
         "meters": {"aan": False, "lijst": []},
         # TP-Link Tapo-stekkers (lokaal); de stekkers zelf staan in meters.lijst met "merk": "tapo"

@@ -17,12 +17,12 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import accusturing, auth, automatisering, belasting, config, hue_indeling, netwerk, zon
+from . import accusturing, auth, automatisering, belasting, config, homekit, hue_indeling, netwerk, zon
 from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.54.0"
+VERSIE = "1.55.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -48,7 +48,9 @@ async def levensloop(app):
     bkp = asyncio.create_task(_nachtelijke_backup())  # elke nacht alle instellingen naar de NAS
     acc = asyncio.create_task(accusturing.lus(sturing, verzamelaar, cfg))   # thuisaccu sturen (als dat aan staat)
     blt = asyncio.create_task(belasting.lus(bewaker, verzamelaar, cfg))     # stekkers uit bij te veel afname
+    asyncio.get_running_loop().call_later(20, lambda: asyncio.ensure_future(brug.herstarten()))   # HomeKit: als de bronnen gegevens hebben
     yield
+    await brug._stop()
     bel.cancel()
     lijn.cancel()
     nas.cancel()
@@ -551,6 +553,36 @@ async def auto_thuis_zetten(request: Request):
 motor = automatisering.Motor({
     "verzamelaar": verzamelaar, "cfg": cfg, "staat": lambda: state(), "speler_bron": lambda sid: _speler_bron(sid),
     "hue_leden": lambda hid: hue_indeling.leden(cfg.get("hue_indeling") or {}, hid)})
+brug = homekit.Brug(cfg, motor, lambda: state())                 # HomeKit-brug (Apple Woning)
+
+
+# ── HomeKit: welke apparaten in Apple Woning ──
+@app.get("/api/admin/homekit")
+def homekit_lezen(request: Request):
+    eis_admin(request)
+    return brug.status() | {"lijst": homekit.apparaten(state(), motor)}
+
+
+@app.post("/api/admin/homekit")
+async def homekit_opslaan(request: Request):
+    """{"aan": bool} en/of {"apparaten": [id, ...]}; daarna de brug opnieuw starten (duurt een paar tellen)."""
+    eis_admin(request)
+    body = await request.json()
+    hk = cfg.setdefault("homekit", {"aan": False, "apparaten": []})
+    if "aan" in body:
+        hk["aan"] = bool(body["aan"])
+    if isinstance(body.get("apparaten"), list):
+        hk["apparaten"] = [str(x)[:120] for x in body["apparaten"]][:150]
+    config.opslaan(cfg)
+    await brug.herstarten()
+    return brug.status()
+
+
+@app.post("/api/admin/homekit/ontkoppelen")
+async def homekit_ontkoppelen(request: Request):
+    eis_admin(request)
+    await brug.ontkoppelen()
+    return brug.status()
 
 
 def _scenes_dashboard():

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.54.0">
-<link rel="stylesheet" href="/static/style.css?v=1.54.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.55.0b">
+<link rel="stylesheet" href="/static/style.css?v=1.55.0b">
 </head>
 <body>
 <div class="admin">
   <a class="terug" href="/">Woning</a>
   <div class="kopregel"><h1>Instellingen</h1><label class="geav" title="Aan: ook de technische gegevens die elke koppeling binnenhaalt">Geavanceerd <input type="checkbox" class="schakel" id="geavanceerd"></label></div>
   <div class="segment admintabs" id="admintabs" hidden>
-    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button><button type="button" data-tab="meldingen">Meldingen</button><button type="button" data-tab="automatisering">Automatisering</button>
+    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button><button type="button" data-tab="meldingen">Meldingen</button><button type="button" data-tab="automatisering">Automatisering</button><button type="button" data-tab="homekit">HomeKit</button>
   </div>
 
   <!-- ontgrendelen met de pincode (groot, midden in beeld: ook makkelijk op een tablet) -->
@@ -443,14 +443,25 @@
   <div id="tab-automatisering" hidden>    <div class="rij"><span class="sub" id="au-status"></span></div>
     <div id="au-inhoud"><div class="sub">Laden…</div></div>
   </div>
+  <div id="tab-homekit" hidden>
+    <h2>Apple Woning</h2>
+    <div class="card">
+      <div class="rij"><span>HomeKit-brug<br><small class="sub">Het paneel verschijnt in Apple Woning als brug, net als Homebridge. Beide kunnen naast elkaar draaien.</small></span><input type="checkbox" class="schakel" id="hkit-aan"></div>
+      <div id="hkit-status"></div>
+    </div>
+    <div class="melding" id="hkit-melding"></div>
+    <div id="hkit-lijst"></div>
+    <p class="voet">Zet aan wat je in Apple Woning wilt zien; het wordt meteen bewaard. Na een wijziging start de brug opnieuw; in Apple Woning zie je het binnen een halve minuut. Bedienen vanuit Apple Woning gaat via het paneel, dus wachtwoorden en sleutels blijven hier.</p>
+  </div>
+
     <div class="opslaanbalk">
       <div class="melding" id="opslaan-melding"></div>
       <button class="knop breed" id="opslaan">Bewaar</button>
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.54.0"></script>
-<script src="/static/admin.js?v=1.54.0"></script>
-<script src="/static/automatisering.js?v=1.54.0"></script>
+<script src="/static/i18n.js?v=1.55.0b"></script>
+<script src="/static/admin.js?v=1.55.0b"></script>
+<script src="/static/automatisering.js?v=1.55.0b"></script>
 </body>
 </html>
