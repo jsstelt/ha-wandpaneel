@@ -410,7 +410,8 @@ async function laden() {
   tvTekenen(d.bronnen.tv);
   { const n = cfg.bronnen.nas || {}, st = d.bronnen.nas;
     $('#nas-host').value = n.host || ''; $('#nas-poort').value = n.poort || 5000; $('#nas-account').value = n.account || '';
-    $('#nas-bmap').value = n.backup_map || ''; $('#nas-bnacht').checked = !!n.backup_nacht; backupStatus(d.backup); backupMappen(false);
+    $('#nas-bmap').value = n.backup_map || ''; $('#nas-bnacht').checked = !!n.backup_nacht;
+  $('#nas-bacc').value = n.backup_account || ''; $('#nas-bpw').value = ''; $('#nas-bpw').placeholder = n.backup_password ? 'ingevuld – leeg laten = niet wijzigen' : 'wachtwoord van dit account'; backupStatus(d.backup); backupMappen(false);
     $('#nas-pw').value = ''; $('#nas-pw').placeholder = n.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
     $('#st-nas').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {model: st.waarden.model, volumes: (st.waarden.volumes || []).length, schijven: (st.waarden.schijven || []).length} : {}}) : ''; }
   tadoTekenen(d.bronnen.tado);
@@ -493,7 +494,8 @@ $('#opslaan').onclick = async () => {
       tv: {aan: PLUGIN_AAN.tv, host: $('#tv-host').value.trim(), naam: $('#tv-naam').value.trim()},
       nas: {aan: PLUGIN_AAN.nas, host: $('#nas-host').value.trim(), poort: +$('#nas-poort').value || 5000,
         account: $('#nas-account').value.trim(), password: $('#nas-pw').value || '__ingevuld__',
-        backup_map: $('#nas-bmap').value.trim(), backup_nacht: $('#nas-bnacht').checked},
+        backup_map: $('#nas-bmap').value.trim(), backup_nacht: $('#nas-bnacht').checked,
+      backup_account: $('#nas-bacc').value.trim(), backup_password: $('#nas-bpw').value || '__ingevuld__'},
       tado: {aan: PLUGIN_AAN.tado, interval: +$('#tado-int').value || 900},
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
@@ -799,7 +801,8 @@ function backupStatus(b) {
 async function backupMappen(open) {
   try {
     const d = await api('/api/admin/backup/mappen');
-    $('#bk-nas').textContent = d.host ? `${d.account || '?'} op ${d.host} · ${d.ok ? 'verbonden' : d.aan ? 'niet verbonden' + (d.fout ? ': ' + d.fout : '') : 'plugin staat uit'} · wijzigen bij Plugin-instellingen → Synology NAS`
+    $('#bk-nas').textContent = d.host ? (d.eigen ? `${d.account} op ${d.host} · eigen back-upaccount${d.melding ? ' · ' + d.melding : (d.mappen || []).length ? ' · verbonden' : ''}`
+      : `${d.account || '?'} op ${d.host} · ${d.ok ? 'verbonden' : d.aan ? 'niet verbonden' + (d.fout ? ': ' + d.fout : '') : 'plugin staat uit'} · account van Plugin-instellingen → Synology NAS`)
       : 'Nog geen NAS ingesteld: zet de plugin Synology NAS aan en vul daar IP-adres, account en wachtwoord in';
     const l = d.mappen || [];
     $('#bk-mappen').innerHTML = l.map(m => `<option value="${esc(m.pad)}/wandpaneel">${m.schrijven === false ? 'alleen lezen' : ''}</option>`).join('');
@@ -812,7 +815,7 @@ $('#bk-zoek').onclick = () => backupMappen(true);
 $('#nas-bnu').onclick = async e => {
   if (!$('#nas-bmap').value.trim()) { $('#nas-bstatus').textContent = 'Kies eerst een map op de NAS (knop Mappen).'; return; }
   e.target.disabled = true; $('#nas-bstatus').textContent = 'Back-up maken…';
-  try { backupStatus(await api('/api/admin/backup/nas', {method: 'POST', body: JSON.stringify({map: $('#nas-bmap').value, nacht: $('#nas-bnacht').checked})})); }
+  try { backupStatus(await api('/api/admin/backup/nas', {method: 'POST', body: JSON.stringify({map: $('#nas-bmap').value, nacht: $('#nas-bnacht').checked, account: $('#nas-bacc').value, password: $('#nas-bpw').value})})); }
   catch (err) { $('#nas-bstatus').textContent = 'Mislukt: ' + err.message; }
   e.target.disabled = false;
 };

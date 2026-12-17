@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.60.0c">
-<link rel="stylesheet" href="/static/style.css?v=1.60.0c">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.61.0c">
+<link rel="stylesheet" href="/static/style.css?v=1.61.0c">
 </head>
 <body>
 <div class="admin">
   <a class="terug" href="/">Woning</a>
   <div class="kopregel"><h1>Instellingen</h1><label class="geav" title="Aan: ook de technische gegevens die elke koppeling binnenhaalt">Geavanceerd <input type="checkbox" class="schakel" id="geavanceerd"></label></div>
   <div class="segment admintabs" id="admintabs" hidden>
-    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button><button type="button" data-tab="meldingen">Meldingen</button><button type="button" data-tab="automatisering">Automatisering</button><button type="button" data-tab="homekit">HomeKit</button><button type="button" data-tab="gezichten">Gezichten</button>
+    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button><button type="button" data-tab="meldingen">Meldingen</button><span class="tabstreep" aria-hidden="true"></span><button type="button" data-tab="automatisering">Automatisering</button><button type="button" data-tab="homekit">HomeKit</button><button type="button" data-tab="gezichten">Gezichten</button>
   </div>
 
   <!-- ontgrendelen met de pincode (groot, midden in beeld: ook makkelijk op een tablet) -->
@@ -143,12 +143,14 @@
     <h2>Back-up van het paneel</h2>
     <div class="card">
       <div class="rij"><span>NAS<br><small class="sub" id="bk-nas">–</small></span></div>
+      <div class="rij"><label for="nas-bacc">Gebruiker voor de back-up<br><small class="sub">Leeg = het account van de NAS-plugin</small></label><input type="text" id="nas-bacc" autocomplete="off" placeholder="bv. wandpaneel-backup"></div>
+      <div class="rij"><label for="nas-bpw">Wachtwoord</label><input type="password" id="nas-bpw" autocomplete="new-password"></div>
       <div class="rij"><label for="nas-bmap">Map op de NAS<br><small class="sub">Begint met een gedeelde map; submappen maakt het paneel zelf aan</small></label><span style="display:flex;gap:8px;align-items:center"><input type="text" id="nas-bmap" list="bk-mappen" placeholder="kies of typ, bv. /backup/wandpaneel"><datalist id="bk-mappen"></datalist><button type="button" class="knop grijs klein" id="bk-zoek">Mappen</button></span></div>
       <div class="rij"><span>Elke nacht om 03:30</span><input type="checkbox" class="schakel" id="nas-bnacht"></div>
       <div class="rij"><button type="button" class="knop grijs klein" id="nas-bnu">Nu back-up naar NAS</button><button type="button" class="knop grijs klein" id="nas-bdown">Download back-up</button></div>
       <div class="sub" id="nas-bstatus"></div>
     </div>
-    <p class="voet">Eén zip met alles: de instellingen van alle plugins (ook wachtwoorden en sleutels), automatiseringen, volgorde, historie en meldingen. Hij gaat met het account van <b>Plugin-instellingen → Synology NAS</b> naar de NAS: hier hoef je geen gebruikersnaam of wachtwoord in te vullen. Dat account moet schrijfrechten hebben op de gekozen gedeelde map. Oude back-ups worden niet automatisch verwijderd (± 100 kB per stuk). Download werkt ook zonder NAS.</p>
+    <p class="voet">Eén zip met alles: de instellingen van alle plugins (ook wachtwoorden en sleutels), automatiseringen, volgorde, historie en meldingen. Hij gaat naar de NAS met de gebruiker hierboven, of als je die leeg laat met het account van <b>Plugin-instellingen → Synology NAS</b>. Een eigen gebruiker met alleen schrijfrechten op de back-upmap is het veiligst. Oude back-ups worden niet automatisch verwijderd (± 100 kB per stuk). Download werkt ook zonder NAS.</p>
     <h2>Pincode voor de instellingen</h2>
     <div class="card">
       <div class="rij"><span>Pincode vragen<br><small class="sub">Uit: iedereen op je eigen netwerk kan deze instellingen openen</small></span><input type="checkbox" class="schakel" id="ww-aan"></div>
@@ -488,8 +490,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.60.0c"></script>
-<script src="/static/admin.js?v=1.60.0c"></script>
-<script src="/static/automatisering.js?v=1.60.0c"></script>
+<script src="/static/i18n.js?v=1.61.0c"></script>
+<script src="/static/admin.js?v=1.61.0c"></script>
+<script src="/static/automatisering.js?v=1.61.0c"></script>
 </body>
 </html>

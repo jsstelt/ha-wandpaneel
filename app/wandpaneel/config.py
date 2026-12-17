@@ -10,7 +10,7 @@ DATA = Path(os.environ.get("WANDPANEEL_DATA", "/data"))
 FILE = DATA / "config.json"
 
 # Velden die nooit naar de browser gaan (alleen "is ingevuld" of niet).
-GEHEIM = {"password", "token", "api_token", "api_key", "app_key", "sleutel", "pin", "sessie", "verificatiecode", "ical", "toegangscode"}
+GEHEIM = {"password", "token", "api_token", "api_key", "app_key", "sleutel", "pin", "sessie", "verificatiecode", "ical", "toegangscode", "backup_password"}
 
 STANDAARD = {
     "naam": "Thuis",
@@ -31,7 +31,8 @@ STANDAARD = {
         "wiim": {"aan": False, "spelers": []},   # WiiM/LinkPlay, lokaal: [{"id", "naam", "host"}]
         "hue": {"aan": False, "host": "", "sleutel": ""},   # Hue-bridge; sleutel via "Koppelen" in de instellingen
         "nas": {"aan": False, "host": "", "poort": 5000, "account": "", "password": "",
-                "backup_map": "", "backup_nacht": False},   # Synology DSM; back-up van het paneel naar backup_map
+                "backup_map": "", "backup_nacht": False,
+                "backup_account": "", "backup_password": ""},   # eigen account voor de back-up (leeg = account van de plugin)   # Synology DSM; back-up van het paneel naar backup_map
         "tv": {"aan": False, "host": "", "gebruiker": "", "sleutel": ""},   # Philips-tv; sleutel via pincode in de instellingen
         "cameras": {"aan": False, "gebruiker": "", "password": "", "lijst": []},   # ONVIF; lijst: [{id, host, naam, aan}]
         # Hikvision via ISAPI; lijst: [{id, host, naam, kanaal}] (kanaal leeg = alle kanalen van een recorder)

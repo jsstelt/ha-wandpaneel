@@ -114,13 +114,16 @@ class Synology(Bron):
         info = self.paden.get("SYNO.FileStation.Upload")
         if not info:
             raise RuntimeError("File Station is niet beschikbaar op de NAS")
+        versie = str(min(2, info.get("maxVersion", 2)))
         for poging in range(2):
             form = aiohttp.FormData()
-            for k, w in (("api", "SYNO.FileStation.Upload"), ("version", str(min(2, info.get("maxVersion", 2)))),
-                         ("method", "upload"), ("path", map_), ("create_parents", "true"), ("overwrite", "true")):
+            # api/version/method ook in het adres: DSM 7 geeft anders fout 101 (verzoek niet begrepen)
+            for k, w in (("api", "SYNO.FileStation.Upload"), ("version", versie), ("method", "upload"),
+                         ("path", map_), ("create_parents", "true"), ("overwrite", "true")):
                 form.add_field(k, w)
             form.add_field("file", data, filename=naam, content_type="application/octet-stream")
-            async with sessie.post(self.basis + info.get("path", "entry.cgi"), params={"_sid": self.sid}, data=form,
+            async with sessie.post(self.basis + info.get("path", "entry.cgi"), data=form,
+                                   params={"api": "SYNO.FileStation.Upload", "version": versie, "method": "upload", "_sid": self.sid},
                                    ssl=False, timeout=aiohttp.ClientTimeout(total=60)) as r:
                 d = await r.json(content_type=None)
             if d.get("success"):
@@ -130,7 +133,8 @@ class Synology(Bron):
                 self.sid = None
                 await self._inloggen(sessie)
                 continue
-            uitleg = {105: "geen rechten (geef het account schrijfrechten op die gedeelde map)", 408: "map bestaat niet",
+            uitleg = {105: "geen rechten (geef het account schrijfrechten op die gedeelde map)",
+                      401: "de NAS weigert het bestand (meestal: dit account mag niet schrijven in die map, of mag File Station niet gebruiken)", 408: "map bestaat niet",
                       407: "geen rechten op de map", 414: "bestand bestaat al", 415: "schijf vol"}
             raise RuntimeError("uploaden mislukt: " + uitleg.get(code, f"DSM-fout {code}"))
 

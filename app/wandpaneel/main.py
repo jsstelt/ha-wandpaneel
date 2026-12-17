@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.60.0"
+VERSIE = "1.61.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -432,15 +432,34 @@ def _backup_naam():
     return f"wandpaneel-{_t.strftime('%Y-%m-%d-%H%M')}.zip"
 
 
+_BACKUP_NAS = {}
+
+
+def _backup_bron():
+    """NAS-verbinding voor de back-up: met het eigen back-upaccount als dat is ingevuld, anders die van de plugin."""
+    from .synology import Synology
+    n = cfg["bronnen"].get("nas") or {}
+    acc, pw = (n.get("backup_account") or "").strip(), n.get("backup_password") or ""
+    if not acc:
+        return verzamelaar.bronnen.get("nas")
+    if not n.get("host"):
+        return None
+    sleutel = (n.get("host"), n.get("poort"), n.get("https"), acc, pw)
+    if _BACKUP_NAS.get("sleutel") != sleutel:          # gewijzigd: nieuwe verbinding (nieuwe login)
+        _BACKUP_NAS.clear()
+        _BACKUP_NAS.update(sleutel=sleutel, bron=Synology({**n, "account": acc, "password": pw}))
+    return _BACKUP_NAS["bron"]
+
+
 async def _backup_naar_nas():
     import json
     import time as _t
-    b = verzamelaar.bronnen.get("nas")
+    b = _backup_bron()
     map_ = ((cfg["bronnen"].get("nas") or {}).get("backup_map") or "").strip()
     st = {"t": _t.time(), "ok": False}
     try:
         if not b:
-            raise RuntimeError("zet eerst de plugin Synology NAS aan")
+            raise RuntimeError("zet eerst de plugin Synology NAS aan (of vul het IP-adres van de NAS in)")
         if not map_.startswith("/"):
             raise RuntimeError("vul een back-upmap in, bijvoorbeeld /backup/wandpaneel")
         naam = _backup_naam()
@@ -843,6 +862,10 @@ async def backup_nas(request: Request):
         n["backup_map"] = ("/" + m.lstrip("/")) if m else ""
     if "nacht" in body:
         n["backup_nacht"] = bool(body["nacht"])
+    if isinstance(body.get("account"), str):
+        n["backup_account"] = body["account"].strip()[:80]
+    if isinstance(body.get("password"), str) and body["password"] and body["password"] != "__ingevuld__":
+        n["backup_password"] = body["password"]
     config.opslaan(cfg)
     return await _backup_naar_nas()
 
@@ -851,8 +874,9 @@ async def backup_nas(request: Request):
 async def backup_mappen(request: Request):
     """Gedeelde mappen op de NAS (voor de keuzelijst bij de back-up) en met welk account het paneel daar inlogt."""
     eis_admin(request)
-    n, b = cfg["bronnen"].get("nas") or {}, verzamelaar.bronnen.get("nas")
-    info = {"host": n.get("host", ""), "account": n.get("account", ""), "aan": bool(n.get("aan")),
+    n, b = cfg["bronnen"].get("nas") or {}, _backup_bron()
+    info = {"host": n.get("host", ""), "account": n.get("backup_account") or n.get("account", ""), "aan": bool(n.get("aan")),
+            "eigen": bool(n.get("backup_account")),
             "ok": bool(b and b.ok), "fout": (b.fout if b else "")}
     if not b:
         return info | {"mappen": [], "melding": "Zet eerst de plugin Synology NAS aan en vul daar IP-adres, account en wachtwoord in"}
