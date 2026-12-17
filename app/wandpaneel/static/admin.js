@@ -203,11 +203,16 @@ $('#login-knop').onclick = async () => {
 };
 $('#ww').onkeydown = e => { if (e.key === 'Enter') $('#login-knop').click(); };
 
+// geavanceerd: technische gegevens (ruwe waarden van de koppelingen) tonen of verbergen; onthouden per apparaat
+const geavZetten = aan => { document.body.classList.toggle('geavanceerd', aan); $('#geavanceerd').checked = aan; };
+geavZetten(localStorage.getItem('geavanceerd') === '1');
+$('#geavanceerd').onchange = e => { localStorage.setItem('geavanceerd', e.target.checked ? '1' : '0'); geavZetten(e.target.checked); };
+
 function statusHtml(b) {
   if (!b) return '<div class="status">Niet actief</div>';
   const kop = b.ok ? `<span class="stip ok"></span>Verbonden · ${b.leeftijd ?? '?'} s geleden`
                    : `<span class="stip bad"></span>${esc(b.fout || 'Nog geen gegevens')}`;
-  const w = b.waarden && Object.keys(b.waarden).length ? `<pre>${esc(JSON.stringify(b.waarden, null, 1))}</pre>` : '';
+  const w = b.waarden && Object.keys(b.waarden).length ? `<pre class="ruw">${esc(JSON.stringify(b.waarden, null, 1))}</pre>` : '';
   return `<div class="status">${kop}</div>${w}`;
 }
 

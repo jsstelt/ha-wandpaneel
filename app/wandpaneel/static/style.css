@@ -154,3 +154,8 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 .slot-terug{display:inline-block;margin-top:10px;padding:10px;font-size:15px;color:#0a84ff;text-decoration:none}
 @media (max-height:640px){.pin-toetsen{grid-template-columns:repeat(3,64px);gap:10px 20px}.pin-toetsen button{width:64px;height:64px;font-size:26px}.slot-ico{display:none}}
 @media (prefers-reduced-motion:reduce){.pin-stippen.fout{animation:none}}
+/* geavanceerd: ruwe gegevens alleen als de schakelaar aan staat */
+.kopregel{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.kopregel h1{margin-right:auto}
+.geav{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--sub);margin:4px 4px 14px;cursor:pointer}
+body:not(.geavanceerd) pre.ruw{display:none}
