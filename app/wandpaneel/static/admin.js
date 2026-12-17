@@ -170,7 +170,9 @@ function hkitTekenen() {
     catch (e) { melding('#hkit-melding', e.message, false); }
   };
   const gekozen = new Set(d.apparaten), groepen = {};
-  (d.lijst || []).forEach(a => (groepen[a.groep] = groepen[a.groep] || []).push(a));
+  $('#hkit-extra').hidden = !d.aan; $('#hkit-huetado').checked = !!d.hue_tado;
+  const eigen = id => /^(lamp|groep|knop|tado):/.test(id);           // Hue en tado: zelf al in Apple Woning
+  (d.lijst || []).filter(a => d.hue_tado || !eigen(a.id)).forEach(a => (groepen[a.groep] = groepen[a.groep] || []).push(a));
   $('#hkit-lijst').innerHTML = !d.aan ? '' : Object.entries(groepen).map(([g, lijst]) => `<h2>${esc(g)}</h2><div class="card">${lijst.map(a =>
     `<div class="rij"><span>${esc(a.naam)}<br><small class="sub">${esc(a.soort)}</small></span><input type="checkbox" class="schakel" data-hkit="${esc(a.id)}" ${gekozen.has(a.id) ? 'checked' : ''} aria-label="${esc(a.naam)} in Apple Woning"></div>`).join('')}</div>`).join('')
     || '<div class="card"><div class="status">Nog geen apparaten gevonden.</div></div>';
@@ -180,11 +182,16 @@ $('#hkit-lijst').onchange = e => {
   if (!e.target.dataset.hkit) return;
   clearTimeout(HKIT_BEWAAR);
   HKIT_BEWAAR = setTimeout(async () => {                // een paar knoppen achter elkaar: één keer herstarten
-    const ids = [...document.querySelectorAll('#hkit-lijst [data-hkit]:checked')].map(c => c.dataset.hkit);
+    const zicht = new Set([...document.querySelectorAll('#hkit-lijst [data-hkit]')].map(c => c.dataset.hkit));   // verborgen keuzes (Hue/tado) bewaren
+    const ids = [...(HKIT.apparaten || []).filter(i => !zicht.has(i)), ...document.querySelectorAll('#hkit-lijst [data-hkit]:checked')].map(c => typeof c === 'string' ? c : c.dataset.hkit);
     melding('#hkit-melding', 'Bewaren…', true);
     try { HKIT = {...HKIT, ...await api('/api/admin/homekit', {method: 'POST', body: JSON.stringify({apparaten: ids})})}; melding('#hkit-melding', `Bewaard: ${ids.length} apparaten in Apple Woning.`, true); }
     catch (err) { melding('#hkit-melding', err.message, false); }
   }, 900);
+};
+$('#hkit-huetado').onchange = async e => {
+  try { HKIT = {...HKIT, ...await api('/api/admin/homekit', {method: 'POST', body: JSON.stringify({hue_tado: e.target.checked})})}; hkitTekenen(); melding('#hkit-melding', e.target.checked ? 'Hue en tado staan in de lijst.' : 'Hue en tado zijn uit de lijst en uit Apple Woning (via het paneel).', true); }
+  catch (err) { melding('#hkit-melding', err.message, false); }
 };
 $('#hkit-aan').onchange = async e => {
   melding('#hkit-melding', e.target.checked ? 'Brug starten…' : 'Brug stoppen…', true);

@@ -106,6 +106,15 @@ class Hikvision(Bron):
             raise RuntimeError(next(iter(status.values()))["fout"])
         return {"cams": status, "lijst": [{"id": cid, "naam": c["naam"]} for cid, c in cams.items()]}
 
+    async def rtsp(self, sessie, cid):
+        """RTSP-adres van de hoofdstream (met inlog), voor live beeld in Apple Woning. Alleen op de server."""
+        from urllib.parse import quote
+        c = self.cams.get(cid)
+        if not c:
+            raise KeyError(cid)
+        u, w = self._inlog()
+        return f"rtsp://{quote(u, safe='')}:{quote(w, safe='')}@{c['host']}:554/Streaming/Channels/{c['kanaal']}01"
+
     async def beeld(self, sessie, cid, max_leeftijd=1.5):
         c = self.cams.get(cid)
         if not c:

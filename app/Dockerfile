@@ -3,7 +3,7 @@
 # anker-solix-api gebruikt syntax van Python 3.14
 FROM python:3.14-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends git \
+RUN apt-get update && apt-get install -y --no-install-recommends git ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY app/requirements.txt .

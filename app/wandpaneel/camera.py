@@ -163,6 +163,27 @@ class Cameras(Bron):
             raise RuntimeError(next(iter(uit.values()))["fout"])
         return {"cams": uit}
 
+    async def rtsp(self, sessie, cid):
+        """RTSP-adres van de hoofdstream (met inlog), voor live beeld in Apple Woning. Alleen op de server."""
+        from urllib.parse import quote
+        c = next((c for c in self._lijst() if c["id"] == cid), None)
+        if not c:
+            raise KeyError(cid)
+        u, w = self.cfg.get("gebruiker", ""), self.cfg.get("password", "")
+        media = f"http://{c['host']}/onvif/Media"
+        prof = await soap(sessie, media, f'<GetProfiles xmlns="{NS_MEDIA}"/>', u, w)
+        tokens = re.findall(r'Profiles[^>]*token="([^"]+)"', prof)
+        if not tokens:
+            raise RuntimeError("geen profielen")
+        t = await soap(sessie, media, f'<GetStreamUri xmlns="{NS_MEDIA}"><StreamSetup><Stream xmlns="http://www.onvif.org/ver10/schema">RTP-Unicast</Stream>'
+                       '<Transport xmlns="http://www.onvif.org/ver10/schema"><Protocol>RTSP</Protocol></Transport></StreamSetup>'
+                       f'<ProfileToken>{_xml(tokens[0])}</ProfileToken></GetStreamUri>', u, w)
+        m = re.search(r"Uri>\s*(rtsp://[^<\s]+)", t)
+        if not m:
+            raise RuntimeError("camera geeft geen RTSP-adres")
+        url = m.group(1).replace("&amp;", "&")
+        return url.replace("rtsp://", f"rtsp://{quote(u, safe='')}:{quote(w, safe='')}@", 1) if u and "@" not in url else url
+
     async def beeld(self, sessie, cid, max_leeftijd=1.5):
         c = next((c for c in self._lijst() if c["id"] == cid), None)
         if not c:

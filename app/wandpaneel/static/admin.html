@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.56.0">
-<link rel="stylesheet" href="/static/style.css?v=1.56.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.57.0b">
+<link rel="stylesheet" href="/static/style.css?v=1.57.0b">
 </head>
 <body>
 <div class="admin">
@@ -459,6 +459,9 @@
       <div class="rij"><span>HomeKit-brug<br><small class="sub">Het paneel verschijnt in Apple Woning als brug, net als Homebridge. Beide kunnen naast elkaar draaien.</small></span><input type="checkbox" class="schakel" id="hkit-aan"></div>
       <div id="hkit-status"></div>
     </div>
+    <div class="card" id="hkit-extra" hidden>
+      <div class="rij"><span>Ook Hue en tado via het paneel<br><small class="sub">Hue en tado hebben zelf een koppeling met Apple Woning (via de Hue-bridge en de tado-app). Zet dit alleen aan als je ze toch via het paneel wilt.</small></span><input type="checkbox" class="schakel" id="hkit-huetado"></div>
+    </div>
     <div class="melding" id="hkit-melding"></div>
     <div id="hkit-lijst"></div>
     <p class="voet">Zet aan wat je in Apple Woning wilt zien; het wordt meteen bewaard. Na een wijziging start de brug opnieuw; in Apple Woning zie je het binnen een halve minuut. Bedienen vanuit Apple Woning gaat via het paneel, dus wachtwoorden en sleutels blijven hier.</p>
@@ -470,8 +473,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.56.0"></script>
-<script src="/static/admin.js?v=1.56.0"></script>
-<script src="/static/automatisering.js?v=1.56.0"></script>
+<script src="/static/i18n.js?v=1.57.0b"></script>
+<script src="/static/admin.js?v=1.57.0b"></script>
+<script src="/static/automatisering.js?v=1.57.0b"></script>
 </body>
 </html>

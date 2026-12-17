@@ -21,6 +21,7 @@ DATA = os.environ.get("WANDPANEEL_DATA", "/data")
 STAAT = os.path.join(DATA, "homekit.state")
 CODE = os.path.join(DATA, "homekit.json")
 POORT = 51830                                   # Homebridge gebruikt 51826 e.v.
+EIGEN = ("lamp:", "groep:", "knop:", "tado:")    # Hue en tado hebben zelf een HomeKit-koppeling: alleen als daarvoor gekozen is
 RUST = 8                                        # s: na bedienen even niet terugzetten (de bron moet eerst bijwerken)
 
 
@@ -54,6 +55,12 @@ def apparaten(s, motor):
         for l in k.get("lampen") or []:
             uit.append({"id": "lamp:" + str(l["id"]), "naam": str(l.get("naam")), "groep": "Hue-lampen · " + k["naam"],
                         "soort": "Lamp" + (" (dimbaar)" if l.get("dimbaar") else "")})
+    for x in hue.get("schakelaars") or []:
+        n = int(x.get("knoppen") or 1)
+        uit.append({"id": "knop:" + str(x["id"]), "naam": x["naam"], "groep": "Hue-schakelaars",
+                    "soort": f"Schakelaar met {n} knop{'pen' if n > 1 else ''} (kort en lang drukken)"})
+    for c in (s.get("cameras") or {}).get("lijst") or []:
+        uit.append({"id": "camera:" + str(c["id"]), "naam": c["naam"], "groep": "Camera's", "soort": "Camera: beeld en live video"})
     for x in (s.get("jablotron") or {}).get("schakelaars") or []:
         if x.get("kan"):
             uit.append({"id": "jablotron:" + x["id"], "naam": x["naam"], "groep": "Jablotron", "soort": "Schakelaar"})
@@ -85,6 +92,8 @@ class Brug:
         self.slot = asyncio.Lock()
         self.taak = None
         self.rust = {}                  # apparaat-id → tijd tot wanneer niet terugzetten
+        self.camera_bron = lambda cid: None   # door main ingevuld: cid → bron met beeld() en rtsp()
+        self.sessie = lambda: None
 
     # ── instellingen ──
     @property
@@ -148,6 +157,8 @@ class Brug:
         s = self.staat()
         bekend = {a["id"]: a for a in apparaten(s, self.motor)}
         for aid in self.ik.get("apparaten") or []:
+            if aid.startswith(EIGEN) and not self.ik.get("hue_tado"):
+                continue
             a = bekend.get(aid)
             if not a:
                 continue
@@ -174,7 +185,8 @@ class Brug:
     def status(self):
         d = self.driver
         uit = {"aan": bool(self.ik.get("aan")), "draait": d is not None, "fout": self.fout,
-               "gekoppeld": bool(d and d.state.paired), "apparaten": self.ik.get("apparaten") or []}
+               "gekoppeld": bool(d and d.state.paired), "apparaten": self.ik.get("apparaten") or [],
+               "hue_tado": bool(self.ik.get("hue_tado"))}
         if d and not d.state.paired:
             uit["code"] = d.state.pincode.decode()
             try:
@@ -220,6 +232,8 @@ class Brug:
         from pyhap.accessory import Accessory
         from pyhap import const
         soort, _, doel = a["id"].partition(":")
+        if soort == "camera":
+            return _camera(self, drv, a, doel)
         acc = Accessory(drv, _naam(a["naam"]), aid=_aid(a["id"]))
         acc.set_info_service(manufacturer="Wandpaneel", model=a["soort"][:60], serial_number=a["id"][:60])
         acc.chars = {}
@@ -236,6 +250,17 @@ class Brug:
             acc.chars["aan"] = sv.configure_char("On", setter_callback=lambda v: self._actie(aid, {"soort": "hue", "doel": hid, "aan": bool(v)}))
             acc.chars["bri"] = sv.configure_char("Brightness", setter_callback=lambda v: self._actie(
                 aid, {"soort": "hue", "doel": hid, "aan": v > 0, "bri": max(1, min(254, round(v * 2.54)))}))
+        elif soort == "knop":
+            acc.category = const.CATEGORY_PROGRAMMABLE_SWITCH
+            x = next((x for x in (s.get("hue") or {}).get("schakelaars") or [] if str(x["id"]) == doel), {})
+            n = max(1, min(4, int(x.get("knoppen") or 1)))
+            if n > 1:
+                acc.add_preload_service("ServiceLabel").configure_char("ServiceLabelNamespace", value=1)
+            for k in range(1, n + 1):
+                sv = acc.add_preload_service("StatelessProgrammableSwitch", chars=["ServiceLabelIndex"], unique_id=k)
+                sv.configure_char("ServiceLabelIndex", value=k)
+                acc.chars[f"k{k}"] = sv.configure_char("ProgrammableSwitchEvent", valid_values={"SinglePress": 0, "LongPress": 2})
+            acc.tellers = dict((s.get("hue") or {}).get("tellers") or {})
         elif soort == "jablotron":
             acc.category = const.CATEGORY_SWITCH
             sv = acc.add_preload_service("Switch")
@@ -323,6 +348,17 @@ class Brug:
                 zet(acc, "aan", bool(k.get("aan")))
                 if k.get("bri"):
                     zet(acc, "bri", max(1, round(k["bri"] / 2.54)))
+            elif soort == "knop":
+                tellers = hue.get("tellers") or {}
+                for k in range(1, 5):
+                    c = acc.chars.get(f"k{k}")
+                    if c is None:
+                        continue
+                    for druk, ev in (("kort", 0), ("lang", 2)):
+                        sl = f"{doel}:{k}:{druk}"
+                        if tellers.get(sl, 0) > acc.tellers.get(sl, 0):
+                            c.set_value(ev)
+                        acc.tellers[sl] = tellers.get(sl, 0)
             elif soort == "jablotron" and doel in jab:
                 zet(acc, "aan", bool(jab[doel].get("aan")) if jab[doel].get("aan") is not None else None)
             elif soort == "scene" and doel in scenes and scenes[doel].get("aan") is not None:
@@ -352,3 +388,56 @@ class Brug:
                 t = (s.get("weer") or {}).get("temp")
                 if t is not None:
                     zet(acc, "temp", round(float(t), 1))
+
+
+# ── camera's: momentopname via het paneel, live beeld met ffmpeg (RTSP → H.264 over SRTP) ──
+PROFIEL = {0: "baseline", 1: "main", 2: "high"}
+
+
+def _camera(brug, drv, a, cid):
+    from pyhap import camera as hc
+
+    class PaneelCamera(hc.Camera):
+        async def async_get_snapshot(self, info):
+            bron = brug.camera_bron(cid)
+            if not bron:
+                raise RuntimeError("camera's staan uit")
+            return await bron.beeld(brug.sessie(), cid, max_leeftijd=5)
+
+        async def start_stream(self, session_info, c):
+            try:
+                self._validate_stream_config(c)
+                bron = brug.camera_bron(cid)
+                url = await bron.rtsp(brug.sessie(), cid)
+            except Exception as e:                                        # noqa: BLE001
+                log.warning("HomeKit-camera %s: %s", a["naam"], e)
+                return False
+            fps, br = int(c.get("fps") or 30), int(c.get("v_max_bitrate") or 1000)
+            cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp", "-i", url,
+                   "-map", "0:v:0", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
+                   "-pix_fmt", "yuv420p", "-profile:v", PROFIEL.get(c.get("v_profile_id"), "main"),
+                   "-r", str(fps), "-g", str(fps * 2), "-b:v", f"{br}k", "-maxrate", f"{br}k", "-bufsize", f"{br * 2}k",
+                   "-vf", f"scale={int(c['width'])}:{int(c['height'])}:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                   "-payload_type", str(c.get("v_payload_type") or 99), "-ssrc", str(c["v_ssrc"]), "-f", "rtp",
+                   "-srtp_out_suite", "AES_CM_128_HMAC_SHA1_80", "-srtp_out_params", c["v_srtp_key"],
+                   f"srtp://{c['address']}:{c['v_port']}?rtcpport={c['v_port']}&localrtcpport={c['v_port']}&pkt_size={int(c.get('v_max_mtu') or 1316)}"]
+            try:
+                session_info["process"] = await asyncio.create_subprocess_exec(
+                    *cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+            except Exception as e:                                        # noqa: BLE001 – bv. ffmpeg ontbreekt
+                log.warning("HomeKit-camera %s: ffmpeg starten: %s", a["naam"], e)
+                return False
+            return True
+
+    p, l = hc.VIDEO_CODEC_PARAM_PROFILE_ID_TYPES, hc.VIDEO_CODEC_PARAM_LEVEL_TYPES
+    opties = {
+        "video": {"codec": {"profiles": [p["BASELINE"], p["MAIN"], p["HIGH"]], "levels": [l["TYPE3_1"], l["TYPE3_2"], l["TYPE4_0"]]},
+                  "resolutions": [[1920, 1080, 30], [1280, 720, 30], [1024, 576, 30], [640, 360, 30], [480, 270, 30],
+                                  [320, 240, 15], [320, 180, 15]]},
+        "audio": {"codecs": [{"type": "OPUS", "samplerate": 24}, {"type": "AAC-eld", "samplerate": 16}]},
+        "srtp": True, "address": drv.state.address, "stream_count": 2,
+    }
+    acc = PaneelCamera(opties, drv, _naam(a["naam"]), aid=_aid(a["id"]))
+    acc.set_info_service(manufacturer="Wandpaneel", model="Camera", serial_number=a["id"][:60])
+    acc.chars = {}
+    return acc

@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.56.0"
+VERSIE = "1.57.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -599,6 +599,8 @@ motor = automatisering.Motor({
     "verzamelaar": verzamelaar, "cfg": cfg, "staat": lambda: state(), "speler_bron": lambda sid: _speler_bron(sid),
     "hue_leden": lambda hid: hue_indeling.leden(cfg.get("hue_indeling") or {}, hid)})
 brug = homekit.Brug(cfg, motor, lambda: state())                 # HomeKit-brug (Apple Woning)
+brug.camera_bron = lambda cid: verzamelaar.bronnen.get("hikvision" if cid.startswith("hk-") else "cameras")
+brug.sessie = lambda: verzamelaar.sessie
 
 
 # ── HomeKit: welke apparaten in Apple Woning ──
@@ -616,6 +618,8 @@ async def homekit_opslaan(request: Request):
     hk = cfg.setdefault("homekit", {"aan": False, "apparaten": []})
     if "aan" in body:
         hk["aan"] = bool(body["aan"])
+    if "hue_tado" in body:
+        hk["hue_tado"] = bool(body["hue_tado"])
     if isinstance(body.get("apparaten"), list):
         hk["apparaten"] = [str(x)[:120] for x in body["apparaten"]][:150]
     config.opslaan(cfg)
