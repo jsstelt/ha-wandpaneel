@@ -167,6 +167,7 @@ function auSwSvg(sw, gekozen, ingesteld) {
   return `<svg viewBox="0 0 140 ${20 + n * 68}" class="sw-svg"><rect class="sw-romp" x="10" y="5" width="120" height="${10 + n * 68}" rx="20"/>${
     Array.from({length: n}, (_, i) => k(i + 1, `<rect x="24" y="${18 + i * 68}" width="92" height="56" rx="12"/><text x="70" y="${53 + i * 68}">${i + 1}</text>`)).join('')}</svg>`;
 }
+const auAccu = x => x.accu == null ? '' : `<span class="sw-accu${x.accu <= 20 ? ' laag' : ''}"> · batterij ${x.accu} %</span>`;
 const auKnopRegel = (doel, knop, druk) => AU.regels.findIndex(r => r.bron === 'knop' && r.als && r.als.doel === doel && String(r.als.knop) === String(knop) && r.als.druk === druk);
 function auKnoppenHtml() {
   const sws = (AU.opties || {}).schakelaars || [];
@@ -185,9 +186,9 @@ function auKnoppenHtml() {
   };
   const andere = AU.regels.filter(r => r.bron !== 'knop' && r.als && r.als.soort === 'schakelaar' && r.als.doel === sw.id && (r.als.knop === '*' || String(r.als.knop) === AU_KNOP));
   return `<p class="voet">Kies een schakelaar en tik op een knop in de afbeelding. Stel daarna in wat <b>kort</b> en <b>lang</b> drukken doen: een scène of losse lampen, stekkers en meer. Weet je niet welke knop welke is? Druk erop en tik op <b>Ververs</b>.</p>
-    <div class="sw-lijst">${sws.map(x => `<button type="button" class="sw-chip${x.id === sw.id ? ' actief' : ''}" data-au-sw="${esc(x.id)}"><b>${esc(x.naam)}</b><small>${esc(SW_MODEL[(x.model || '').toUpperCase()] || x.model || 'Schakelaar')}</small></button>`).join('')}</div>
+    <div class="sw-lijst">${sws.map(x => `<button type="button" class="sw-chip${x.id === sw.id ? ' actief' : ''}" data-au-sw="${esc(x.id)}"><b>${esc(x.naam)}</b><small>${esc(SW_MODEL[(x.model || '').toUpperCase()] || x.model || 'Schakelaar')}${auAccu(x)}</small></button>`).join('')}</div>
     <div class="sw-indeling">
-      <div class="sw-beeld">${auSwSvg(sw, AU_KNOP, ingesteld)}<div class="sub sw-laatst">${esc(laatst)}</div><button type="button" class="knop klein grijs" data-au-ververs="1">Ververs</button>
+      <div class="sw-beeld">${auSwSvg(sw, AU_KNOP, ingesteld)}<div class="sub sw-laatst">${esc(laatst)}${sw.accu != null ? '<br>' + (sw.accu <= 20 ? '<span class="sw-accu laag">Batterij ' + sw.accu + ' %, bijna leeg</span>' : 'Batterij ' + sw.accu + ' %') : ''}</div><button type="button" class="knop klein grijs" data-au-ververs="1">Ververs</button>
         ${auSwSoort(sw) === 'dial' ? '<div class="sub sw-laatst">Het draaien aan de ring kan het paneel (nog) niet gebruiken.</div>' : ''}</div>
       <div class="sw-paneel"><h2 style="margin-top:0">Knop ${AU_KNOP} · ${esc(sw.naam)}</h2>${vak('kort')}${vak('lang')}
         ${andere.length ? `<p class="voet">Ook bij <b>Regels</b>: ${andere.map(r => esc(r.naam)).join(', ')}.</p>` : ''}</div>

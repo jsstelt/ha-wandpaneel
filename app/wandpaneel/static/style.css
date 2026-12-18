@@ -225,4 +225,4 @@ body:not(.geavanceerd) pre.ruw{display:none}
 #au-inhoud .sw-knop.kies text,#au-inhoud .sw-knop.kies .sw-stip{fill:#fff}
 #au-inhoud .sw-knop:hover rect,#au-inhoud .sw-knop:hover path{stroke:var(--acc)}
 #au-inhoud .sw-vak .au-kop{cursor:default}
-#au-inhoud .sw-vak .au-body{border-top:1px solid var(--lijn)}
+#au-inhoud .sw-vak .au-body{border-top:1px solid var(--lijn)}#au-inhoud .sw-accu.laag{color:var(--rood);font-weight:600}

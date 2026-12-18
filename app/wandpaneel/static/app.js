@@ -1276,7 +1276,7 @@ function huePagina(s) {
       return `<div class="lamprij bewerk${HUE_KEUS.has(l.id) ? ' gekozen' : ''}"><button type="button" class="kies" data-he="kies" data-id="${esc(l.id)}">${stip}${naam}</button>
         ${l.samen ? `<button type="button" class="hknop" data-he="naam" data-id="${esc(l.id)}">Naam</button><button type="button" class="hknop" data-he="los" data-id="${esc(l.id)}">Los</button>` : ''}
         ${pijl('lamp', l.id, -1, 'Eerder', li === 0)}${pijl('lamp', l.id, 1, 'Later', li === k.lampen.length - 1)}</div>`; }).join('');
-    return `<div class="kaart huekaart">${kop}${schuif}<div class="lamplijst">${lampen}</div></div>`; }).join('')}</div>` + hueSchakelaars(h);
+    return `<div class="kaart huekaart">${kop}${schuif}<div class="lamplijst">${lampen}</div></div>`; }).join('')}</div>`;   // schakelaars: bij Instellingen → Automatisering → Hue-schakelaars
 }
 // Hue-schakelaars: laatst ingedrukte knop en batterij (gebruik ze bij Instellingen → Automatisering)
 function hueSchakelaars(h) {
