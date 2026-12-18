@@ -1985,8 +1985,27 @@ function agendaKeuze(items) {
   }
   return null;
 }
+// bezorgingen van vandaag (DHL, Picnic) als afspraak in de agenda, met het verwachte tijdvak
+function bezorgItems() {
+  const s = LAATST || {}, d0 = new Date(), d1 = new Date(); d0.setHours(0, 0, 0, 0); d1.setHours(24, 0, 0, 0);
+  const vandaag = t => t && t >= d0 / 1000 && t < d1 / 1000, uur = t => klokTijd(t * 1000), uit = [];
+  const tijdvak = (v, t) => '± ' + uur(v) + (t && t !== v ? '–' + uur(t) : '');
+  if (s.dhl && s.dhl.status !== 'uit') for (const x of s.dhl.pakketten || []) {
+    if (x.stand === 'afhalen' || !vandaag(x.van)) continue;
+    uit.push({titel: 'DHL-pakket' + (x.afzender ? ' van ' + x.afzender : ''), plaats: tijdvak(x.van, x.tot) + (x.stand === 'bezorger' ? ' · bij de bezorger' : ''),
+      begin: x.van, eind: Math.max(x.tot || x.van + 3600, Date.now() / 1000 + 60), hele_dag: false, kl: '#ffcc00'});
+  }
+  if (s.picnic && s.picnic.status !== 'uit') for (const x of s.picnic.bezorgingen || []) {
+    const v = x.eta_van || x.van, t = x.eta_van ? x.eta_tot : x.tot;
+    if (!vandaag(v)) continue;
+    uit.push({titel: 'Picnic-bezorging', plaats: tijdvak(v, t) + (x.bijna ? ' · bezorger is er bijna' : ''),
+      begin: v, eind: Math.max(t || v + 3600, Date.now() / 1000 + 60), hele_dag: false, kl: '#e1251b'});
+  }
+  return uit;
+}
 function agendaTekenen(a) {
   const el = $('#weer'); if (!el) return;
+  if (a.items) a = {...a, items: a.items.concat(bezorgItems())};
   const k = a.items ? agendaKeuze(a.items) : null;
   const dagnaam = !k ? '' : k.i === 0 ? 'Vandaag' : k.i === 1 ? 'Morgen'
     : `${(I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[k.dag.getDay()]} ${k.dag.getDate()} ${(I18N.taal === 'en' ? k.dag.toLocaleDateString('en-GB', {month: 'short'}) : MAANDEN[k.dag.getMonth()].slice(0, 3))}`;
@@ -2000,7 +2019,7 @@ function agendaTekenen(a) {
   el.innerHTML = '<div class="ag-lijst">' + lijst.slice(0, max).map(x => {
     const tijd = x.hele_dag ? (I18N.t ? I18N.t('Hele dag') : 'Hele dag') : klokTijd(Math.max(x.begin, k.dag / 1000) * 1000);
     const bezig = !x.hele_dag && x.begin <= nu && x.eind > nu;
-    return `<div class="ag-rij${bezig ? ' nu' : ''}" style="--kl:${AGKLEUR[x.nr % AGKLEUR.length]}"><i class="ag-streep"></i><span class="ag-tijd">${tijd}</span>
+    return `<div class="ag-rij${bezig ? ' nu' : ''}" style="--kl:${x.kl || AGKLEUR[x.nr % AGKLEUR.length]}"><i class="ag-streep"></i><span class="ag-tijd">${tijd}</span>
       <div class="ag-t"><b>${esc(x.titel)}</b>${x.plaats ? `<div class="sub">${esc(x.plaats)}</div>` : ''}</div></div>`;
   }).join('') + (k.lijst.length > max ? `<div class="sub ag-meer">+${k.lijst.length - max} ${I18N.t ? I18N.t('meer') : 'meer'}</div>` : '') + '</div>';
 }
