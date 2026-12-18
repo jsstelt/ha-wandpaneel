@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.65.0"
+VERSIE = "1.66.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -447,7 +447,7 @@ def _backup_bron():
     sleutel = (n.get("host"), n.get("poort"), n.get("https"), acc, pw)
     if _BACKUP_NAS.get("sleutel") != sleutel:          # gewijzigd: nieuwe verbinding (nieuwe login)
         _BACKUP_NAS.clear()
-        _BACKUP_NAS.update(sleutel=sleutel, bron=Synology({**n, "account": acc, "password": pw}))
+        _BACKUP_NAS.update(sleutel=sleutel, bron=Synology({**n, "account": acc, "password": pw, "_sessie": "FileStation"}))
     return _BACKUP_NAS["bron"]
 
 
@@ -884,6 +884,9 @@ async def backup_nas(request: Request):
     if isinstance(body.get("password"), str) and body["password"] and body["password"] != "__ingevuld__":
         n["backup_password"] = body["password"]
     config.opslaan(cfg)
+    b = _backup_bron()                              # met de hand: na een geweigerde login meteen opnieuw mogen proberen
+    if b is not None and b is not verzamelaar.bronnen.get("nas"):
+        b.geblokkeerd_tot = 0
     return await _backup_naar_nas()
 
 

@@ -35,6 +35,8 @@ class Synology(Bron):
         self.https = bool(cfg.get("https")) or self.poort == 5001
         self.account, self.password = cfg.get("account", ""), cfg.get("password", "")
         self.sid, self.paden, self.geblokkeerd_tot = None, {}, 0.0
+        self.sessie_naam = cfg.get("_sessie") or "Wandpaneel"     # back-upgebruiker: "FileStation" (geen DSM-rechten nodig)
+        self.weigering = ""                                       # reden van de laatste geweigerde login
         self.backup_tijd, self.backups = 0.0, []
         self.update_tijd, self.update = 0.0, None
 
@@ -65,13 +67,17 @@ class Synology(Bron):
 
     async def _inloggen(self, sessie):
         if time.time() < self.geblokkeerd_tot:
-            raise RuntimeError("inloggen even gepauzeerd na een geweigerde login – controleer account en wachtwoord")
+            tot = time.strftime("%H:%M", time.localtime(self.geblokkeerd_tot))
+            raise RuntimeError(f"{self.weigering or 'inloggen geweigerd'}; het paneel probeert het vanzelf weer om {tot} "
+                               "(tik op Nu back-up om het meteen opnieuw te proberen, of pas gebruiker of wachtwoord aan)")
         try:
             d = await self._roep(sessie, "SYNO.API.Auth", "login", versie=6, account=self.account, passwd=self.password,
-                                 session="Wandpaneel", format="sid")
+                                 session=self.sessie_naam, format="sid")
         except DSMFout as e:
             self.geblokkeerd_tot = time.time() + 1800         # half uur niet opnieuw: anders blokkeert DSM het paneel
-            raise RuntimeError("inloggen geweigerd: " + INLOGFOUT.get(e.code, f"code {e.code}")) from None
+            self.weigering = f"inloggen als {self.account} geweigerd: " + INLOGFOUT.get(e.code, f"code {e.code}")
+            raise RuntimeError(self.weigering) from None
+        self.weigering = ""
         self.sid = d.get("sid")
 
     async def _veilig(self, sessie, api, methode, **extra):
