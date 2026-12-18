@@ -654,18 +654,77 @@ function grafiek(sl, kleur, fmt = watt) {
 // ── Energie: zon, accu en net in één grafiek (lijnen); boven 0 = het huis in, onder 0 = het huis uit ──
 const MIX = [['zon', 'se', 'Zon', '#30d158', 1], ['accu', 'accu', 'Accu', '#0a84ff', -1], ['net', 'p1', 'Net', '#bf5af2', 1]];   // [id, reeks, naam, kleur, teken]
 const MIX_UIT = new Set(JSON.parse(localStorage.getItem('mixUit') || '[]'));
+// periode van de grafiek: dag (10 minuten, tot een week terug), week of maand (dagtotalen uit de dagstanden)
+const PER = {soort: 'dag', stap: 0}, PER_DATA = {};
+const isoDag = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function perHalen(sleutel, url, vers = 60000) {
+  const c = PER_DATA[sleutel];
+  if (c && (c.data || c.bezig) && Date.now() - c.t < vers) return c.data;
+  PER_DATA[sleutel] = {t: Date.now(), data: c && c.data, bezig: true};
+  if (DEMO) return null;
+  fetch(url).then(r => r.json()).then(d => { PER_DATA[sleutel] = {t: Date.now(), data: d}; pgHtml = ''; paginaTekenen(LAATST); })
+    .catch(() => { PER_DATA[sleutel].bezig = false; });
+  return c && c.data;
+}
+function perPeriode() {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (PER.soort === 'dag') {
+    d.setDate(d.getDate() - PER.stap); const e = new Date(d); e.setDate(e.getDate() + 1);
+    const naam = PER.stap === 1 ? 'Gisteren' : d.toLocaleDateString('nl-NL', {weekday: 'long', day: 'numeric', month: 'long'});
+    return {van: d, tot: e, naam, max: 7};
+  }
+  if (PER.soort === 'week') {
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7 * PER.stap); const e = new Date(d); e.setDate(e.getDate() + 7);
+    const z = new Date(e); z.setDate(z.getDate() - 1);
+    const kort = x => x.toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
+    return {van: d, tot: e, naam: PER.stap === 0 ? 'Deze week' : PER.stap === 1 ? 'Vorige week' : kort(d) + ' – ' + kort(z), max: 60};
+  }
+  d.setDate(1); d.setMonth(d.getMonth() - PER.stap); const e = new Date(d); e.setMonth(e.getMonth() + 1);
+  return {van: d, tot: e, naam: d.toLocaleDateString('nl-NL', {month: 'long', year: 'numeric'}), max: 14};
+}
+function perKop(naam) {
+  const p = perPeriode();
+  return `<div class="perbalk"><div class="segment perkeuze">${[['dag', 'Dag'], ['week', 'Week'], ['maand', 'Maand']].map(([k, t]) =>
+      `<button type="button" data-per="${k}" class="${PER.soort === k ? 'actief' : ''}">${t}</button>`).join('')}</div>
+    <div class="pernav"><button type="button" class="knop rond" data-stap="1" ${PER.stap >= p.max ? 'disabled' : ''} aria-label="Eerder">‹</button>
+      <b>${naam}</b><button type="button" class="knop rond" data-stap="-1" ${PER.stap <= 0 ? 'disabled' : ''} aria-label="Later">›</button></div></div>`;
+}
+// dagtotalen (kWh) onder de grafiek
+function perTotalen(dagen) {
+  if (!dagen || !dagen.length) return '';
+  const som = k => dagen.some(x => x[k] != null) ? dagen.reduce((s, x) => s + (x[k] || 0), 0) : null;
+  const t = {zon: som('zon'), imp: som('imp'), exp: som('exp'), ain: som('accu_in'), auit: som('accu_uit'), huis: som('huis')};
+  const zelf = t.huis > .05 && t.imp != null ? Math.round(Math.max(0, Math.min(1, 1 - t.imp / t.huis)) * 100) + ' %' : null;
+  return `<div class="stats pertot">${t.huis != null ? stat('Verbruik', kwh(t.huis)) : ''}${t.zon != null ? stat('Zon', kwh(t.zon)) : ''}
+    ${t.imp != null ? stat('Uit het net', kwh(t.imp)) : ''}${t.exp != null ? stat('Teruggeleverd', kwh(t.exp)) : ''}
+    ${t.ain != null ? stat('Accu geladen', kwh(t.ain), t.auit != null ? 'ontladen ' + kwh(t.auit) : '') : ''}${zelf ? stat('Zelfvoorzienend', zelf) : ''}</div>`;
+}
 function energieMix() {
-  const reeks = MIX.filter(([, sl]) => HIST && HIST.reeks[sl] && HIST.reeks[sl].length > 1);
-  if (!reeks.length) return '';
-  const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag';
-  const W = 288, H = 120, nu = Date.now() / 1000, van = vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400, tot = van + 86400;
+  const p = perPeriode();
+  const dagUrl = `/api/historie/dagen?van=${isoDag(p.van)}&tot=${isoDag(new Date(p.tot - 86400000))}`;
+  const dagD = perHalen('d:' + dagUrl, dagUrl, PER.stap === 0 ? 60000 : 600000);
+  if (PER.soort !== 'dag') return mixDagen(p, dagD && dagD.dagen);
+  let bron = HIST, van, naam;
+  const totaal = perTotalen(dagD && dagD.dagen);
+  const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag' || PER.stap > 0;
+  const nu = Date.now() / 1000;
+  if (PER.stap > 0) {
+    van = p.van / 1000;
+    const url = `/api/historie?van=${van}&tot=${p.tot / 1000}`;
+    bron = perHalen('r:' + van, url, 600000);
+    naam = p.naam;
+  } else { van = vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400; naam = vandaag ? 'Vandaag' : 'Laatste 24 uur'; }
+  const reeks = MIX.filter(([, sl]) => bron && bron.reeks[sl] && bron.reeks[sl].length > 1);
+  const kop = `<h2>Zon, accu en net</h2><div class="kaart">${perKop(naam)}`;
+  if (!reeks.length) return kop + `<div class="graf-leeg">${bron ? 'Geen gegevens voor deze dag: het paneel bewaart de grafiek een week.' : 'Laden…'}</div></div>`;
+  const W = 288, H = 120, tot = van + 86400;
   const aan = reeks.filter(([id]) => !MIX_UIT.has(id));
   // per vak van 10 minuten: de waarde van elke bron (+ = het huis in, - = eruit)
   const vakken = new Map();
   for (const [id, sl, , , teken] of aan)
-    for (const p of HIST.reeks[sl]) if (p[0] + 600 > van && p[0] < tot && p[1] != null) {
-      if (!vakken.has(p[0])) vakken.set(p[0], {});
-      vakken.get(p[0])[id] = p[1] * teken;
+    for (const q of bron.reeks[sl]) if (q[0] + 600 > van && q[0] < tot && q[1] != null) {
+      if (!vakken.has(q[0])) vakken.set(q[0], {});
+      vakken.get(q[0])[id] = q[1] * teken;
     }
   const tijden = [...vakken.keys()].sort((x, y) => x - y);
   let max = 100, min = 0;
@@ -684,22 +743,62 @@ function energieMix() {
     saldo += (vorig && t - vorig < 1800 ? 'L' : 'M') + x(t + 300).toFixed(1) + ' ' + y(op + neer).toFixed(1); vorig = t;
   }
   const allesAan = aan.length === reeks.length && reeks.length === MIX.length, saldoNaam = allesAan ? 'verbruik' : 'saldo';
-  const naamVan = Object.fromEntries(MIX.map(([id, , naam]) => [id, naam]));
+  const naamVan = Object.fromEntries(MIX.map(([id, , nm]) => [id, nm]));
   const tik = tijden.map(t => { const v = vakken.get(t), som = Object.values(v).reduce((s, w) => s + w, 0);
     return [+Math.max(0, x(t)).toFixed(1), +Math.min(W, x(t + 600)).toFixed(1), uurTekst(t) + '–' + uurTekst(t + 600),
       [...aan.filter(([id]) => v[id] != null).map(([id]) => `<span style="color:${kleur[id]}">${naamVan[id]}</span> ${watt(v[id])}`),
        ...(aan.length > 1 ? [`${saldoNaam} ${watt(som)}`] : [])]]; });
   const uren = [];
   for (let t = Math.ceil(van / 3600) * 3600; t < (vandaag ? tot : nu); t += 3600) { const u = new Date(t * 1000).getHours(); if (u % 6 === 0) uren.push([x(t), u]); }
-  const knoppen = reeks.map(([id, , naam, kl]) => `<button type="button" class="mixknop${MIX_UIT.has(id) ? '' : ' aan'}" data-mix="${id}" style="--kl:${kl}" aria-pressed="${!MIX_UIT.has(id)}"><i></i>${naam}</button>`).join('');
-  return `<h2>Zon, accu en net</h2><div class="kaart"><div class="mixknoppen">${knoppen}</div>
-    <div class="graf mix"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span><span>boven: het huis in · onder: eruit · <i class="gl lijn"></i>${saldoNaam}</span></div>
+  return kop + `${mixKnoppen(reeks)}
+    <div class="graf mix"><div class="graf-kop"><span>per 10 minuten</span><span>boven: het huis in · onder: eruit · <i class="gl lijn"></i>${saldoNaam}</span></div>
     <div class="mixvlak"><div class="mixas"><span>${watt(max)}</span>${min < 0 ? `<span style="top:${(y0 / H * 100).toFixed(1)}%">0</span><span class="onder">${watt(min)}</span>` : ''}</div>
     <svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op de grafiek voor de waarden">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
       ${staven}<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>
       ${aan.length > 1 ? `<path d="${saldo}" fill="none" stroke="#fff" stroke-width="1.5" opacity=".9" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}</svg><div class="prijsbel tikbel" hidden></div></div>
-    <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div></div>`;
-}document.addEventListener('click', e => {
+    <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>${totaal}</div>`;
+}
+const mixKnoppen = reeks => `<div class="mixknoppen">${reeks.map(([id, , naam, kl]) => `<button type="button" class="mixknop${MIX_UIT.has(id) ? '' : ' aan'}" data-mix="${id}" style="--kl:${kl}" aria-pressed="${!MIX_UIT.has(id)}"><i></i>${naam}</button>`).join('')}</div>`;
+// week en maand: per dag een staaf in kWh; boven 0 zon, accu (ontladen) en net, onder 0 teruglevering en accu (laden)
+function mixDagen(p, dagen) {
+  const kop = `<h2>Zon, accu en net</h2><div class="kaart">${perKop(p.naam)}`;
+  if (!dagen) return kop + '<div class="graf-leeg">Laden…</div></div>';
+  const per = Object.fromEntries(dagen.map(x => [x.dag, x])), lijst = [];
+  for (const d = new Date(p.van); d < p.tot; d.setDate(d.getDate() + 1)) lijst.push([new Date(d), per[isoDag(d)]]);
+  if (!dagen.length) return kop + '<div class="graf-leeg">Nog geen gegevens voor deze periode: het paneel houdt de meterstanden per dag bij sinds 12 december 2026.</div></div>';
+  const kleur = Object.fromEntries(MIX.map(([id, , , kl]) => [id, kl]));
+  const reeks = MIX.filter(([id]) => dagen.some(x => id === 'zon' ? x.zon != null : id === 'accu' ? x.accu_in != null : x.imp != null));
+  const aan = new Set(reeks.filter(([id]) => !MIX_UIT.has(id)).map(([id]) => id));
+  const delen = x => !x ? [] : [['zon', x.zon, 'Zon'], ['accu', x.accu_uit, 'Accu ontladen'], ['net', x.imp, 'Uit het net'],
+    ['net', -(x.exp || 0), 'Teruggeleverd'], ['accu', -(x.accu_in || 0), 'Accu geladen']].filter(([id, v]) => aan.has(id) && v);
+  let max = 1, min = 0;
+  for (const [, x] of lijst) { const d = delen(x); max = Math.max(max, d.filter(q => q[1] > 0).reduce((s, q) => s + q[1], 0)); min = Math.min(min, d.filter(q => q[1] < 0).reduce((s, q) => s + q[1], 0)); }
+  const W = 288, H = 120, n = lijst.length, bw = W / n, y = v => 4 + (H - 8) * (max - v) / (max - min), y0 = y(0);
+  let staven = '', lijn = '';
+  const tik = [];
+  lijst.forEach(([d, x], i) => {
+    const a = i * bw + bw * .12, br = bw * .76; let op = 0, neer = 0;
+    for (const [id, v] of delen(x)) { const v0 = v > 0 ? op : neer, v1 = v0 + v; if (v > 0) op = v1; else neer = v1;
+      staven += `<rect x="${a.toFixed(1)}" y="${Math.min(y(v0), y(v1)).toFixed(1)}" width="${br.toFixed(1)}" height="${Math.max(.4, Math.abs(y(v1) - y(v0))).toFixed(1)}" fill="${kleur[id]}" rx=".8"${v < 0 ? ' opacity=".7"' : ''}/>`; }
+    if (x && x.huis != null && aan.size === reeks.length) lijn += `<line x1="${a.toFixed(1)}" x2="${(a + br).toFixed(1)}" y1="${y(x.huis).toFixed(1)}" y2="${y(x.huis).toFixed(1)}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    tik.push([+(i * bw).toFixed(1), +((i + 1) * bw).toFixed(1), d.toLocaleDateString('nl-NL', {weekday: 'short', day: 'numeric', month: 'short'}),
+      !x ? ['geen gegevens'] : [x.huis != null ? 'verbruik ' + kwh(x.huis) : '', ...delen(x).map(([id, v, t]) => `<span style="color:${kleur[id]}">${t}</span> ${kwh(Math.abs(v))}`)].filter(Boolean)]);
+  });
+  const label = (d, i) => PER.soort === 'week' ? d.toLocaleDateString('nl-NL', {weekday: 'short'}) : (d.getDate() === 1 || d.getDate() % 5 === 0) ? d.getDate() : '';
+  return kop + `${mixKnoppen(reeks)}
+    <div class="graf mix"><div class="graf-kop"><span>per dag (kWh)</span><span>boven: het huis in · onder: eruit${aan.size === reeks.length ? ' · <i class="gl lijn"></i>verbruik' : ''}</span></div>
+    <div class="mixvlak"><div class="mixas"><span>${kwh(max)}</span>${min < 0 ? `<span style="top:${(y0 / H * 100).toFixed(1)}%">0</span><span class="onder">${kwh(min)}</span>` : ''}</div>
+    <svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op een dag voor de waarden">
+      ${staven}<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>${lijn}</svg><div class="prijsbel tikbel" hidden></div></div>
+    <div class="graf-uren dagen">${lijst.map(([d], i) => `<span style="left:${((i + .5) / n * 100).toFixed(1)}%">${label(d, i)}</span>`).join('')}</div></div>${perTotalen(dagen)}</div>`;
+}
+document.addEventListener('click', e => {
+  const k = e.target.closest && e.target.closest('[data-per],[data-stap]'); if (!k) return;
+  if (k.dataset.per) { PER.soort = k.dataset.per; PER.stap = 0; }
+  else PER.stap = Math.max(0, Math.min(perPeriode().max, PER.stap + +k.dataset.stap));
+  pgHtml = ''; paginaTekenen(LAATST);
+});
+document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-mix]'); if (!b) return;
   const id = b.dataset.mix;
   if (MIX_UIT.has(id)) MIX_UIT.delete(id); else MIX_UIT.add(id);
@@ -797,7 +896,7 @@ function autoBadge(s) {
 }
 function hwPagina(s) {
   histHalen();
-  const p = s.p1, isSok = m => m.type === 'HWE-SKT' || m.merk === 'tapo', socks = volgordeToepassen('stekkers', METERS.filter(isSok)), kwhm = volgordeToepassen('kwh', METERS.filter(m => !isSok(m)));
+  const p = s.p1, isSok = m => m.type === 'HWE-SKT' || m.merk === 'tapo', socks = volgordeToepassen('stekkers', METERS.filter(m => isSok(m) && m.merk !== 'tapo')), kwhm = volgordeToepassen('kwh', METERS.filter(m => !isSok(m)));   // Tapo staat bij Verlichting
   let h = '';   // de auto staat bij Overig
   if (p) {
     const fasen = [1, 2, 3].filter(i => p[`active_power_l${i}_w`] != null);

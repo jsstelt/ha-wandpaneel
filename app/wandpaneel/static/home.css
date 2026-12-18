@@ -861,3 +861,14 @@ body.licht .grens .stap{background:rgba(0,0,0,.08)}
 .tikgraf .tiklijn{stroke:#fff;stroke-width:1.5;opacity:.85;vector-effect:non-scaling-stroke}
 .tikbel{top:-6px;transform:translateY(-100%);z-index:3}
 .tikbel .tikregel{font-size:12px;opacity:.9}
+
+/* Energie: dag / week / maand terugkijken */
+.perbalk{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.perkeuze{display:flex;background:rgba(127,127,135,.22);border-radius:10px;padding:2px}
+.perkeuze button{border:0;background:none;color:inherit;font:inherit;font-size:14px;padding:6px 16px;border-radius:8px;cursor:pointer}
+.perkeuze button.actief{background:rgba(255,255,255,.22);font-weight:600}
+.pernav{display:flex;align-items:center;gap:10px}.pernav b{min-width:150px;text-align:center;font-size:15px}
+.pernav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--rand,rgba(127,127,127,.3));background:transparent;color:inherit;padding:0;font-size:20px;line-height:1;cursor:pointer}
+.pernav button:disabled{opacity:.3;cursor:default}
+.graf-uren.dagen span{transform:translateX(-50%)}
+.pertot{margin-top:12px}

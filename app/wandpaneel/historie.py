@@ -13,7 +13,8 @@ from .config import DATA
 
 BESTAND = DATA / "historie.json"
 VAK = 600                      # 10 minuten
-BEWAAR = 25 * 3600             # iets meer dan een dag, voor "sinds middernacht"
+BEWAAR = 8 * 86400 + 3600       # ruim een week: om bij Energie dagen terug te kijken
+STANDAARD = 25 * 3600           # /api/historie zonder van/tot: iets meer dan een dag
 STANDEN = DATA / "standen.json"   # meterstanden aan het begin van elke dag (voor zelfvoorzienend per week/maand/jaar)
 STANDEN_DAGEN = 400
 log = logging.getLogger(__name__)
@@ -53,6 +54,36 @@ class Historie:
             pass
         except Exception as e:                                   # noqa: BLE001
             log.warning("dagstanden niet gelezen: %s", e)
+
+    def accustand(self, geladen, ontladen):
+        """Tellers van de thuisaccu (kWh geladen/ontladen) bij de dagstand van vandaag, voor de dagtotalen."""
+        dag = self.standen.get(dt.date.today().isoformat())
+        if dag is None or geladen is None or ontladen is None or "accu_in" in dag:
+            return
+        dag["accu_in"], dag["accu_uit"] = geladen, ontladen
+        tmp = STANDEN.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.standen), encoding="utf-8")
+        tmp.replace(STANDEN)
+
+    def dagen(self, nu, van=None, tot=None):
+        """Per dag (kWh): uit het net, teruggeleverd, zon, accu geladen/ontladen en het verbruik van het huis.
+        Een dag = stand van die dag tot de stand van de volgende dag (vandaag: tot `nu`, de huidige standen)."""
+        k = sorted(self.standen)
+        uit = []
+        for i, d in enumerate(k):
+            if (van and d < van) or (tot and d > tot):
+                continue
+            a = self.standen[d]
+            b = self.standen[k[i + 1]] if i + 1 < len(k) else (nu if d == dt.date.today().isoformat() else None)
+            if not b:
+                continue
+            verschil = lambda s: (max(0.0, b[s] - a[s]) if a.get(s) is not None and b.get(s) is not None else None)   # noqa: E731
+            r = {"dag": d, "imp": verschil("imp"), "exp": verschil("exp"), "zon": verschil("zon"),
+                 "accu_in": verschil("accu_in"), "accu_uit": verschil("accu_uit"), "volledig": i + 1 < len(k)}
+            if r["imp"] is not None and r["exp"] is not None:
+                r["huis"] = max(0.0, r["imp"] + (r["zon"] or 0) - r["exp"] + (r["accu_uit"] or 0) - (r["accu_in"] or 0))
+            uit.append({x: (round(v, 2) if isinstance(v, float) else v) for x, v in r.items()})
+        return uit
 
     def stand(self, imp, exp, zon):
         """Meterstanden van nu; de eerste van elke dag wordt bewaard. Ontbreekt vandaag nog (eerste keer), dan
@@ -151,8 +182,10 @@ class Historie:
             self.reeks[nieuw] = self.reeks.pop(oud) + self.reeks.get(nieuw, [])
             self.reeks[nieuw].sort(key=lambda x: x[0])
 
-    def uit(self):
-        return {k: [[t, round(s / n, 1), kwh] for t, s, n, kwh in r] for k, r in self.reeks.items() if r}
+    def uit(self, van=None, tot=None):
+        van = van if van is not None else time.time() - STANDAARD
+        tot = tot if tot is not None else time.time() + VAK
+        return {k: [[t, round(s / n, 1), kwh] for t, s, n, kwh in r if van - VAK < t < tot] for k, r in self.reeks.items() if r}
 
     def bewaren(self):
         tmp = BESTAND.with_suffix(".tmp")
@@ -186,6 +219,7 @@ async def meten(hist, verzamelaar, cfg):
             an = verzamelaar.bronnen.get("anker")
             if an and an.ok and an.waarden.get("accu") is not None:
                 hist.meet("accu", -an.waarden["accu"], an.waarden.get("accu_soc"))
+                hist.accustand(an.waarden.get("geladen_kwh"), an.waarden.get("ontladen_kwh"))
             # gas en water: alleen de meterstand (voor "vandaag" in de cirkels op het dashboard)
             if p1.get("total_gas_m3") is not None:
                 hist.meet("gas", 0, p1["total_gas_m3"])

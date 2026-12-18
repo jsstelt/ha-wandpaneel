@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.61.0"
+VERSIE = "1.62.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -568,9 +568,26 @@ def _net(request):
 
 
 @app.get("/api/historie")
-def historie_lezen():
-    """Laatste 24 uur per meter: [[begin vakje (epoch), gemiddeld W, meterstand kWh], ...]."""
-    return {"vak": 600, "reeks": historie.uit()}
+def historie_lezen(van: float | None = None, tot: float | None = None):
+    """Per meter: [[begin vakje (epoch), gemiddeld W, meterstand kWh], ...]; standaard de laatste 25 uur,
+    met van/tot (epoch) een andere periode uit de laatste week (bv. gisteren)."""
+    return {"vak": 600, "reeks": historie.uit(van, tot)}
+
+
+@app.get("/api/historie/dagen")
+def historie_dagen(van: str = "", tot: str = ""):
+    """Dagtotalen in kWh (net in/uit, zon, accu, huis) uit de dagstanden; van/tot als JJJJ-MM-DD."""
+    hw, se, an = (verzamelaar.bronnen.get(x) for x in ("homewizard", "solaredge", "anker"))
+    p1 = (hw.waarden.get("p1") or {}) if hw and hw.ok else {}
+    nu = {"imp": p1.get("total_power_import_kwh"), "exp": p1.get("total_power_export_kwh"),
+          "zon": se.waarden.get("zon_kwh") if se and se.ok else None,
+          "accu_in": an.waarden.get("geladen_kwh") if an and an.ok else None,
+          "accu_uit": an.waarden.get("ontladen_kwh") if an and an.ok else None}
+    # zonnepanelen: 's avonds slapen de omvormers en is de live stand soms te laag; neem de hoogste stand uit de reeks
+    se_kwh = [x[3] for x in historie.reeks.get("se", []) if x[3] is not None]
+    if se_kwh:
+        nu["zon"] = max([se_kwh[-1], *([nu["zon"]] if nu["zon"] is not None else [])])
+    return {"dagen": historie.dagen(nu, van or None, tot or None)}
 
 
 def _auto_met_afstand(lat, lon):
