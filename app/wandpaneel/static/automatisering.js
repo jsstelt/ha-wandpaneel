@@ -37,7 +37,12 @@ function auAccKeuze(p, a) {
   const opt = (v, t) => `<option value="${esc(v)}" ${v === huidig ? 'selected' : ''}>${esc(t)}</option>`;
   return `<select class="au-acc" data-au-acc="${p}"><option value="">Kies een accessoire…</option>${
     AU_GROEPEN.map(([s, t]) => {
-      const l = auAccLijst(s);
+      let l = auAccLijst(s);
+      if (s === 'hue') {                                   // alleen per kamer; een losse lamp alleen als hij al gekozen is
+        l = l.filter(([v]) => v.startsWith('groep:') || (a.soort === 'hue' && a.doel === v)).map(([v, n]) => [v, n.replace(/ \(hele kamer\)$/, '')]);
+        t = 'Hue-kamers';
+      }
+      if (s === 'hue_scene' && a.soort !== 'hue_scene') return '';   // Hue-scènes voorlopig niet in de lijst
       if (!l.length) return '';
       if (s !== 'hue_scene') return `<optgroup label="${t}">${l.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>`;
       const kamers = {};                                   // Hue-scènes per kamer
