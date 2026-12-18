@@ -53,6 +53,8 @@ function auActieHtml(a, pad, i) {
   if (!gekozen) velden = '';
   else if (s === 'hue') velden = `<select data-au-hue="${p}">${[['aan', 'aan'], ['uit', 'uit'], ['kort', 'knipper kort'], ['lang', 'knipper ± 15 s']].map(([v, t]) =>
       `<option value="${v}" ${(a.knipper || (a.aan ? 'aan' : 'uit')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`
+    + (a.knipper && ((AU.opties || {}).hue || []).some(x => x.id === a.doel && x.kleur)
+      ? auKeuze(p + '.kleur', a.kleur || '', [['', 'eigen kleur'], ['rood', 'rood'], ['oranje', 'oranje'], ['geel', 'geel'], ['groen', 'groen'], ['blauw', 'blauw'], ['paars', 'paars'], ['roze', 'roze'], ['wit', 'wit']]) : '')
     + (a.aan && !a.knipper ? `<label class="klein">${auGetal(p + '.bri', a.bri != null ? Math.round(a.bri / 2.54) : '', 'min="1" max="100" placeholder="–" data-procent="1"')} %</label>` : '');
   else if (s === 'stekker' || s === 'jablotron') velden = aanUit();
   else if (s === 'muziek') velden = auKeuze(p + '.actie', a.actie, [['play', 'afspelen'], ['pause', 'pauze'], ['next', 'volgende']])
@@ -75,7 +77,7 @@ function auActieTekst(a) {
   if (a.soort === 'melding') return 'melding' + (a.tekst ? ` "${a.tekst}"` : '');
   if (a.soort === 'wacht') return `${a.sec ?? 10} s wachten`;
   if (!n) return '';
-  if (a.soort === 'hue' && a.knipper) return `knipper ${n}` + (a.knipper === 'lang' ? ' (15 s)' : '');
+  if (a.soort === 'hue' && a.knipper) return `knipper ${n}${a.kleur ? ' ' + a.kleur : ''}` + (a.knipper === 'lang' ? ' (15 s)' : '');
   if (['hue', 'stekker', 'jablotron'].includes(a.soort)) return `${n} ${a.aan ? 'aan' + (a.soort === 'hue' && a.bri ? ' ' + Math.round(a.bri / 2.54) + '%' : '') : 'uit'}`;
   if (a.soort === 'muziek') return `${n} ${({play: 'afspelen', pause: 'pauze', next: 'volgende'})[a.actie || 'play']}`;
   if (a.soort === 'tado' || a.soort === 'adax') return `${n} ${(a.stand || 'temp') === 'temp' ? (a.temp ?? 20) + ' °C' : a.stand}`;
@@ -259,7 +261,7 @@ function auWijzig(e) {
   if (el.dataset.auHue != null) {                     // Hue: aan, uit of alleen knipperen
     const [o, k] = auPlek(el.dataset.auHue), a = o[k];
     if (el.value === 'kort' || el.value === 'lang') { a.knipper = el.value; a.aan = true; delete a.bri; }
-    else { delete a.knipper; a.aan = el.value === 'aan'; }
+    else { delete a.knipper; delete a.kleur; a.aan = el.value === 'aan'; }
     auTekenen(); return auBewaren();
   }
   if (el.dataset.auTussen != null) {                  // tijdvenster aan/uit

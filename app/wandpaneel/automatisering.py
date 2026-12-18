@@ -57,6 +57,8 @@ def _actie_schoon(a):
         if s == "hue" and a.get("knipper") in ("kort", "lang"):   # alleen knipperen, de stand blijft
             uit["knipper"] = a["knipper"]
             uit.pop("bri", None)
+            if a.get("kleur") in ("rood", "oranje", "geel", "groen", "blauw", "paars", "roze", "wit"):
+                uit["kleur"] = a["kleur"]
     elif s == "muziek":
         uit.update(doel=_tekst(a.get("doel"), 80), actie=a.get("actie") if a.get("actie") in ("play", "pause", "next") else "pause")
         if a.get("volume") not in (None, ""):
@@ -204,7 +206,7 @@ class Motor:
             soort, _, hid = str(a.get("doel") or "").partition(":")
             leden = self.ctx["hue_leden"](hid) if soort == "lamp" and hid.startswith("s:") else None
             if a.get("knipper"):
-                await bron.knipperen(v.sessie, "groep" if soort == "groep" else "lamp", hid, a["knipper"] == "lang", leden)
+                await bron.knipperen(v.sessie, "groep" if soort == "groep" else "lamp", hid, a["knipper"] == "lang", leden, a.get("kleur"))
             elif leden is not None:
                 await asyncio.gather(*(bron.bedienen(v.sessie, "lamp", i, a.get("aan"), a.get("bri")) for i in leden))
             else:

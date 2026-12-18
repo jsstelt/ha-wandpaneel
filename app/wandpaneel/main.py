@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.74.0"
+VERSIE = "1.75.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -777,10 +777,11 @@ def _automatisering_opties():
     hue = s.get("hue") or {}
     lampen = []
     for k in hue.get("kamers") or []:
-        lampen.append({"id": "groep:" + str(k["id"]), "naam": k["naam"] + " (hele kamer)"})
-        lampen += [{"id": "lamp:" + str(l["id"]), "naam": k["naam"] + " · " + str(l.get("naam"))} for l in k.get("lampen") or []]
+        lampen.append({"id": "groep:" + str(k["id"]), "naam": k["naam"] + " (hele kamer)",
+                       "kleur": any(l.get("xy") for l in k.get("lampen") or [])})
+        lampen += [{"id": "lamp:" + str(l["id"]), "naam": k["naam"] + " · " + str(l.get("naam")), "kleur": bool(l.get("xy"))} for l in k.get("lampen") or []]
     for x in (hue.get("indeling") or {}).get("samen") or []:
-        lampen.append({"id": "lamp:s:" + str(x["id"]), "naam": str(x.get("naam")) + " (samengevoegd)"})
+        lampen.append({"id": "lamp:s:" + str(x["id"]), "naam": str(x.get("naam")) + " (samengevoegd)", "kleur": True})
     meters = s.get("meters") or []
     return {
         "hue": lampen,

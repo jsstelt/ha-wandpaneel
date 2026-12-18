@@ -133,7 +133,10 @@ class Hue(Bron):
                for sid, s in d.items() if s.get("type") == "GroupScene" and s.get("group") and not s.get("recycle")]
         return sorted(uit, key=lambda x: (x["kamer"].lower(), x["naam"].lower()))
 
-    async def knipperen(self, sessie, soort, id_, lang=False, leden=None):
+    KLEUREN = {"rood": [0.675, 0.322], "oranje": [0.6, 0.38], "geel": [0.47, 0.47], "groen": [0.17, 0.7],
+               "blauw": [0.153, 0.06], "paars": [0.27, 0.12], "roze": [0.47, 0.25], "wit": [0.3227, 0.329]}
+
+    async def knipperen(self, sessie, soort, id_, lang=False, leden=None, kleur=None):
         """Lamp(en) laten knipperen met de alert van de bridge; kleur en helderheid blijven zoals ze waren.
         Een lamp die uit staat gaat even aan om te knipperen en daarna weer uit."""
         alle = {l["id"]: l for k in self.waarden.get("kamers", []) for l in k["lampen"]}
@@ -152,10 +155,31 @@ class Hue(Bron):
             fout = [x["error"]["description"] for x in d if isinstance(x, dict) and "error" in x] if isinstance(d, list) else []
             if fout:
                 raise RuntimeError(fout[0])
-        await asyncio.gather(*(zet(i, {"on": True, "alert": alert} if i in uit else {"alert": alert}) for i in ids))
-        if uit:
+        xy = self.KLEUREN.get(kleur)
+        gekleurd = [i for i in ids if xy and i in alle and alle[i].get("xy")]        # alleen kleurlampen
+        oud = {i: dict(alle[i]) for i in gekleurd}
+        if gekleurd:                                       # eerst de kleur, dan knipperen (anders knippert hij in de oude kleur)
+            await asyncio.gather(*(zet(i, {"on": True, "xy": xy, "bri": 254, "transitiontime": 0}) for i in gekleurd))
+            await asyncio.sleep(.4)
+        await asyncio.gather(*(zet(i, {"alert": alert} if i in gekleurd else {"on": True, "alert": alert} if i in uit else {"alert": alert}) for i in ids))
+        if uit or gekleurd:
             await asyncio.sleep(15.5 if lang else 1.6)
-            await asyncio.gather(*(zet(i, {"on": False}) for i in uit))
+        terug = []
+        for i, l in oud.items():                           # kleur, helderheid en aan/uit zoals ze waren
+            body = {"transitiontime": 0}
+            if l.get("aan"):
+                if l.get("modus") == "ct" and l.get("ct"):
+                    body["ct"] = l["ct"]
+                elif l.get("xy"):
+                    body["xy"] = l["xy"]
+                if l.get("bri"):
+                    body["bri"] = l["bri"]
+            else:
+                body["on"] = False
+            terug.append(zet(i, body))
+        terug += [zet(i, {"on": False}) for i in uit if i not in oud]
+        if terug:
+            await asyncio.gather(*terug)
 
     async def scene_starten(self, sessie, sid):
         sc = next((x for x in self.waarden.get("scenes", []) if x["id"] == sid), None)

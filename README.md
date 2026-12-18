@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.75.0: knipperen in een kleur (kleurlampen), daarna oude kleur, helderheid en stand terug
 - v1.74.0: Hue-lamp laten knipperen (kort of ± 15 s) zonder de stand te veranderen; Hue-scènes per kamer
 - v1.73.0: Hue-scènes (uit de Hue-app) als accessoire in scènes, regels en Hue-schakelaars
 - v1.72.0: Automatisering → Hue-schakelaars: per knop in een afbeelding instellen wat kort en lang drukken doen
