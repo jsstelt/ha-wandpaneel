@@ -41,7 +41,7 @@ function auAccKeuze(p, a) {
       if (!l.length) return '';
       if (s !== 'hue_scene') return `<optgroup label="${t}">${l.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>`;
       const kamers = {};                                   // Hue-scènes per kamer
-      for (const [v, n] of l) { const [k, ...r] = n.split(': '); (kamers[r.length ? k : ''] ||= []).push([v, r.length ? r.join(': ') : n]); }
+      for (const [v, n] of l) { const [k, ...r] = n.split(': '); (kamers[r.length ? k : ''] = kamers[r.length ? k : ''] || []).push([v, r.length ? r.join(': ') : n]); }
       return Object.entries(kamers).map(([k, xs]) => `<optgroup label="Hue-scènes${k ? ' · ' + esc(k) : ''}">${xs.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>`).join('');
     }).join('')
   }<optgroup label="Overig">${AU_OVERIG.map(([s, t]) => opt(s + '|', t)).join('')}</optgroup></select>`;
