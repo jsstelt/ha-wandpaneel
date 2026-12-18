@@ -967,13 +967,13 @@ function pcTekenen(st) {
   $('#st-pc').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {bezorgingen: (st.waarden.bezorgingen || []).map(b => tijd(b.van) + (b.tot ? '–' + new Date(b.tot * 1000).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'}) : '') + (b.eta_van ? ' · verwacht ' + new Date(b.eta_van * 1000).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'}) : ''))} : {}}) : '';
 }
 async function pcStap(body, knop) {
-  knop.disabled = true; $('#pc-melding').textContent = 'Bezig…';
+  knop.disabled = true; melding('#pc-melding', 'Bezig…', true);
   try {
     const d = await api('/api/admin/picnic', {method: 'POST', body: JSON.stringify(body)});
-    if (d.stap === 'code') { $('#pc-coderij').hidden = false; $('#pc-code').value = ''; $('#pc-code').focus(); $('#pc-melding').textContent = 'Picnic heeft een sms-code gestuurd. Vul hem hieronder in.'; }
-    else if (d.stap === 'ok') { $('#pc-coderij').hidden = true; $('#pc-melding').textContent = 'Ingelogd. De bezorgingen verschijnen zo.'; cfg.bronnen.picnic = {...(cfg.bronnen.picnic || {}), token: '__ingevuld__'}; $('#pc-ingelogd').textContent = 'Ingelogd'; $('#pc-uit').hidden = false; $('#pc-pw').value = ''; }
-    else if (d.stap === 'uit') { $('#pc-melding').textContent = 'Uitgelogd.'; cfg.bronnen.picnic = {...(cfg.bronnen.picnic || {}), token: ''}; $('#pc-ingelogd').textContent = 'Nog niet ingelogd'; $('#pc-uit').hidden = true; }
-  } catch (err) { $('#pc-melding').textContent = err.message; }
+    if (d.stap === 'code') { $('#pc-coderij').hidden = false; $('#pc-code').value = ''; $('#pc-code').focus(); melding('#pc-melding', 'Picnic heeft een sms-code gestuurd. Vul hem hieronder in.', true); }
+    else if (d.stap === 'ok') { $('#pc-coderij').hidden = true; melding('#pc-melding', 'Ingelogd. De bezorgingen verschijnen zo.', true); cfg.bronnen.picnic = {...(cfg.bronnen.picnic || {}), token: '__ingevuld__'}; $('#pc-ingelogd').textContent = 'Ingelogd'; $('#pc-uit').hidden = false; $('#pc-pw').value = ''; }
+    else if (d.stap === 'uit') { melding('#pc-melding', 'Uitgelogd.', true); cfg.bronnen.picnic = {...(cfg.bronnen.picnic || {}), token: ''}; $('#pc-ingelogd').textContent = 'Nog niet ingelogd'; $('#pc-uit').hidden = true; }
+  } catch (err) { melding('#pc-melding', err.message, false); }
   knop.disabled = false;
 }
 $('#pc-in').onclick = e => pcStap({email: $('#pc-email').value.trim(), password: $('#pc-pw').value || '__ingevuld__'}, e.target);

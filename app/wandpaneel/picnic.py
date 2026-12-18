@@ -70,8 +70,11 @@ class Picnic(Bron):
             api.generate_2fa_code("SMS")
             self.api = api                                           # wacht op de code
             return "code"
-        except PicnicAuthError:
-            raise RuntimeError("e-mailadres of wachtwoord klopt niet") from None
+        except PicnicAuthError as e:
+            uitleg = str(e).split(":", 1)[-1].strip()
+            log.warning("Picnic-login geweigerd: %s", uitleg)
+            raise RuntimeError("inloggen geweigerd" + (f" ({uitleg})" if uitleg and uitleg != "Picnic authentication error" else "")
+                               + " – klopt het e-mailadres en wachtwoord van je Picnic-account?") from None
         self._token_bewaren(api)
         self.api, self.fout = api, ""
         return "ok"
