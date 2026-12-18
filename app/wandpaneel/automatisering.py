@@ -123,7 +123,7 @@ def schoon(d):
             nieuw["type"] = "schakelaar"
             nieuw["schakel"] = {"soort": sw.get("soort") if sw.get("soort") in SCHAKELBAAR else "hue", "doel": _tekst(sw.get("doel"), 80)}
         uit["scenes"].append(nieuw)
-    for r in (d.get("regels") or [])[:60]:
+    for r in (d.get("regels") or [])[:150]:
         if not isinstance(r, dict):
             continue
         a = r.get("als") if isinstance(r.get("als"), dict) else {}
@@ -148,7 +148,8 @@ def schoon(d):
         uit["regels"].append({"id": re.sub(r"[^a-z0-9]", "", str(r.get("id") or ""))[:16] or f"r{int(time.time() * 1000) % 10**9}{len(uit['regels'])}",
                               "naam": _tekst(r.get("naam") or "Regel", 60), "aan": r.get("aan", True) is not False,
                               "als": als, "van": _tijd(r.get("van")), "tot": _tijd(r.get("tot")), "donker": bool(r.get("donker")),
-                              "acties": [x for x in map(_actie_schoon, (r.get("acties") or [])[:30]) if x]})
+                              "acties": [x for x in map(_actie_schoon, (r.get("acties") or [])[:30]) if x],
+                              **({"bron": "knop"} if r.get("bron") == "knop" and als["soort"] == "schakelaar" else {})})
     return uit
 
 

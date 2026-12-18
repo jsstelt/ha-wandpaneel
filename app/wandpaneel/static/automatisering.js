@@ -107,7 +107,77 @@ function auTriggerHtml(r, i) {
   else if (a.soort === 'prijs_onder') extra = `<label class="klein">€ ${auGetal(p + '.prijs', a.prijs ?? 0.1, 'step="0.01"')} per kWh</label>`;
   return auKeuze(p + '.soort', a.soort || 'tijd', AU_TRIGGERS) + extra;
 }
+// ── Hue-schakelaars: per knop wat kort en lang drukken doet (opgeslagen als regels met bron "knop") ──
+let AU_PAGINA = 'regels', AU_SW = null, AU_KNOP = '1';
+const SW_MODEL = {RWL020: 'Dimmer switch', RWL021: 'Dimmer switch', RWL022: 'Dimmer switch', ZGPSWITCH: 'Tap', RDM002: 'Tap dial switch',
+  RDM001: 'Wall switch module', RDM003: 'Smart button', ROM001: 'Smart button', RDM004: 'Wall switch module'};
+function auSwSoort(sw) {
+  const m = (sw.model || '').toUpperCase();
+  if (/^RWL02/.test(m)) return 'dimmer';
+  if (m === 'ZGPSWITCH' || /^FOHSWITCH/.test(m)) return 'tap';
+  if (m === 'RDM002') return 'dial';
+  if (/^RDM00[14]/.test(m)) return 'muur';
+  return 'los';
+}
+function auSwSvg(sw, gekozen, ingesteld) {
+  const k = (n, inhoud) => `<g class="sw-knop${String(n) === gekozen ? ' kies' : ''}${ingesteld.has(String(n)) ? ' heeft' : ''}" data-au-knop="${n}" role="button" tabindex="0" aria-label="Knop ${n}">${inhoud}</g>`;
+  const stip = (cx, cy, n) => Array.from({length: n}, (_, i) => `<circle class="sw-stip" cx="${cx + (i - (n - 1) / 2) * 9}" cy="${cy}" r="3"/>`).join('');
+  const soort = auSwSoort(sw);
+  if (soort === 'dimmer') {
+    const lab = ['I', '☼+', '☼−', 'O'];
+    return `<svg viewBox="0 0 140 300" class="sw-svg"><rect class="sw-romp" x="10" y="5" width="120" height="290" rx="22"/>${
+      [0, 1, 2, 3].map(i => k(i + 1, `<rect x="24" y="${20 + i * 68}" width="92" height="60" rx="12"/><text x="70" y="${57 + i * 68}">${lab[i]}</text>`)).join('')}</svg>`;
+  }
+  if (soort === 'tap') {
+    const plek = [[110, 62], [158, 110], [110, 158], [62, 110]], pad = [
+      'M110 110 L54 54 A79 79 0 0 1 166 54 Z', 'M110 110 L166 54 A79 79 0 0 1 166 166 Z', 'M110 110 L166 166 A79 79 0 0 1 54 166 Z', 'M110 110 L54 166 A79 79 0 0 1 54 54 Z'];
+    return `<svg viewBox="0 0 220 220" class="sw-svg"><circle class="sw-romp" cx="110" cy="110" r="104"/>${
+      [0, 1, 2, 3].map(i => k(i + 1, `<path d="${pad[i]}"/>${stip(plek[i][0], plek[i][1], i + 1)}`)).join('')}<circle class="sw-romp" cx="110" cy="110" r="20"/></svg>`;
+  }
+  if (soort === 'dial') {
+    const xy = [[70, 70], [130, 70], [70, 130], [130, 130]];
+    return `<svg viewBox="0 0 200 200" class="sw-svg"><rect class="sw-romp" x="5" y="5" width="190" height="190" rx="26"/><circle class="sw-ring" cx="100" cy="100" r="84"/>${
+      xy.map(([x, y], i) => k(i + 1, `<rect x="${x - 26}" y="${y - 26}" width="52" height="52" rx="12"/>${stip(x, y, i + 1)}`)).join('')}</svg>`;
+  }
+  if (soort === 'muur') {
+    const n = Math.max(1, Math.min(2, sw.knoppen || 2));
+    return `<svg viewBox="0 0 200 200" class="sw-svg"><rect class="sw-romp" x="5" y="5" width="190" height="190" rx="14"/>${
+      Array.from({length: n}, (_, i) => k(i + 1, `<rect x="${n === 1 ? 30 : 25 + i * 78}" y="30" width="${n === 1 ? 140 : 72}" height="140" rx="10"/><text x="${n === 1 ? 100 : 61 + i * 78}" y="108">${i + 1}</text>`)).join('')}</svg>`;
+  }
+  const n = Math.max(1, sw.knoppen || 1);
+  return `<svg viewBox="0 0 140 ${20 + n * 68}" class="sw-svg"><rect class="sw-romp" x="10" y="5" width="120" height="${10 + n * 68}" rx="20"/>${
+    Array.from({length: n}, (_, i) => k(i + 1, `<rect x="24" y="${18 + i * 68}" width="92" height="56" rx="12"/><text x="70" y="${53 + i * 68}">${i + 1}</text>`)).join('')}</svg>`;
+}
+const auKnopRegel = (doel, knop, druk) => AU.regels.findIndex(r => r.bron === 'knop' && r.als && r.als.doel === doel && String(r.als.knop) === String(knop) && r.als.druk === druk);
+function auKnoppenHtml() {
+  const sws = (AU.opties || {}).schakelaars || [];
+  if (!sws.length) return '<div class="card"><div class="rij"><span class="sub">Geen Hue-schakelaars gevonden. Staat de plugin Philips Hue aan?</span></div></div>';
+  if (!sws.find(x => x.id === AU_SW)) AU_SW = sws[0].id;
+  const sw = sws.find(x => x.id === AU_SW), n = auSwSoort(sw) === 'muur' ? Math.min(2, sw.knoppen || 2) : (sw.knoppen || 1);
+  if (+AU_KNOP > n) AU_KNOP = '1';
+  const ingesteld = new Set(AU.regels.filter(r => r.bron === 'knop' && r.als && r.als.doel === sw.id && (r.acties || []).some(a => a.soort)).map(r => String(r.als.knop)));
+  const laatst = sw.knop ? `Laatst ingedrukt: knop ${sw.knop}${sw.druk ? ', ' + sw.druk : ''}${sw.tijd ? ' · ' + new Date(sw.tijd).toLocaleString('nl-NL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}` : 'Nog niet ingedrukt sinds het paneel meekijkt';
+  const vak = druk => {
+    const i = auKnopRegel(sw.id, AU_KNOP, druk), r = AU.regels[i];
+    return `<div class="card sw-vak"><div class="au-kopwrap"><div class="au-kop"><span class="au-titel"><b>${druk === 'kort' ? 'Kort drukken' : 'Lang drukken'}</b><small>${r ? esc(auDan(r.acties)) : 'nog niets ingesteld'}</small></span></div>
+      ${r ? `<input type="checkbox" class="schakel" data-au="regels.${i}.aan" ${r.aan !== false ? 'checked' : ''} aria-label="Aan">` : ''}</div>
+      <div class="au-body">${r ? auActies(r.acties, `regels.${i}.acties`)
+        : `<div class="au-knoppen" style="padding-top:12px"><button type="button" class="knop klein" data-au-knop-nieuw="${esc(sw.id)}|${AU_KNOP}|${druk}">+ Accessoire</button></div>`}</div></div>`;
+  };
+  const andere = AU.regels.filter(r => r.bron !== 'knop' && r.als && r.als.soort === 'schakelaar' && r.als.doel === sw.id && (r.als.knop === '*' || String(r.als.knop) === AU_KNOP));
+  return `<p class="voet">Kies een schakelaar en tik op een knop in de afbeelding. Stel daarna in wat <b>kort</b> en <b>lang</b> drukken doen: een scène of losse lampen, stekkers en meer. Weet je niet welke knop welke is? Druk erop en tik op <b>Ververs</b>.</p>
+    <div class="sw-lijst">${sws.map(x => `<button type="button" class="sw-chip${x.id === sw.id ? ' actief' : ''}" data-au-sw="${esc(x.id)}"><b>${esc(x.naam)}</b><small>${esc(SW_MODEL[(x.model || '').toUpperCase()] || x.model || 'Schakelaar')}</small></button>`).join('')}</div>
+    <div class="sw-indeling">
+      <div class="sw-beeld">${auSwSvg(sw, AU_KNOP, ingesteld)}<div class="sub sw-laatst">${esc(laatst)}</div><button type="button" class="knop klein grijs" data-au-ververs="1">Ververs</button>
+        ${auSwSoort(sw) === 'dial' ? '<div class="sub sw-laatst">Het draaien aan de ring kan het paneel (nog) niet gebruiken.</div>' : ''}</div>
+      <div class="sw-paneel"><h2 style="margin-top:0">Knop ${AU_KNOP} · ${esc(sw.naam)}</h2>${vak('kort')}${vak('lang')}
+        ${andere.length ? `<p class="voet">Ook bij <b>Regels</b>: ${andere.map(r => esc(r.naam)).join(', ')}.</p>` : ''}</div>
+    </div>`;
+}
 function auTekenen() {
+  const heeftSw = ((AU.opties || {}).schakelaars || []).length;
+  const seg = heeftSw ? `<div class="segment au-seg"><button type="button" data-au-pagina="regels" class="${AU_PAGINA === 'regels' ? 'actief' : ''}">Scènes en regels</button><button type="button" data-au-pagina="knoppen" class="${AU_PAGINA === 'knoppen' ? 'actief' : ''}">Hue-schakelaars</button></div>` : '';
+  if (AU_PAGINA === 'knoppen' && heeftSw) { $('#au-inhoud').innerHTML = seg + auKnoppenHtml(); return; }
   const sc = AU.scenes.map((s, i) => {
     const open = AU_OPEN.has('scenes.' + i), titel = auZonderNaam(s.naam) ? 'Nieuwe scène' : s.naam;
     const sam = s.type === 'schakelaar' ? 'Schakelaar: ' + (auNaamVan((s.schakel || {}).soort, (s.schakel || {}).doel) || 'kies een apparaat') : auDan(s.acties);
@@ -125,6 +195,7 @@ function auTekenen() {
       <div class="au-voet"><button type="button" class="au-verwijder" data-au-weg="scenes.${i}">Scène verwijderen</button></div></div>` : ''}</div>`;
   }).join('');
   const rg = AU.regels.map((r, i) => {
+    if (r.bron === 'knop') return '';                    // staat op de pagina Hue-schakelaars
     const open = AU_OPEN.has('regels.' + i), als = auAlsTekst(r.als || {}), titel = auZonderNaam(r.naam) ? als : r.naam;
     const voorw = [r.van && r.tot ? `${r.van}–${r.tot}` : '', r.donker ? 'als het donker is' : ''].filter(Boolean).join(', ');
     return `<div class="card au-kaart${r.aan === false ? ' uit' : ''}${open ? ' open' : ''}">
@@ -144,7 +215,7 @@ function auTekenen() {
   }).join('');
   const lg = (AU.logboek || []).map(l => `<div class="rij"><span>${new Date(l.tijd * 1000).toLocaleString('nl-NL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})} · ${esc(l.wat)}</span>
       <span class="${l.ok ? 'sub' : 'fout'}">${l.ok ? 'gelukt' : esc(l.fout)}</span></div>`).join('');
-  $('#au-inhoud').innerHTML = `<div class="au-kopje"><h2>Scènes</h2><button type="button" class="knop klein" data-au-nieuw="scenes">+ Scène</button></div>
+  $('#au-inhoud').innerHTML = seg + `<div class="au-kopje"><h2>Scènes</h2><button type="button" class="knop klein" data-au-nieuw="scenes">+ Scène</button></div>
     <p class="voet">Eén knop die meerdere dingen tegelijk schakelt, bijvoorbeeld "Film": lampen gedimd, muziek uit. Of een schakelaar: één lamp, stekker of poort die je met elke tik aan- of uitzet. De knoppen staan op het dashboard onder <b>Nu</b>. Tik op een kaart om hem te openen.</p>
     ${sc || '<div class="card"><div class="rij"><span class="sub">Nog geen scènes.</span></div></div>'}
     <div class="au-kopje"><h2>Regels</h2><button type="button" class="knop klein" data-au-nieuw="regels">+ Regel</button></div>
@@ -203,7 +274,17 @@ function auWijzig(e) {
 }
 $('#au-inhoud').addEventListener('change', auWijzig);
 $('#au-inhoud').addEventListener('click', async e => {
+  const kn = e.target.closest('[data-au-knop]');
+  if (kn) { AU_KNOP = kn.dataset.auKnop; return auTekenen(); }
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.auPagina) { AU_PAGINA = b.dataset.auPagina; return auTekenen(); }
+  if (b.dataset.auSw) { AU_SW = b.dataset.auSw; AU_KNOP = '1'; return auTekenen(); }
+  if (b.dataset.auVervers) { b.textContent = 'Bezig…'; return auLaden(); }
+  if (b.dataset.auKnopNieuw) {
+    const [doel, knop, druk] = b.dataset.auKnopNieuw.split('|'), sw = ((AU.opties || {}).schakelaars || []).find(x => x.id === doel) || {};
+    AU.regels.push({id: '', naam: `${sw.naam || 'Schakelaar'} knop ${knop} ${druk}`, aan: true, bron: 'knop', als: {soort: 'schakelaar', doel, knop, druk}, acties: [{soort: ''}]});
+    auTekenen(); return auBewaren();
+  }
   if (b.dataset.auOpen) {
     const k = b.dataset.auOpen; AU_OPEN.has(k) ? AU_OPEN.delete(k) : AU_OPEN.add(k); return auTekenen();
   }

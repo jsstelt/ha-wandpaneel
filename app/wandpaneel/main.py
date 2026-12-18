@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.70.0"
+VERSIE = "1.72.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -792,7 +792,9 @@ def _automatisering_opties():
         "adax": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("adax") or {}).get("kamers") or []],
         "stofzuiger": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("roborock") or {}).get("stofzuigers") or []],
         "dieren": [{"id": str(x["id"]), "naam": x["naam"]} for x in (s.get("surepet") or {}).get("dieren") or []],
-        "schakelaars": [{"id": x["id"], "naam": x["naam"], "knoppen": x.get("knoppen", 1)} for x in hue.get("schakelaars") or []],
+        "schakelaars": [{"id": x["id"], "naam": x["naam"], "knoppen": x.get("knoppen", 1), "model": x.get("model") or "",
+                         "knop": x.get("knop"), "druk": x.get("druk"), "tijd": x.get("tijd"), "accu": x.get("accu")}
+                        for x in hue.get("schakelaars") or []],
         "personen": [{"id": p["id"], "naam": p["naam"]} for p in gezichten.personen] + [{"id": "onbekend", "naam": "Een onbekend gezicht"}],
         "cameras": [{"id": c["id"], "naam": c.get("naam") or c["host"]} for c in (verzamelaar.bronnen["cameras"]._lijst() if verzamelaar.bronnen.get("cameras") else [])],
     }
