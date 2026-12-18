@@ -842,7 +842,7 @@ function scenesTekenen(s) {
     return {...x, aan: o.aan};
   });
   const html = l.length ? '<div class="scenes">' + l.map(x => x.type === 'schakelaar'
-    ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan ? 'Aan' : x.aan === false ? 'Uit' : '–'}</small></span></button>`
+    ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan != null ? standTekst(x.naam, x.aan) : '–'}</small></span></button>`
     : `<button type="button" class="sceneknop" data-scene="${esc(x.id)}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span>${esc(x.naam)}</span></button>`).join('') + '</div>' : '';
   if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; scenebalkPlaatsen(); }
 }
@@ -1430,11 +1430,14 @@ function jablotronPagina(s) {
   return (j.status === 'fout' ? leeg('Jablotron: ' + esc(j.fout)) : '') + (j.wacht ? '<p class="voet">Jablotron vraagt even te wachten; dit is de laatst bekende stand.</p>' : '') + alarm;
 }
 // schakelaars (PG-uitgangen) van Jablotron: staan bij Verlichting
+// poort of hek: aan = dicht, uit = open
+const isPoort = naam => /poort|hek/i.test(naam || '');
+const standTekst = (naam, aan) => isPoort(naam) ? (aan ? 'Dicht' : 'Open') : (aan ? 'Aan' : 'Uit');
 const jbSchakelaars = s => (s.jablotron && s.jablotron.status !== 'uit' && s.jablotron.schakelaars) || [];
 function jbSchakelaarsHtml(s) {
   const lijst = volgordeToepassen('jablotron', jbSchakelaars(s));
   return !lijst.length ? '' : `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
-    ${icoon('lamp', p.aan ? '#ffcc00' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${p.aan ? 'Aan' : 'Uit'}${p.kan ? '' : ' · alleen lezen'}</div></div>
+    ${icoon(isPoort(p.naam) ? 'poort' : 'lamp', p.aan ? '#ffcc00' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${standTekst(p.naam, p.aan)}${p.kan ? '' : ' · alleen lezen'}</div></div>
     <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`;
 }
 // codeklavier voor het uitschakelen van het alarm: de code gaat alleen mee met deze ene opdracht
