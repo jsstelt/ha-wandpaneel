@@ -32,6 +32,8 @@ const ICO = {
   film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
   weg: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   wasm: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13.5" r="5"/><path d="M7 6h2M14.5 6h2.5"/>',
+  boodschappen: '<path d="M3 4h2.2l2.2 10.5h10.4L20 7H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/><path d="M10 10.5h6"/>',
+  pakket: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/><path d="M8 5.3l8 4.5"/>',
   kat: '<path d="M5 20c0-5 2-8 4-9L7.5 4.5 11 8h2l3.5-3.5L15 11c2 1 4 4 4 9z"/><path d="M10 13.5h.01M14 13.5h.01"/>',
   printer: '<path d="M4 3h16v4H4zM6 7v8M18 7v8"/><path d="M10 7l2 6 2-6"/><rect x="3" y="15" width="18" height="6" rx="1"/><path d="M9 18h6"/>',
   vaat: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16M8 6v0M8 11v7M12 11v7M16 11v7"/>',
@@ -1590,25 +1592,27 @@ function overigPagina(s) {
 // DHL: pakketten die onderweg zijn (Mijn DHL)
 const DHL_STAND = {bezorger: 'Bij de bezorger', onderweg: 'Onderweg', aangemeld: 'Aangemeld', afhalen: 'Ligt klaar om af te halen', bezorgd: 'Bezorgd'};
 function dhlKaart(s) {
+  const KAARTICO = 'pakket';
   const p = s.dhl; if (!p || p.status === 'uit') return '';
   const l = p.pakketten || [], b = p.bezorgd || [];
   if (p.status === 'fout' && !l.length) return '<h2>DHL</h2>' + leeg('DHL: ' + esc(p.fout));
   const uur = t => klokTijd(t * 1000);
   const dag = t => { const d = new Date(t * 1000), v = new Date(), m = new Date(); m.setDate(v.getDate() + 1);
     return d.toDateString() === v.toDateString() ? 'vandaag' : d.toDateString() === m.toDateString() ? 'morgen' : d.toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {weekday: 'short', day: 'numeric', month: 'short'}); };
-  const rij = (x, kl, sub) => `<div class="kaart"><div class="kaartrij">${icoon('auto', kl)}<div><b>${esc(x.afzender || 'Pakket')}</b><div class="sub">${esc(sub)}</div></div></div></div>`;
+  const rij = (x, kl, sub) => `<div class="kaart"><div class="kaartrij">${icoon(KAARTICO, kl)}<div><b>${esc(x.afzender || 'Pakket')}</b><div class="sub">${esc(sub)}</div></div></div></div>`;
   const kaarten = l.slice(0, 4).map(x => rij(x, x.stand === 'bezorger' ? '#ffcc00' : x.stand === 'afhalen' ? '#ff9f0a' : '#8e8e93',
     (DHL_STAND[x.stand] || 'Onderweg') + (x.stand === 'afhalen' && x.afhaalpunt ? ': ' + x.afhaalpunt : x.van ? ' · ' + dag(x.van) + ' ' + uur(x.van) + (x.tot ? '–' + uur(x.tot) : '') : '')))
     .concat(b.filter(x => Date.now() / 1000 - x.van < 86400).slice(0, 2).map(x => rij(x, '#30d158', 'Bezorgd' + (x.van ? ' om ' + uur(x.van) : ''))));
-  if (!kaarten.length) return '<h2>DHL</h2><div class="kaarten">' + `<div class="kaart"><div class="kaartrij">${icoon('auto', '#8e8e93')}<div><b>Geen pakketten onderweg</b><div class="sub">DHL</div></div></div></div>` + '</div>';
+  if (!kaarten.length) return '<h2>DHL</h2><div class="kaarten">' + `<div class="kaart"><div class="kaartrij">${icoon(KAARTICO, '#8e8e93')}<div><b>Geen pakketten onderweg</b><div class="sub">DHL</div></div></div></div>` + '</div>';
   return '<h2>DHL</h2><div class="kaarten">' + kaarten.join('') + '</div>';
 }
 // Picnic: volgende bezorging (tijdvak, verwachte aankomst, bijna hier)
 function picnicKaart(s) {
+  const KAARTICO = 'boodschappen';
   const p = s.picnic; if (!p || p.status === 'uit') return '';
   if (p.status === 'fout' && !(p.bezorgingen || []).length) return '<h2>Picnic</h2>' + leeg('Picnic: ' + esc(p.fout));
   const l = p.bezorgingen || [];
-  if (!l.length) return '<h2>Picnic</h2><div class="kaarten"><div class="kaart"><div class="kaartrij">' + icoon('auto', '#8e8e93') + '<div><b>Geen bezorging gepland</b><div class="sub">Picnic</div></div></div></div></div>';
+  if (!l.length) return '<h2>Picnic</h2><div class="kaarten"><div class="kaart"><div class="kaartrij">' + icoon(KAARTICO, '#8e8e93') + '<div><b>Geen bezorging gepland</b><div class="sub">Picnic</div></div></div></div></div>';
   const uur = t => klokTijd(t * 1000);
   const dag = t => { const d = new Date(t * 1000), v = new Date(); const m = new Date(v); m.setDate(v.getDate() + 1);
     return d.toDateString() === v.toDateString() ? 'Vandaag' : d.toDateString() === m.toDateString() ? 'Morgen' : d.toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {weekday: 'long', day: 'numeric', month: 'short'}); };
@@ -1616,7 +1620,7 @@ function picnicKaart(s) {
     const kl = b.bijna ? '#ff375f' : b.eta_van ? '#30d158' : '#e1251b';
     const regel = b.bijna ? 'De bezorger is er bijna' + (b.eta_van ? ' (± ' + uur(b.eta_van) + ')' : '')
       : b.eta_van ? 'Verwacht ' + uur(b.eta_van) + (b.eta_tot && b.eta_tot !== b.eta_van ? '–' + uur(b.eta_tot) : '') : (b.artikelen ? b.artikelen + ' artikelen' : 'Besteld');
-    return `<div class="kaart"><div class="kaartrij">${icoon('auto', kl)}<div><b>${b.van ? dag(b.van) + ' ' + uur(b.van) + (b.tot ? '–' + uur(b.tot) : '') : 'Bezorging'}</b><div class="sub">${esc(regel)}</div></div></div></div>`;
+    return `<div class="kaart"><div class="kaartrij">${icoon(KAARTICO, kl)}<div><b>${b.van ? dag(b.van) + ' ' + uur(b.van) + (b.tot ? '–' + uur(b.tot) : '') : 'Bezorging'}</b><div class="sub">${esc(regel)}</div></div></div></div>`;
   }).join('') + '</div>';
 }
 // huisdieren (Sure Petcare): binnen of buiten en sinds wanneer

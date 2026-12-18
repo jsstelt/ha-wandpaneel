@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.85.0"
+VERSIE = "1.86.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -428,7 +428,7 @@ async def _picnic_meldingen():
                                  + (f"–{_t.strftime('%H:%M', _t.localtime(x['tot']))}" if x.get("tot") else "") + ")" if x.get("van") else "")
                                  if soort == "onderweg" else f"DHL-pakket{van} is bezorgd" + (f" bij {x['afhaalpunt']}" if x.get("afhaalpunt") else ""))
                         log_.append({"id": f"dhl:{soort}:{x['id']}:{nu}", "t": nu * 1000, "tekst": tekst[:120], "sub": "DHL", "ruw": "DHL",
-                                     "soort": "dhl", "ico": "auto"})
+                                     "soort": "dhl", "ico": "pakket"})
                     MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
             b = verzamelaar.bronnen.get("picnic")
             if not b or not b.ok:
@@ -451,7 +451,7 @@ async def _picnic_meldingen():
             nu = int(_t.time())
             for soort, tekst in nieuw:
                 log_.append({"id": f"picnic:{soort}:{nu}", "t": nu * 1000, "tekst": tekst, "sub": "Picnic", "ruw": "Picnic",
-                             "soort": "picnic", "ico": "auto"})
+                             "soort": "picnic", "ico": "boodschappen"})
             MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
         except asyncio.CancelledError:
             raise
