@@ -1271,7 +1271,7 @@ function huePagina(s) {
         ? `<i class="lampstip stekker${aan ? ' aan' : ''}">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}</i>`
         : `<i class="lampstip${l.samen ? ' dubbel' : ''}" style="--lk:${aan ? lampKleur(l) : 'transparent'}"></i>`;
       const naam = `<span>${esc(l.naam)}${l.samen ? ` <small>· ${l.samen.length} lampen</small>` : ''}</span>`;
-      if (!E) return `<button type="button" class="lamprij${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>${stip}${naam}
+      if (!E) return `<button type="button" class="lamprij${aan ? ' aan' : ''}" data-hue-l="${esc(l.id)}" data-w="${l.aan ? 0 : 1}" ${l.bereikbaar ? '' : 'disabled'}>${l.stekker && !l.samen ? stip + naam : `<span class="lamppop" data-hue-pop="${esc(l.id)}">${stip}${naam}</span>`}
         <em>${!l.bereikbaar ? 'Niet bereikbaar' : l.aan ? (l.dimbaar ? briPct(l.bri) + '%' : 'Aan') : 'Uit'}</em></button>`;
       return `<div class="lamprij bewerk${HUE_KEUS.has(l.id) ? ' gekozen' : ''}"><button type="button" class="kies" data-he="kies" data-id="${esc(l.id)}">${stip}${naam}</button>
         ${l.samen ? `<button type="button" class="hknop" data-he="naam" data-id="${esc(l.id)}">Naam</button><button type="button" class="hknop" data-he="los" data-id="${esc(l.id)}">Los</button>` : ''}
@@ -1802,6 +1802,8 @@ $('#inhoud').addEventListener('change', e => {
 });
 addEventListener('pointerup', () => { druk = false; });
 $('#inhoud').addEventListener('click', e => {
+  const pp = e.target.closest('[data-hue-pop]');
+  if (pp && !HUE_EDIT && !DEMO) { e.stopPropagation(); return huePopup(pp.dataset.huePop); }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.he) return hueBewerk(b);
   if (DEMO) return;
@@ -2554,3 +2556,57 @@ async function wakkerHouden() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !WAAK) wakkerHouden(); });
 document.addEventListener('pointerdown', () => { if (!WAAK) wakkerHouden(); }, {passive: true});   // sommige browsers willen eerst een tik
 wakkerHouden();
+// ── Hue: venster per lamp (helderheid, kleur als de lamp dat kan, wittint) ──
+const HUE_KLEUREN = [['rood', 0], ['oranje', 28], ['geel', 50], ['groen', 120], ['cyaan', 185], ['blauw', 230], ['paars', 275], ['roze', 320]];
+function hoekNaarXy(h) {                                   // tint (0-360) → CIE xy voor Hue (volle verzadiging)
+  const f = n => { const k = (n + h / 60) % 6; return 1 - Math.max(0, Math.min(k, 4 - k, 1)); };
+  const lin = v => v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92;
+  const [r, g, b] = [f(5), f(3), f(1)].map(lin);
+  const X = r * 0.664511 + g * 0.154324 + b * 0.162028, Y = r * 0.283881 + g * 0.668433 + b * 0.047685, Z = r * 0.000088 + g * 0.072310 + b * 0.986039;
+  const s = X + Y + Z || 1; return [+(X / s).toFixed(4), +(Y / s).toFixed(4)];
+}
+function xyNaarHoek(xy) {                                  // benadering: via de getoonde kleur terug naar een tint
+  const m = (lampKleur({xy}) || '').match(/\d+/g); if (!m) return 0;
+  const [r, g, b] = m.slice(0, 3).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (!d) return 0;
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return Math.round((h * 60 + 360) % 360);
+}
+function huePopup(id) {
+  const l = hueIndelen(LAATST.hue || {}, hueInd(LAATST)).flatMap(k => k.lampen).find(x => x.id === id); if (!l) return;
+  const kleur = !!l.xy, wit = !!l.ct, dim = l.dimbaar !== false;
+  let aan = !!l.aan, timer = null;
+  const stuur = body => { clearTimeout(timer); timer = setTimeout(() => post(`/api/hue/lamp/${encodeURIComponent(id)}`, body), 120); bezig = Date.now(); };
+  const d = document.createElement('div'); d.id = 'favkeuze';
+  const hoek = l.xy ? xyNaarHoek(l.xy) : 0;
+  d.innerHTML = `<div class="fk-doos hp-doos" role="dialog" aria-label="${esc(l.naam)}">
+    <div class="hp-kop"><i class="hp-stip" style="--lk:${aan ? lampKleur(l) : '#555'}"></i><b>${esc(l.naam)}</b>
+      <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hp="aan" aria-label="Aan of uit"><i></i></button></div>
+    ${dim ? `<div class="hp-blok"><span>Helderheid <em data-hp-pct>${briPct(l.bri || 254)}%</em></span>
+      <input type="range" class="hp-bri" min="1" max="254" value="${l.bri || 254}" data-hp="bri" style="--v:${briPct(l.bri || 254)}%"></div>` : ''}
+    ${kleur ? `<div class="hp-blok"><span>Kleur</span>
+      <div class="hp-stalen">${HUE_KLEUREN.map(([n, h]) => `<button type="button" class="hp-staal" data-hp-hoek="${h}" style="background:hsl(${h} 100% 50%)" aria-label="${n}"></button>`).join('')}</div>
+      <input type="range" class="hp-tint" min="0" max="359" value="${hoek}" data-hp="tint" aria-label="Kleurtint"></div>` : ''}
+    ${wit ? `<div class="hp-blok"><span>Wit</span>
+      <div class="hp-stalen">${[['koel', 160, '#dfe9ff'], ['daglicht', 250, '#fff4e0'], ['warm', 370, '#ffd29a'], ['kaarslicht', 480, '#ffb04a']].map(([n, c, k]) =>
+        `<button type="button" class="hp-staal wit" data-hp-ct="${c}" style="background:${k}" aria-label="${n}"><small>${n}</small></button>`).join('')}</div>
+      <input type="range" class="hp-ct" min="153" max="500" value="${l.ct || 370}" data-hp="ct" aria-label="Wittint"></div>` : ''}
+    <button type="button" class="kp-annuleer" data-fkuit>Klaar</button></div>`;
+  const stip = d.querySelector('.hp-stip'), zetStip = c => { stip.style.setProperty('--lk', c); };
+  d.addEventListener('input', e => {
+    const r = e.target, a = r.dataset.hp;
+    if (a === 'bri') { r.style.setProperty('--v', briPct(+r.value) + '%'); d.querySelector('[data-hp-pct]').textContent = briPct(+r.value) + '%'; stuur({bri: +r.value}); }
+    if (a === 'tint') { zetStip(`hsl(${r.value} 100% 50%)`); stuur({xy: hoekNaarXy(+r.value)}); }
+    if (a === 'ct') { zetStip(lampKleur({modus: 'ct', ct: +r.value})); stuur({ct: +r.value}); }
+    if (a !== 'bri' && !aan) { aan = true; d.querySelector('[data-hp=aan]').classList.add('aan'); }
+  });
+  d.onclick = e => {
+    if (e.target === d || e.target.closest('[data-fkuit]')) { d.remove(); return; }
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.hp === 'aan') { aan = !aan; b.classList.toggle('aan', aan); clearTimeout(timer); post(`/api/hue/lamp/${encodeURIComponent(id)}`, {aan}); zetStip(aan ? lampKleur(l) : '#555'); }
+    else if (b.dataset.hpHoek != null) { const h = +b.dataset.hpHoek; d.querySelector('.hp-tint').value = h; zetStip(`hsl(${h} 100% 50%)`); stuur({xy: hoekNaarXy(h)}); }
+    else if (b.dataset.hpCt != null) { const c = +b.dataset.hpCt; d.querySelector('.hp-ct').value = c; zetStip(lampKleur({modus: 'ct', ct: c})); stuur({ct: c}); }
+    if ((b.dataset.hpHoek != null || b.dataset.hpCt != null) && !aan) { aan = true; d.querySelector('[data-hp=aan]').classList.add('aan'); }
+  };
+  document.body.appendChild(d);
+}

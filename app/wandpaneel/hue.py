@@ -223,12 +223,18 @@ class Hue(Bron):
             uit.append(item)
         return sorted(uit, key=lambda x: x["naam"].lower())
 
-    async def bedienen(self, sessie, soort, id_, aan=None, bri=None):
+    async def bedienen(self, sessie, soort, id_, aan=None, bri=None, xy=None, ct=None):
         body = {}
         if aan is not None:
             body["on"] = bool(aan)
         if bri is not None:
             body["bri"] = max(1, min(254, int(bri)))
+            body.setdefault("on", True)
+        if xy is not None:                                 # kleur (alleen kleurlampen)
+            body["xy"] = [round(max(0.0, min(1.0, float(v))), 4) for v in list(xy)[:2]]
+            body.setdefault("on", True)
+        elif ct is not None:                               # wittint in mired: 153 koel … 500 warm
+            body["ct"] = max(153, min(500, int(ct)))
             body.setdefault("on", True)
         pad = f"groups/{id_}/action" if soort == "groep" else f"lights/{id_}/state"
         async with sessie.put(self._url(pad), json=body, ssl=False, timeout=T) as r:
@@ -244,4 +250,8 @@ class Hue(Bron):
                         l["aan"] = body["on"]
                     if "bri" in body:
                         l["bri"] = body["bri"]
+                    if "xy" in body and l.get("xy"):
+                        l["xy"], l["modus"] = body["xy"], "xy"
+                    if "ct" in body and l.get("ct"):
+                        l["ct"], l["modus"] = body["ct"], "ct"
             k["aan"] = any(l["aan"] for l in k["lampen"])

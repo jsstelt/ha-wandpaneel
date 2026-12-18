@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.78.0"
+VERSIE = "1.79.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1318,9 +1318,9 @@ async def hue_bedienen(soort: str, hid: str, request: Request):
     try:
         groep = hue_indeling.leden(cfg.get("hue_indeling") or {}, hid) if soort == "lamp" and hid.startswith("s:") else None
         if groep is not None:                   # samengevoegde lamp: alle lampen tegelijk
-            await asyncio.gather(*(b.bedienen(verzamelaar.sessie, "lamp", i, body.get("aan"), body.get("bri")) for i in groep))
+            await asyncio.gather(*(b.bedienen(verzamelaar.sessie, "lamp", i, body.get("aan"), body.get("bri"), body.get("xy"), body.get("ct")) for i in groep))
         else:
-            await b.bedienen(verzamelaar.sessie, soort, hid, body.get("aan"), body.get("bri"))
+            await b.bedienen(verzamelaar.sessie, soort, hid, body.get("aan"), body.get("bri"), body.get("xy"), body.get("ct"))
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"Hue: {e}")
     return {"ok": True}
