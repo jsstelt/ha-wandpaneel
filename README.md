@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.70.0: automatisering opgeknapt: inklapbare kaarten met samenvatting, accessoires kiezen per groep, tijdvenster met vinkje
 - v1.69.0: HomeKit: X-Sense-melders van twee basisstations kregen dezelfde id (Duplicate AID)
 - v1.68.0: back-up naar de NAS ook via SMB (geen tweestapsverificatie)
 - v1.67.0: SolarEdge: omvormers zoeken op het netwerk (Modbus TCP, SunSpec)

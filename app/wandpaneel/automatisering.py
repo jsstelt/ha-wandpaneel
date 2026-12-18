@@ -237,6 +237,8 @@ class Motor:
     async def acties(self, lijst, naam, diepte=0):
         fouten = []
         for a in lijst:
+            if not a.get("soort"):                                        # nog geen accessoire gekozen
+                continue
             try:
                 await self.actie(a, diepte)
             except Exception as e:                                       # noqa: BLE001 – volgende actie gaat door

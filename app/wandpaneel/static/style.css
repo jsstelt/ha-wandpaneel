@@ -103,24 +103,50 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 .rij>span+.mkleur{margin-left:auto}.mkleur+.mkleur{margin-left:6px}.mkleur+.schakel{margin-left:14px}
 
 /* ── Automatisering ── */
-#au-inhoud .au-kaart{margin-bottom:16px}
-#au-inhoud .au-kaart.uit{opacity:.55}
-#au-inhoud .au-kaart .rij>input[type=text]{text-align:left;color:var(--tekst);font-weight:600}
-#au-inhoud .au-kaart .rij>label,#au-inhoud .au-kaart .rij>span:first-child{min-width:0}
-#au-inhoud .au-als,#au-inhoud .au-actie{flex-wrap:wrap}
-#au-inhoud .au-als>b,#au-inhoud .au-dan b{min-width:54px;color:var(--acc)}
-#au-inhoud .au-dan{padding:8px 16px 0}
-#au-inhoud .au-acties{display:flex;flex-direction:column;gap:6px;padding:6px 16px}
-#au-inhoud .au-actie{display:flex;align-items:center;gap:8px}
-#au-inhoud select,#au-inhoud input[type=number],#au-inhoud input[type=time],#au-inhoud .au-actie input[type=text]{
+#au-inhoud .au-kaart{margin-bottom:10px;padding:0;overflow:hidden}
+#au-inhoud .au-kaart.uit .au-titel{opacity:.5}
+#au-inhoud .au-kopje{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#au-inhoud .au-kopje .knop{width:auto;margin-bottom:6px}
+#au-inhoud .au-kopwrap{display:flex;align-items:center;gap:10px;padding-right:16px}
+#au-inhoud .au-kop{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--tekst);font:inherit;text-align:left;padding:12px 16px;cursor:pointer}
+#au-inhoud .au-kopwrap .au-kop{padding-right:0}
+#au-inhoud .au-titel{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#au-inhoud .au-titel b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#au-inhoud .au-titel small{font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#au-inhoud .au-label{font-size:12px;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:2px 7px;white-space:nowrap}
+#au-inhoud .au-pijl{width:18px;height:18px;flex:none;fill:none;stroke:var(--sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+#au-inhoud .au-kaart.open .au-pijl{transform:rotate(90deg)}
+#au-inhoud .au-body{border-top:1px solid var(--lijn)}
+#au-inhoud .au-body>.rij>span:first-child{min-width:90px;color:var(--sub);font-size:15px}
+#au-inhoud .au-body>.rij>input[type=text]{flex:1;text-align:left;font-weight:600}
+#au-inhoud .au-blok{display:flex;align-items:flex-start;gap:12px;padding:10px 16px;border-top:1px solid var(--lijn)}
+#au-inhoud .au-blok>b,#au-inhoud .au-dan b{min-width:78px;color:var(--acc);font-size:15px;padding-top:7px}
+#au-inhoud .au-voorw{display:flex;flex-direction:column;gap:8px}
+#au-inhoud .au-velden{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#au-inhoud .au-dan{padding:10px 16px 0;border-top:1px solid var(--lijn)}
+#au-inhoud .au-acties{display:flex;flex-direction:column;gap:8px;padding:8px 16px}
+#au-inhoud .au-actie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--pre);border-radius:10px;padding:6px 6px 6px 8px}
+#au-inhoud .au-actie select,#au-inhoud .au-actie input{background:var(--groep)}
+#au-inhoud .au-actie .au-acc{flex:1 1 220px;min-width:0;font-weight:600}
+#au-inhoud .au-actie .au-velden{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#au-inhoud .au-weg{background:none;border:0;color:var(--sub);font-size:17px;padding:4px 8px;cursor:pointer;border-radius:8px}
+#au-inhoud .au-weg:hover{color:var(--rood)}
+#au-inhoud .au-knoppen{display:flex;gap:8px;padding:4px 16px 12px}
+#au-inhoud .au-knoppen .knop{width:auto}
+#au-inhoud .au-voet{display:flex;justify-content:center;padding:10px;border-top:1px solid var(--lijn)}
+#au-inhoud .au-verwijder{background:none;border:0;color:var(--rood);font:inherit;font-size:15px;cursor:pointer}
+#au-inhoud select,#au-inhoud input[type=number],#au-inhoud input[type=time],#au-inhoud .au-actie input[type=text],#au-inhoud .au-body>.rij>input[type=text]{
   flex:none;background:var(--pre);border:0;border-radius:8px;color:var(--tekst);font:inherit;font-size:15px;padding:7px 9px;text-align:left;appearance:auto}
+#au-inhoud .au-body>.rij>input[type=text]{flex:1}
 #au-inhoud .au-actie input[type=text]{flex:1;min-width:160px}
 #au-inhoud input[type=number]{width:72px}
-#au-inhoud label.klein{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--sub)}
-#au-inhoud .au-dagen{display:inline-flex;gap:6px;font-size:14px}
-#au-inhoud .au-dagen label{display:inline-flex;align-items:center;gap:2px}
-#au-inhoud .au-actie .knop.rood{width:auto;padding:4px 8px}
-#au-inhoud .fout{color:var(--rood);font-size:14px}
+#au-inhoud input:disabled{opacity:.4}
+#au-inhoud label.klein,#au-inhoud span.klein{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--sub)}
+#au-inhoud .au-dagen{display:inline-flex;gap:4px;flex-wrap:wrap}
+#au-inhoud .au-dagen label{position:relative;display:inline-flex}
+#au-inhoud .au-dagen input{position:absolute;opacity:0;pointer-events:none}
+#au-inhoud .au-dagen label span{display:inline-block;min-width:34px;text-align:center;font-size:14px;padding:5px 6px;border-radius:8px;background:var(--pre);color:var(--sub);cursor:pointer}
+#au-inhoud .au-dagen input:checked+span{background:var(--acc);color:#fff}#au-inhoud .fout{color:var(--rood);font-size:14px}
 .rij textarea{flex:1;min-width:0;background:transparent;border:0;color:var(--tekst);font:inherit;font-size:14px;outline:none;resize:vertical;text-align:right;padding:4px 0}
 
 /* Instellingen → Meldingen: logboek */
