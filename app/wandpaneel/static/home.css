@@ -897,4 +897,4 @@ body.licht .grens .stap{background:rgba(0,0,0,.08)}
 .hp-stalen:has(.wit){grid-template-columns:repeat(4,1fr)}
 .hp-staal.wit{aspect-ratio:auto;border-radius:12px;padding:12px 4px;color:#333}
 .hp-staal.wit small{font-size:12px;font-weight:600}
-.hp-doos .kp-annuleer{margin-top:2px;align-self:center}
+.hp-doos .kp-annuleer{margin-top:2px;align-self:center}.kamerpop{display:flex;align-items:center;gap:inherit;flex:1;min-width:0;cursor:pointer}

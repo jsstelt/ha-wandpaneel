@@ -1260,8 +1260,9 @@ function huePagina(s) {
     : `<div class="huebalk"><button type="button" class="volgknop" data-he="aan">Lampen ordenen</button></div>`;
   return balk + `<div class="kaarten huekaarten">${kamers.map((k, ki) => {
     const aanL = k.lampen.filter(l => l.aan && l.bereikbaar);
-    const kop = `<div class="kaartrij">${icoon('lamp', aanL.length ? lampKleur(aanL[0]) : '#8e8e93')}
-      <div><b>${esc(k.naam)}</b><div class="sub">${aanL.length ? aanL.length + ' van ' + k.lampen.length + ' aan' : 'Alles uit'}</div></div>
+    const kopIn = `${icoon('lamp', aanL.length ? lampKleur(aanL[0]) : '#8e8e93')}
+      <div><b>${esc(k.naam)}</b><div class="sub">${aanL.length ? aanL.length + ' van ' + k.lampen.length + ' aan' : 'Alles uit'}</div></div>`;
+    const kop = `<div class="kaartrij">${!E && k.id !== '0' ? `<span class="lamppop kamerpop" data-hue-popg="${esc(k.id)}">${kopIn}</span>` : kopIn}
       ${E ? `<div class="huebed hpijlen">${pijl('kamer', k.id, -1, 'Kamer eerder', ki === 0)}${pijl('kamer', k.id, 1, 'Kamer later', ki === kamers.length - 1)}</div>`
         : k.id !== '0' ? `<button type="button" class="schakelaar${k.aan ? ' aan' : ''}" data-hue-g="${esc(k.id)}" data-w="${k.aan ? 0 : 1}" aria-label="${esc(k.naam)} aan of uit"><i></i></button>` : ''}</div>`;
     const schuif = !E && k.id !== '0' && k.bri != null
@@ -1802,8 +1803,8 @@ $('#inhoud').addEventListener('change', e => {
 });
 addEventListener('pointerup', () => { druk = false; });
 $('#inhoud').addEventListener('click', e => {
-  const pp = e.target.closest('[data-hue-pop]');
-  if (pp && !HUE_EDIT && !DEMO) { e.stopPropagation(); return huePopup(pp.dataset.huePop); }
+  const pp = e.target.closest('[data-hue-pop],[data-hue-popg]');
+  if (pp && !HUE_EDIT && !DEMO) { e.stopPropagation(); return pp.dataset.huePopg ? huePopup(pp.dataset.huePopg, true) : huePopup(pp.dataset.huePop); }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.he) return hueBewerk(b);
   if (DEMO) return;
@@ -2572,11 +2573,20 @@ function xyNaarHoek(xy) {                                  // benadering: via de
   const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return Math.round((h * 60 + 360) % 360);
 }
-function huePopup(id) {
-  const l = hueIndelen(LAATST.hue || {}, hueInd(LAATST)).flatMap(k => k.lampen).find(x => x.id === id); if (!l) return;
+function huePopup(id, groep = false) {
+  let l;
+  if (groep) {                                              // hele kamer: kleur/wit als minstens één lamp het kan
+    const k = (LAATST.hue && LAATST.hue.kamers || []).find(x => x.id === id); if (!k) return;
+    const ls = k.lampen.filter(x => x.bereikbaar !== false), aanL = ls.filter(x => x.aan), vb = aanL.find(x => x.xy || x.ct) || aanL[0] || ls[0] || {};
+    l = {naam: k.naam, aan: !!k.aan, bri: k.bri || vb.bri, dimbaar: ls.some(x => x.dimbaar), xy: (ls.find(x => x.xy) || {}).xy && (vb.xy || ls.find(x => x.xy).xy),
+         ct: (ls.find(x => x.ct) || {}).ct && (vb.ct || 370), modus: vb.modus};
+  } else {
+    l = hueIndelen(LAATST.hue || {}, hueInd(LAATST)).flatMap(k => k.lampen).find(x => x.id === id); if (!l) return;
+  }
+  const url = `/api/hue/${groep ? 'groep' : 'lamp'}/${encodeURIComponent(id)}`;
   const kleur = !!l.xy, wit = !!l.ct, dim = l.dimbaar !== false;
   let aan = !!l.aan, timer = null;
-  const stuur = body => { clearTimeout(timer); timer = setTimeout(() => post(`/api/hue/lamp/${encodeURIComponent(id)}`, body), 120); bezig = Date.now(); };
+  const stuur = body => { clearTimeout(timer); timer = setTimeout(() => post(url, body), 120); bezig = Date.now(); };
   const d = document.createElement('div'); d.id = 'favkeuze';
   const hoek = l.xy ? xyNaarHoek(l.xy) : 0;
   d.innerHTML = `<div class="fk-doos hp-doos" role="dialog" aria-label="${esc(l.naam)}">
@@ -2603,7 +2613,7 @@ function huePopup(id) {
   d.onclick = e => {
     if (e.target === d || e.target.closest('[data-fkuit]')) { d.remove(); return; }
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.hp === 'aan') { aan = !aan; b.classList.toggle('aan', aan); clearTimeout(timer); post(`/api/hue/lamp/${encodeURIComponent(id)}`, {aan}); zetStip(aan ? lampKleur(l) : '#555'); }
+    if (b.dataset.hp === 'aan') { aan = !aan; b.classList.toggle('aan', aan); clearTimeout(timer); post(url, {aan}); zetStip(aan ? lampKleur(l) : '#555'); }
     else if (b.dataset.hpHoek != null) { const h = +b.dataset.hpHoek; d.querySelector('.hp-tint').value = h; zetStip(`hsl(${h} 100% 50%)`); stuur({xy: hoekNaarXy(h)}); }
     else if (b.dataset.hpCt != null) { const c = +b.dataset.hpCt; d.querySelector('.hp-ct').value = c; zetStip(lampKleur({modus: 'ct', ct: c})); stuur({ct: c}); }
     if ((b.dataset.hpHoek != null || b.dataset.hpCt != null) && !aan) { aan = true; d.querySelector('[data-hp=aan]').classList.add('aan'); }
