@@ -27,6 +27,7 @@ const PLUGINS = [
   ['xsense', 'X-Sense', 'Rook- en CO-melders: alarm, batterij en of ze bereikbaar zijn · cloud'],
   ['surepet', 'Sure Petcare', 'Kattenluik (SureFlap): wie is binnen of buiten · cloud'],
   ['picnic', 'Picnic', 'Boodschappen: volgende bezorging en wanneer de bezorger er bijna is · cloud'],
+  ['dhl', 'DHL', 'Pakketten die onderweg zijn (Mijn DHL) · cloud'],
   ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
   ['auto', 'Skoda en Volkswagen', 'Accu en bereik van de auto · cloud'],
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
@@ -422,7 +423,7 @@ async function laden() {
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
-  spTekenen(d.bronnen.surepet); pcTekenen(d.bronnen.picnic); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
+  spTekenen(d.bronnen.surepet); pcTekenen(d.bronnen.picnic); dhlTekenen(d.bronnen.dhl); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -471,6 +472,7 @@ $('#opslaan').onclick = async () => {
       agenda: {aan: PLUGIN_AAN.agenda, ical: $('#ag-ical').value.trim() || '__ingevuld__'},
       xsense: {aan: PLUGIN_AAN.xsense, email: $('#xs-email').value.trim(), password: $('#xs-pw').value || '__ingevuld__'},
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
+      dhl: {aan: PLUGIN_AAN.dhl, email: $('#dhl-email').value.trim(), password: $('#dhl-pw').value || '__ingevuld__'},
       picnic: {aan: PLUGIN_AAN.picnic, email: $('#pc-email').value.trim(), password: $('#pc-pw').value || '__ingevuld__'},
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
@@ -958,6 +960,11 @@ function spTekenen(st) {
   $('#sp-email').value = e.email || ''; $('#sp-pw').value = ''; $('#sp-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
   $('#st-sp').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {huisdieren: (st.waarden.dieren || []).map(p => p.naam + (p.binnen === true ? ' (binnen)' : p.binnen === false ? ' (buiten)' : '')), apparaten: (st.waarden.luiken || []).map(l => l.naam + (l.accu != null ? ' · accu ' + l.accu + ' %' : ''))} : {}}) : '';
 }
+function dhlTekenen(st) {
+  const e = cfg.bronnen.dhl || {};
+  $('#dhl-email').value = e.email || ''; $('#dhl-pw').value = ''; $('#dhl-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
+  $('#st-dhl').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {pakketten: (st.waarden.pakketten || []).map(x => (x.afzender || x.id) + ' · ' + x.stand)} : {}}) : '';
+}
 function pcTekenen(st) {
   const e = cfg.bronnen.picnic || {};
   $('#pc-email').value = e.email || ''; $('#pc-pw').value = ''; $('#pc-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
@@ -1138,6 +1145,7 @@ const MELDINGSOORTEN = [
   ['zeromouse', 'Kattenfoto (ZeroMOUSE)', 'Foto op de plek van klok en weer als de kat binnenkomt'],
   ['bambu', '3D-print klaar of mislukt', 'Bambu Lab-printer'],
   ['picnic', 'Picnic', 'De bezorger is er bijna, en de boodschappen zijn bezorgd'],
+  ['dhl', 'DHL', 'Een pakket is bij de bezorger, of is bezorgd'],
   ['automatisering', 'Meldingen uit Automatisering', 'De actie "Melding op het dashboard"'],
 ];
 function meldingKeuzeTekenen() {

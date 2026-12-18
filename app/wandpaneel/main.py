@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.83.0"
+VERSIE = "1.84.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -409,12 +409,27 @@ async def _xsense_meldingen():
 
 
 async def _picnic_meldingen():
-    """Picnic: melding op het dashboard als de bezorger er bijna is (één keer per bezorging) en als hij bezorgd is."""
+    """Picnic: melding op het dashboard als de bezorger er bijna is (één keer per bezorging) en als hij bezorgd is.
+    DHL: als een pakket bij de bezorger is en als het bezorgd is."""
     import time as _t
     vorig = None
     while True:
         await asyncio.sleep(10)
         try:
+            d = verzamelaar.bronnen.get("dhl")
+            if d and d.gebeurd:
+                gebeurd, d.gebeurd = d.gebeurd, []
+                if ((cfg.get("uiterlijk") or {}).get("meldingen") or {}).get("dhl") is not False:
+                    log_ = _meldinglog()
+                    nu = int(_t.time())
+                    for soort, x in gebeurd:
+                        van = f" van {x['afzender']}" if x.get("afzender") else ""
+                        tekst = (f"DHL-pakket{van} is bij de bezorger" + (f" (verwacht {_t.strftime('%H:%M', _t.localtime(x['van']))}"
+                                 + (f"–{_t.strftime('%H:%M', _t.localtime(x['tot']))}" if x.get("tot") else "") + ")" if x.get("van") else "")
+                                 if soort == "onderweg" else f"DHL-pakket{van} is bezorgd" + (f" bij {x['afhaalpunt']}" if x.get("afhaalpunt") else ""))
+                        log_.append({"id": f"dhl:{soort}:{x['id']}:{nu}", "t": nu * 1000, "tekst": tekst[:120], "sub": "DHL", "ruw": "DHL",
+                                     "soort": "dhl", "ico": "auto"})
+                    MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
             b = verzamelaar.bronnen.get("picnic")
             if not b or not b.ok:
                 continue
@@ -872,6 +887,7 @@ def state():
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
         "picnic": _adax_achtig("picnic"),
+        "dhl": _adax_achtig("dhl"),
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
         "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen")} | sturing.status

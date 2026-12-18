@@ -347,6 +347,9 @@ def _maak(naam, bcfg, cfg):
         from . import config
         from .surepet import SurePet
         return SurePet(bcfg, lambda: config.opslaan(cfg))
+    if naam == "dhl":
+        from .dhl import DHL
+        return DHL(bcfg)
     if naam == "picnic":
         from . import config
         from .picnic import Picnic

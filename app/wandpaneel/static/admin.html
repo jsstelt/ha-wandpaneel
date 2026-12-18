@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.83.0">
-<link rel="stylesheet" href="/static/style.css?v=1.83.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.84.0">
+<link rel="stylesheet" href="/static/style.css?v=1.84.0">
 </head>
 <body>
 <div class="admin">
@@ -358,6 +358,16 @@
     <p class="voet">Via de cloud van de Picnic-app; alleen lezen, het paneel bestelt of wijzigt niets. Zet de plugin aan en druk op <b>Bewaar</b>, vul je account in en tik op <b>Inloggen</b>. Picnic stuurt dan meestal een sms-code; vul die hier in. Daarna blijft het paneel ingelogd. Op de dag van bezorging kijkt het elke minuut naar de verwachte aankomst en meldt het als de bezorger er bijna is. Picnic heeft geen officiële koppeling, dus dit kan stoppen als zij hun app veranderen.</p>
     </section>
 
+    <section data-plugin="dhl">
+    <h2>DHL</h2>
+    <div class="card">
+      <div class="rij"><label for="dhl-email">E-mail</label><input type="text" id="dhl-email" autocomplete="off" placeholder="Mijn DHL-account"></div>
+      <div class="rij"><label for="dhl-pw">Wachtwoord</label><input type="password" id="dhl-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div id="st-dhl"></div>
+    </div>
+    <p class="voet">Pakketten die naar je onderweg zijn, via je account op Mijn DHL (my.dhlecommerce.nl); alleen lezen. Vul je account in en tik op <b>Bewaar</b>. Het paneel kijkt elke 45 minuten, elk kwartier als er een pakket bij de bezorger is, en 's nachts niet. Is een pakket bij de bezorger of bezorgd, dan komt er een melding op het dashboard. DHL heeft hier geen officiële koppeling voor, dus dit kan stoppen als zij hun site veranderen.</p>
+    </section>
+
     <section data-plugin="xsense">
     <h2>X-Sense</h2>
     <div class="card">
@@ -509,8 +519,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.83.0"></script>
-<script src="/static/admin.js?v=1.83.0"></script>
-<script src="/static/automatisering.js?v=1.83.0"></script>
+<script src="/static/i18n.js?v=1.84.0"></script>
+<script src="/static/admin.js?v=1.84.0"></script>
+<script src="/static/automatisering.js?v=1.84.0"></script>
 </body>
 </html>
