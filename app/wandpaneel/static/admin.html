@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.64.0">
-<link rel="stylesheet" href="/static/style.css?v=1.64.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.65.0">
+<link rel="stylesheet" href="/static/style.css?v=1.65.0">
 </head>
 <body>
 <div class="admin">
   <a class="terug" href="/">Woning</a>
   <div class="kopregel"><h1>Instellingen</h1><label class="geav" title="Aan: ook de technische gegevens die elke koppeling binnenhaalt">Geavanceerd <input type="checkbox" class="schakel" id="geavanceerd"></label></div>
   <div class="segment admintabs" id="admintabs" hidden>
-    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button><button type="button" data-tab="meldingen">Meldingen</button><span class="tabstreep" aria-hidden="true"></span><button type="button" data-tab="automatisering">Automatisering</button><button type="button" data-tab="homekit">HomeKit</button><button type="button" data-tab="gezichten">Gezichten</button>
+    <button type="button" data-tab="instellingen" class="actief">Instellingen</button><button type="button" data-tab="plugins">Plugins</button><button type="button" data-tab="koppelingen">Plugin-instellingen</button><button type="button" data-tab="meldingen">Meldingen</button><span class="tabstreep" aria-hidden="true"></span><button type="button" data-tab="automatisering">Automatisering</button><button type="button" data-tab="homekit">HomeKit</button><button type="button" data-tab="gezichten">Gezichten</button><button type="button" data-tab="netwerk">Netwerk</button>
   </div>
 
   <!-- ontgrendelen met de pincode (groot, midden in beeld: ook makkelijk op een tablet) -->
@@ -45,16 +45,18 @@
     <div class="card" id="plugins"></div>
     <p class="voet">Zet aan wat je gebruikt en druk op <b>Bewaar</b>. Wat uit staat, haalt het paneel niet op en verdwijnt van het dashboard en uit Plugin-instellingen. Je gegevens blijven bewaard, dus later weer aanzetten kan zonder alles opnieuw in te vullen.</p>
   </div>
-  <div id="tab-instellingen">
-    <h2>Software</h2>
-    <div class="card" id="software"><div class="rij"><span>Versie</span><span class="sub">…</span></div></div>
-    <div class="melding" id="update-melding"></div>
-    <p class="voet" id="netwerk-info"></p>
-
+  <div id="tab-netwerk" hidden>
     <h2>Netwerk van deze server</h2>
     <div class="card" id="netwerk"><div class="rij"><span>IP-adres</span><span class="sub">…</span></div></div>
     <div class="melding" id="netwerk-melding"></div>
     <p class="voet">Kies <b>DHCP</b> (de router geeft het adres) of een <b>vast adres</b>. Na <b>Toepassen</b> krijgt deze computer het nieuwe adres; open het paneel dan op dat adres en druk op <b>Bevestigen</b>. Gebeurt dat niet binnen 3 minuten, dan zet hij vanzelf het oude adres terug, zodat je jezelf niet kunt buitensluiten. Tip: geef bij DHCP de server in je router een vaste reservering, dan blijft het adres hetzelfde.</p>
+    <p class="voet" id="netwerk-info"></p>
+  </div>
+  <div id="tab-instellingen">
+    <h2>Software</h2>
+    <div class="card" id="software"><div class="rij"><span>Versie</span><span class="sub">…</span></div></div>
+    <div class="melding" id="update-melding"></div>
+
     <h2>Algemeen</h2>
     <div class="card">
       <div class="rij"><span translate="no">Taal / Language</span>
@@ -492,8 +494,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.64.0"></script>
-<script src="/static/admin.js?v=1.64.0"></script>
-<script src="/static/automatisering.js?v=1.64.0"></script>
+<script src="/static/i18n.js?v=1.65.0"></script>
+<script src="/static/admin.js?v=1.65.0"></script>
+<script src="/static/automatisering.js?v=1.65.0"></script>
 </body>
 </html>

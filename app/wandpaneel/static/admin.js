@@ -124,10 +124,12 @@ $('#admintabs').onclick = e => {
   $('#tab-meldingen').hidden = t !== 'meldingen';
   $('#tab-homekit').hidden = t !== 'homekit';
   $('#tab-gezichten').hidden = t !== 'gezichten';
+  $('#tab-netwerk').hidden = t !== 'netwerk';
+  if (t === 'netwerk') netwerkLaden();
   if (t === 'gezichten') gzLaden();
   if (t === 'homekit') hkitLaden();
   if (t === 'meldingen') meldingLogLaden();
-  document.querySelector('.opslaanbalk').hidden = t === 'automatisering' || t === 'homekit' || t === 'gezichten';       // automatisering bewaart zichzelf
+  document.querySelector('.opslaanbalk').hidden = t === 'automatisering' || t === 'homekit' || t === 'gezichten' || t === 'netwerk';       // automatisering bewaart zichzelf
   if (t === 'koppelingen') onderdelenTonen();
   if (t === 'automatisering') auLaden();
 };
