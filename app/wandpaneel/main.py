@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.72.0"
+VERSIE = "1.74.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -788,6 +788,7 @@ def _automatisering_opties():
         "meters": [{"id": m["id"], "naam": m["naam"]} for m in meters],
         "jablotron": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("jablotron") or {}).get("schakelaars") or [] if x.get("kan")],
         "muziek": [{"id": x["id"], "naam": x["naam"]} for x in s.get("sonos") or []],
+        "hue_scene": [{"id": x["id"], "naam": (x["kamer"] + ": " if x.get("kamer") else "") + x["naam"]} for x in hue.get("scenes") or []],
         "tado": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("tado") or {}).get("zones") or []],
         "adax": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("adax") or {}).get("kamers") or []],
         "stofzuiger": [{"id": x["id"], "naam": x["naam"]} for x in (s.get("roborock") or {}).get("stofzuigers") or []],

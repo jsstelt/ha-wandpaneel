@@ -54,6 +54,9 @@ def _actie_schoon(a):
         uit.update(doel=_tekst(a.get("doel"), 80), aan=bool(a.get("aan")))
         if s == "hue" and a.get("bri") not in (None, ""):
             uit["bri"] = int(_getal(a.get("bri"), 254, 1, 254))
+        if s == "hue" and a.get("knipper") in ("kort", "lang"):   # alleen knipperen, de stand blijft
+            uit["knipper"] = a["knipper"]
+            uit.pop("bri", None)
     elif s == "muziek":
         uit.update(doel=_tekst(a.get("doel"), 80), actie=a.get("actie") if a.get("actie") in ("play", "pause", "next") else "pause")
         if a.get("volume") not in (None, ""):
@@ -65,7 +68,7 @@ def _actie_schoon(a):
             uit["temp"] = _getal(a.get("temp"), 20, 5, 30)
     elif s == "stofzuiger":
         uit.update(doel=_tekst(a.get("doel"), 80), actie=a.get("actie") if a.get("actie") in ("start", "dock", "pauze", "stop") else "start")
-    elif s == "scene":
+    elif s in ("scene", "hue_scene"):
         uit["doel"] = _tekst(a.get("doel"), 40)
     elif s == "melding":
         uit["tekst"] = _tekst(a.get("tekst"), 120)
@@ -189,13 +192,20 @@ class Motor:
         elif s == "scene":
             if diepte < 3:
                 await self.scene(a.get("doel"), diepte + 1)
+        elif s == "hue_scene":
+            bron = b("hue")
+            if not bron:
+                raise RuntimeError("Hue staat uit")
+            await bron.scene_starten(v.sessie, a.get("doel"))
         elif s == "hue":
             bron = b("hue")
             if not bron:
                 raise RuntimeError("Hue staat uit")
             soort, _, hid = str(a.get("doel") or "").partition(":")
             leden = self.ctx["hue_leden"](hid) if soort == "lamp" and hid.startswith("s:") else None
-            if leden is not None:
+            if a.get("knipper"):
+                await bron.knipperen(v.sessie, "groep" if soort == "groep" else "lamp", hid, a["knipper"] == "lang", leden)
+            elif leden is not None:
                 await asyncio.gather(*(bron.bedienen(v.sessie, "lamp", i, a.get("aan"), a.get("bri")) for i in leden))
             else:
                 await bron.bedienen(v.sessie, "groep" if soort == "groep" else "lamp", hid, a.get("aan"), a.get("bri"))

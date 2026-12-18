@@ -110,8 +110,62 @@ class Hue(Bron):
             kamers.append({"id": "0", "naam": "Overige lampen", "klasse": None, "aan": any(l["aan"] for l in los),
                            "allemaal": all(l["aan"] for l in los), "bri": None, "lampen": los})
         schakelaars = await self._schakelaars(sessie)
+        scenes = await self._scenes(sessie, {gid: g.get("name", gid) for gid, g in groepen.items()})
         return {"kamers": kamers, "aantal": len(alle), "aan": sum(l["aan"] for l in alle.values()),
-                "schakelaars": schakelaars, "tellers": dict(self.tellers)}
+                "schakelaars": schakelaars, "scenes": scenes, "tellers": dict(self.tellers)}
+
+    # ── scènes uit de Hue-app (per kamer), elke minuut opnieuw ──
+    scenes_tijd = 0.0
+
+    async def _scenes(self, sessie, groepnamen):
+        import time
+        if time.time() - self.scenes_tijd < 60 and "scenes" in self.waarden:
+            return self.waarden["scenes"]
+        try:
+            async with sessie.get(self._url("scenes"), ssl=False, timeout=T) as r:
+                d = await r.json(content_type=None)
+        except Exception:                                  # noqa: BLE001
+            return self.waarden.get("scenes", [])
+        if not isinstance(d, dict):
+            return []
+        self.scenes_tijd = time.time()
+        uit = [{"id": sid, "naam": s.get("name") or sid, "groep": s.get("group"), "kamer": groepnamen.get(s.get("group"), "")}
+               for sid, s in d.items() if s.get("type") == "GroupScene" and s.get("group") and not s.get("recycle")]
+        return sorted(uit, key=lambda x: (x["kamer"].lower(), x["naam"].lower()))
+
+    async def knipperen(self, sessie, soort, id_, lang=False, leden=None):
+        """Lamp(en) laten knipperen met de alert van de bridge; kleur en helderheid blijven zoals ze waren.
+        Een lamp die uit staat gaat even aan om te knipperen en daarna weer uit."""
+        alle = {l["id"]: l for k in self.waarden.get("kamers", []) for l in k["lampen"]}
+        if leden is not None:
+            ids = list(leden)
+        elif soort == "groep":
+            ids = [l["id"] for k in self.waarden.get("kamers", []) if k["id"] == id_ for l in k["lampen"]]
+        else:
+            ids = [id_]
+        uit = [i for i in ids if i in alle and not alle[i]["aan"]]
+        alert = "lselect" if lang else "select"
+
+        async def zet(i, body):
+            async with sessie.put(self._url(f"lights/{i}/state"), json=body, ssl=False, timeout=T) as r:
+                d = await r.json(content_type=None)
+            fout = [x["error"]["description"] for x in d if isinstance(x, dict) and "error" in x] if isinstance(d, list) else []
+            if fout:
+                raise RuntimeError(fout[0])
+        await asyncio.gather(*(zet(i, {"on": True, "alert": alert} if i in uit else {"alert": alert}) for i in ids))
+        if uit:
+            await asyncio.sleep(15.5 if lang else 1.6)
+            await asyncio.gather(*(zet(i, {"on": False}) for i in uit))
+
+    async def scene_starten(self, sessie, sid):
+        sc = next((x for x in self.waarden.get("scenes", []) if x["id"] == sid), None)
+        if not sc:
+            raise RuntimeError("Hue-scène niet gevonden")
+        async with sessie.put(self._url(f"groups/{sc['groep']}/action"), json={"scene": sid}, ssl=False, timeout=T) as r:
+            d = await r.json(content_type=None)
+        fout = [x["error"]["description"] for x in d if isinstance(x, dict) and "error" in x] if isinstance(d, list) else []
+        if fout:
+            raise RuntimeError(fout[0])
 
     # ── schakelaars (dimmer, Smart button, Tap, Tap dial, wandmodule): elke druk telt op, voor Automatisering ──
     tellers = None
