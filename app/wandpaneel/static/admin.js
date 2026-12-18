@@ -1230,3 +1230,16 @@ $('#tab-gezichten').addEventListener('change', async e => {
     catch (err) { melding('#gz-meldingtekst', err.message, false); }
   }
 });
+// SolarEdge: omvormers zoeken (Modbus TCP met SunSpec) en toevoegen aan de lijst met IP-adressen
+$('#se-zoek').onclick = async e => {
+  e.target.textContent = 'Zoeken…'; e.target.disabled = true; $('#se-melding').textContent = 'Netwerk doorzoeken (± 10 s)…';
+  try {
+    const d = await api('/api/admin/solaredge/zoeken'), l = d.omvormers || [];
+    const nu = $('#se-host').value.split(/[\s,;]+/).filter(Boolean), nieuw = l.map(x => x.host).filter(h => !nu.includes(h));
+    if (nieuw.length) $('#se-host').value = [...nu, ...nieuw].join(', ');
+    $('#se-melding').textContent = l.length
+      ? `Gevonden: ${l.map(x => `${x.host} (${x.model || x.fabrikant || 'omvormer'}, ${x.status}${x.w ? ', ' + Math.round(x.w) + ' W' : ''})`).join(', ')}.` + (nieuw.length ? ' Toegevoegd: tik op Bewaar.' : ' Staat al in de lijst.')
+      : `Geen nieuwe omvormer gevonden op poort ${d.poort}` + (d.bekend.length ? ` (al ingesteld: ${d.bekend.join(', ')})` : '') + '. Staat Modbus TCP aan op de omvormer (SetApp → Site Communication)?';
+  } catch (err) { $('#se-melding').textContent = 'Zoeken lukt nu niet.'; }
+  e.target.textContent = 'Zoek omvormers'; e.target.disabled = false;
+};

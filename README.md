@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.67.0: SolarEdge: omvormers zoeken op het netwerk (Modbus TCP, SunSpec)
 - v1.66.0: back-up: reden van een geweigerde login tonen, meteen opnieuw proberen met Nu back-up, back-upgebruiker logt in via File Station
 - v1.65.0: netwerkinstellingen op een eigen tabblad
 - v1.64.0: gezichten: laatst gezien 7 dagen bewaard (ook na herstart), logboek van elke keer kijken, ook de foto van de deurbel

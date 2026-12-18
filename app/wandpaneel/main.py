@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.66.0"
+VERSIE = "1.67.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -2014,6 +2014,45 @@ async def tv_zoeken(request: Request):
     res = await asyncio.gather(*(een(f"{_net(request)}.{i}") for i in range(1, 255)))
     return {"tvs": [r for r in res if r]}
 
+
+@app.get("/api/admin/solaredge/zoeken")
+async def solaredge_zoeken(request: Request):
+    """SolarEdge-omvormers op het netwerk: Modbus TCP (poort van de instellingen, standaard 1502) met SunSpec-kop
+    "SunS" en fabrikant SolarEdge (alleen lezen). Omvormers die al zijn ingesteld worden niet aangesproken
+    (een SolarEdge accepteert maar één Modbus-verbinding tegelijk)."""
+    eis_admin(request)
+    from .solaredge import lees_registers, ontleden, START, AANTAL
+    se = cfg["bronnen"].get("solaredge") or {}
+    poort, eenheid = int(se.get("poort") or 1502), int(se.get("eenheid") or 1)
+    bekend = [h for h in re.split(r"[\s,;]+", se.get("host", "")) if h]
+
+    async def open_(ip):
+        try:
+            _, w = await asyncio.wait_for(asyncio.open_connection(ip, poort), 1)
+            w.close()
+            return ip
+        except Exception:                           # noqa: BLE001
+            return None
+
+    def tekst(regs):
+        return b"".join(r.to_bytes(2, "big") for r in regs).split(b"\0")[0].decode(errors="ignore").strip()
+
+    async def omvormer(ip):
+        try:
+            kop = await lees_registers(ip, poort, eenheid, 40000, 36, timeout=3)
+            if kop[0:2] != [0x5375, 0x6E53]:           # "SunS"
+                return None
+            fabrikant, model = tekst(kop[4:20]), tekst(kop[20:36])
+            await asyncio.sleep(.3)
+            w = ontleden(await lees_registers(ip, poort, eenheid, START, AANTAL, timeout=3))
+            return {"host": ip, "fabrikant": fabrikant, "model": model, "w": w["zon"], "status": w["zon_status"],
+                    "solaredge": "solaredge" in fabrikant.lower()}
+        except Exception:                           # noqa: BLE001 – ander Modbus-apparaat
+            return None
+    kandidaten = [ip for ip in await asyncio.gather(*(open_(f"{_net(request)}.{i}") for i in range(1, 255)))
+                  if ip and ip not in bekend]
+    gevonden = [r for r in await asyncio.gather(*(omvormer(ip) for ip in kandidaten)) if r]
+    return {"poort": poort, "bekend": bekend, "omvormers": gevonden}
 
 @app.get("/api/admin/anker/zoeken")
 async def anker_zoeken(request: Request):

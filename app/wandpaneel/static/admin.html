@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.66.0">
-<link rel="stylesheet" href="/static/style.css?v=1.66.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.67.0">
+<link rel="stylesheet" href="/static/style.css?v=1.67.0">
 </head>
 <body>
 <div class="admin">
@@ -184,6 +184,7 @@
       <div class="rij"><label for="se-host">IP-adres(sen)</label><input type="text" id="se-host" placeholder="192.168.2.x, 192.168.2.y"></div>
       <div class="rij"><label for="se-poort">Poort</label><input type="number" id="se-poort" min="1" max="65535"></div>
       <div class="rij"><label for="se-eenheid">Apparaat-id</label><input type="number" id="se-eenheid" min="1" max="247"></div>
+      <div class="rij"><button type="button" class="knop grijs klein" id="se-zoek">Zoek omvormers</button><span class="sub" id="se-melding"></span></div>
       <div id="st-solaredge"></div>
     </div>
     <p class="voet">Live zonnestroom, lokaal via Modbus TCP. Laat de installateur (of de SetApp) op de omvormer <b>Modbus TCP</b> aanzetten: poort 1502, apparaat-id 1. Daarna hier het IP-adres van de omvormer invullen; meerdere omvormers scheiden met een komma (ze worden opgeteld).</p>
@@ -494,8 +495,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.66.0"></script>
-<script src="/static/admin.js?v=1.66.0"></script>
-<script src="/static/automatisering.js?v=1.66.0"></script>
+<script src="/static/i18n.js?v=1.67.0"></script>
+<script src="/static/admin.js?v=1.67.0"></script>
+<script src="/static/automatisering.js?v=1.67.0"></script>
 </body>
 </html>
