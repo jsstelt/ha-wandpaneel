@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.82.0: plugin Picnic: volgende bezorging, verwachte aankomst, melding als de bezorger er bijna is, triggers voor Automatisering
 - v1.81.0: Lampen ordenen werkt weer (pijlen werden door de ordenmodus van de pagina afgevangen)
 - v1.80.0: Verlichting: ook een venster per kamer (helderheid, kleur, wittint)
 - v1.79.0: Verlichting: tik op een lamp voor helderheid, kleur (kleurlampen) en wittint

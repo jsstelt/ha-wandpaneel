@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.81.0">
-<link rel="stylesheet" href="/static/style.css?v=1.81.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.82.0">
+<link rel="stylesheet" href="/static/style.css?v=1.82.0">
 </head>
 <body>
 <div class="admin">
@@ -345,6 +345,19 @@
     <p class="voet">Via de cloud van de Sure Petcare-app (SureFlap-kattenluik met hub). Sure Petcare heeft geen officiële koppeling, dus dit kan stoppen als zij hun dienst veranderen. Vul je account in en tik op Bewaar; het paneel logt dan zelf in. Komt een kat binnen, dan verschijnt er een melding op het dashboard. Alles staat alleen op de server.</p>
     </section>
 
+    <section data-plugin="picnic">
+    <h2>Picnic</h2>
+    <div class="card">
+      <div class="rij"><label for="pc-email">E-mail</label><input type="text" id="pc-email" autocomplete="off" placeholder="Picnic-account"></div>
+      <div class="rij"><label for="pc-pw">Wachtwoord</label><input type="password" id="pc-pw" autocomplete="new-password" placeholder="vereist"></div>
+      <div class="rij"><span class="sub" id="pc-ingelogd"></span><button type="button" class="knop klein" id="pc-in">Inloggen</button><button type="button" class="knop klein grijs" id="pc-uit" hidden>Uitloggen</button></div>
+      <div class="rij" id="pc-coderij" hidden><label for="pc-code">Code uit de sms</label><input type="text" id="pc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="bv. 123456"><button type="button" class="knop klein" id="pc-codeknop">Bevestigen</button></div>
+      <div class="melding" id="pc-melding"></div>
+      <div id="st-pc"></div>
+    </div>
+    <p class="voet">Via de cloud van de Picnic-app; alleen lezen, het paneel bestelt of wijzigt niets. Zet de plugin aan en druk op <b>Bewaar</b>, vul je account in en tik op <b>Inloggen</b>. Picnic stuurt dan meestal een sms-code; vul die hier in. Daarna blijft het paneel ingelogd. Op de dag van bezorging kijkt het elke minuut naar de verwachte aankomst en meldt het als de bezorger er bijna is. Picnic heeft geen officiële koppeling, dus dit kan stoppen als zij hun app veranderen.</p>
+    </section>
+
     <section data-plugin="xsense">
     <h2>X-Sense</h2>
     <div class="card">
@@ -496,8 +509,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.81.0"></script>
-<script src="/static/admin.js?v=1.81.0"></script>
-<script src="/static/automatisering.js?v=1.81.0"></script>
+<script src="/static/i18n.js?v=1.82.0"></script>
+<script src="/static/admin.js?v=1.82.0"></script>
+<script src="/static/automatisering.js?v=1.82.0"></script>
 </body>
 </html>

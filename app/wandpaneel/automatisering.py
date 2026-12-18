@@ -114,7 +114,8 @@ def stand(sw, s, leden=None):
 
 
 TRIGGERS = ("tijd", "zon_op", "zon_onder", "auto_thuis", "auto_weg", "auto_vol", "kat_binnen", "kat_buiten", "deurbel",
-            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar", "camera_lijn", "gezicht")
+            "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar", "camera_lijn", "gezicht",
+            "picnic_bijna", "picnic_bezorgd")
 
 
 def schoon(d):
@@ -349,6 +350,9 @@ class Motor:
                 return None
             t = ((s.get("hue") or {}).get("tellers") or {})
             return t.get(f"{als['doel']}:{als.get('knop', '*')}:{als.get('druk', '*')}", 0)
+        if k in ("picnic_bijna", "picnic_bezorgd"):
+            p = s.get("picnic") or {}
+            return None if p.get("status") in (None, "uit") else (p.get("tellers") or {}).get(k[7:], 0)
         if k == "deurbel":
             return ((s.get("ezviz") or {}).get("bel") or {}).get("id")
         if k == "apparaat_klaar":

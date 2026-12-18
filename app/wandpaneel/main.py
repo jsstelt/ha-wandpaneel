@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.81.0"
+VERSIE = "1.82.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -48,6 +48,7 @@ async def levensloop(app):
     nas = asyncio.create_task(_nas_meldingen())    # NAS: schijf vol, schijf niet in orde, back-up mislukt
     gzt = asyncio.create_task(_gezicht_volgen())    # gezichtsherkenning: kijken bij lijn, beweging of aanbellen
     xs = asyncio.create_task(_xsense_meldingen())  # X-Sense: alarm meteen, batterij bijna leeg één keer per dag
+    pc = asyncio.create_task(_picnic_meldingen())  # Picnic: bezorger bijna hier, bezorgd
     bkp = asyncio.create_task(_nachtelijke_backup())  # elke nacht alle instellingen naar de NAS
     acc = asyncio.create_task(accusturing.lus(sturing, verzamelaar, cfg))   # thuisaccu sturen (als dat aan staat)
     blt = asyncio.create_task(belasting.lus(bewaker, verzamelaar, cfg))     # stekkers uit bij te veel afname
@@ -58,6 +59,7 @@ async def levensloop(app):
     lijn.cancel()
     nas.cancel()
     xs.cancel()
+    pc.cancel()
     gzt.cancel()
     bkp.cancel()
     acc.cancel()
@@ -404,6 +406,42 @@ async def _xsense_meldingen():
             raise
         except Exception as e:                      # noqa: BLE001
             logging.getLogger("wandpaneel.xsense").warning("X-Sense-meldingen: %s", e)
+
+
+async def _picnic_meldingen():
+    """Picnic: melding op het dashboard als de bezorger er bijna is (één keer per bezorging) en als hij bezorgd is."""
+    import time as _t
+    vorig = None
+    while True:
+        await asyncio.sleep(10)
+        try:
+            b = verzamelaar.bronnen.get("picnic")
+            if not b or not b.ok:
+                continue
+            t = dict(b.tellers)
+            if vorig is None:
+                vorig = t
+                continue
+            nieuw = []
+            if t["bijna"] > vorig["bijna"]:
+                v = b.waarden.get("volgende") or {}
+                wanneer = f" (verwacht {_t.strftime('%H:%M', _t.localtime(v['eta_van']))})" if v.get("eta_van") else ""
+                nieuw.append(("bijna", "De Picnic-bezorger is er bijna" + wanneer))
+            if t["bezorgd"] > vorig["bezorgd"]:
+                nieuw.append(("bezorgd", "Picnic heeft de boodschappen bezorgd"))
+            vorig = t
+            if not nieuw or ((cfg.get("uiterlijk") or {}).get("meldingen") or {}).get("picnic") is False:
+                continue
+            log_ = _meldinglog()
+            nu = int(_t.time())
+            for soort, tekst in nieuw:
+                log_.append({"id": f"picnic:{soort}:{nu}", "t": nu * 1000, "tekst": tekst, "sub": "Picnic", "ruw": "Picnic",
+                             "soort": "picnic", "ico": "auto"})
+            MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                      # noqa: BLE001
+            logging.getLogger("wandpaneel.picnic").warning("Picnic-meldingen: %s", e)
 
 
 # ── back-up van het hele paneel: alle instellingen van alle plugins (config.json, met wachtwoorden en sleutels),
@@ -833,6 +871,7 @@ def state():
         "gezicht": gezichten.staat(),
         "agenda": _adax_achtig("agenda"),
         "zeromouse": _adax_achtig("zeromouse"),
+        "picnic": _adax_achtig("picnic"),
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
         "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen")} | sturing.status
@@ -2104,6 +2143,37 @@ async def solaredge_zoeken(request: Request):
                   if ip and ip not in bekend]
     gevonden = [r for r in await asyncio.gather(*(omvormer(ip) for ip in kandidaten)) if r]
     return {"poort": poort, "bekend": bekend, "omvormers": gevonden}
+
+@app.post("/api/admin/picnic")
+async def picnic_inloggen(request: Request):
+    """Picnic: inloggen (stuurt meestal een sms-code), de code invullen of uitloggen. Body: {email, password} | {code} | {uit}."""
+    eis_admin(request)
+    b = verzamelaar.bronnen.get("picnic")
+    if not b:
+        raise HTTPException(400, "Zet eerst de plugin Picnic aan en druk op Bewaar")
+    body = await request.json()
+    p = cfg["bronnen"].setdefault("picnic", {})
+    try:
+        if body.get("uit"):
+            b.uitloggen()
+            return {"stap": "uit"}
+        if body.get("code"):
+            stap = await asyncio.to_thread(b.code, body["code"])
+        else:
+            if isinstance(body.get("email"), str) and body["email"].strip():
+                p["email"] = body["email"].strip()[:120]
+            if isinstance(body.get("password"), str) and body["password"] and body["password"] != "__ingevuld__":
+                p["password"] = body["password"]
+            if not p.get("email") or not p.get("password"):
+                raise RuntimeError("vul je e-mailadres en wachtwoord van Picnic in")
+            config.opslaan(cfg)
+            stap = await asyncio.to_thread(b.inloggen, p["email"], p["password"])
+    except Exception as e:                          # noqa: BLE001
+        raise HTTPException(400, f"Picnic: {e}"[:200])
+    if stap == "ok":
+        b.wekker.set()                              # meteen de bezorgingen ophalen
+    return {"stap": stap}
+
 
 @app.get("/api/admin/anker/zoeken")
 async def anker_zoeken(request: Request):

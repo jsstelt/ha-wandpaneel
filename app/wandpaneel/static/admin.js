@@ -26,6 +26,7 @@ const PLUGINS = [
   ['agenda', 'Google Agenda', 'Afspraken van vandaag op het dashboard, in plaats van het weer · iCal-adres'],
   ['xsense', 'X-Sense', 'Rook- en CO-melders: alarm, batterij en of ze bereikbaar zijn · cloud'],
   ['surepet', 'Sure Petcare', 'Kattenluik (SureFlap): wie is binnen of buiten · cloud'],
+  ['picnic', 'Picnic', 'Boodschappen: volgende bezorging en wanneer de bezorger er bijna is · cloud'],
   ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
   ['auto', 'Skoda en Volkswagen', 'Accu en bereik van de auto · cloud'],
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
@@ -421,7 +422,7 @@ async function laden() {
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
-  spTekenen(d.bronnen.surepet); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
+  spTekenen(d.bronnen.surepet); pcTekenen(d.bronnen.picnic); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -470,6 +471,7 @@ $('#opslaan').onclick = async () => {
       agenda: {aan: PLUGIN_AAN.agenda, ical: $('#ag-ical').value.trim() || '__ingevuld__'},
       xsense: {aan: PLUGIN_AAN.xsense, email: $('#xs-email').value.trim(), password: $('#xs-pw').value || '__ingevuld__'},
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
+      picnic: {aan: PLUGIN_AAN.picnic, email: $('#pc-email').value.trim(), password: $('#pc-pw').value || '__ingevuld__'},
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
         email: $('#au-email').value.trim(), password: $('#au-pw').value || '__ingevuld__', merk: $('#au-merk').value},
@@ -956,6 +958,27 @@ function spTekenen(st) {
   $('#sp-email').value = e.email || ''; $('#sp-pw').value = ''; $('#sp-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
   $('#st-sp').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {huisdieren: (st.waarden.dieren || []).map(p => p.naam + (p.binnen === true ? ' (binnen)' : p.binnen === false ? ' (buiten)' : '')), apparaten: (st.waarden.luiken || []).map(l => l.naam + (l.accu != null ? ' · accu ' + l.accu + ' %' : ''))} : {}}) : '';
 }
+function pcTekenen(st) {
+  const e = cfg.bronnen.picnic || {};
+  $('#pc-email').value = e.email || ''; $('#pc-pw').value = ''; $('#pc-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
+  $('#pc-ingelogd').textContent = e.token ? 'Ingelogd' : 'Nog niet ingelogd';
+  $('#pc-uit').hidden = !e.token;
+  const tijd = t => t ? new Date(t * 1000).toLocaleString('nl-NL', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+  $('#st-pc').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {bezorgingen: (st.waarden.bezorgingen || []).map(b => tijd(b.van) + (b.tot ? '–' + new Date(b.tot * 1000).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'}) : '') + (b.eta_van ? ' · verwacht ' + new Date(b.eta_van * 1000).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'}) : ''))} : {}}) : '';
+}
+async function pcStap(body, knop) {
+  knop.disabled = true; $('#pc-melding').textContent = 'Bezig…';
+  try {
+    const d = await api('/api/admin/picnic', {method: 'POST', body: JSON.stringify(body)});
+    if (d.stap === 'code') { $('#pc-coderij').hidden = false; $('#pc-code').value = ''; $('#pc-code').focus(); $('#pc-melding').textContent = 'Picnic heeft een sms-code gestuurd. Vul hem hieronder in.'; }
+    else if (d.stap === 'ok') { $('#pc-coderij').hidden = true; $('#pc-melding').textContent = 'Ingelogd. De bezorgingen verschijnen zo.'; cfg.bronnen.picnic = {...(cfg.bronnen.picnic || {}), token: '__ingevuld__'}; $('#pc-ingelogd').textContent = 'Ingelogd'; $('#pc-uit').hidden = false; $('#pc-pw').value = ''; }
+    else if (d.stap === 'uit') { $('#pc-melding').textContent = 'Uitgelogd.'; cfg.bronnen.picnic = {...(cfg.bronnen.picnic || {}), token: ''}; $('#pc-ingelogd').textContent = 'Nog niet ingelogd'; $('#pc-uit').hidden = true; }
+  } catch (err) { $('#pc-melding').textContent = err.message; }
+  knop.disabled = false;
+}
+$('#pc-in').onclick = e => pcStap({email: $('#pc-email').value.trim(), password: $('#pc-pw').value || '__ingevuld__'}, e.target);
+$('#pc-codeknop').onclick = e => pcStap({code: $('#pc-code').value.trim()}, e.target);
+$('#pc-uit').onclick = e => { if (confirm('Uitloggen bij Picnic?')) pcStap({uit: true}, e.target); };
 function xsTekenen(st) {
   const e = cfg.bronnen.xsense || {};
   $('#xs-email').value = e.email || ''; $('#xs-pw').value = ''; $('#xs-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
@@ -1114,6 +1137,7 @@ const MELDINGSOORTEN = [
   ['vaat', 'Vaatwasser klaar', ''],
   ['zeromouse', 'Kattenfoto (ZeroMOUSE)', 'Foto op de plek van klok en weer als de kat binnenkomt'],
   ['bambu', '3D-print klaar of mislukt', 'Bambu Lab-printer'],
+  ['picnic', 'Picnic', 'De bezorger is er bijna, en de boodschappen zijn bezorgd'],
   ['automatisering', 'Meldingen uit Automatisering', 'De actie "Melding op het dashboard"'],
 ];
 function meldingKeuzeTekenen() {

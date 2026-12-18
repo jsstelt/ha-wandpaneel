@@ -549,7 +549,7 @@ const PAGINAS = [
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length || tapoStekkers(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
-  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit') || (s.tv && s.tv.status !== 'uit') || (s.nas && s.nas.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
+  {id: 'stofzuiger', naam: 'Overig', ico: 'robot', kleur: '#5e5ce6', toon: s => (s.roborock && s.roborock.status !== 'uit') || (s.auto && s.auto.status !== 'uit') || (s.surepet && s.surepet.status !== 'uit') || (s.zeromouse && s.zeromouse.status !== 'uit') || (s.bambu && s.bambu.status !== 'uit') || (s.tv && s.tv.status !== 'uit') || (s.nas && s.nas.status !== 'uit') || (s.picnic && s.picnic.status !== 'uit')},   // auto en stofzuigers   // ook tijdens het (opnieuw) verbinden blijven tonen
   {id: 'beveiliging', naam: 'Beveiliging', ico: 'schild', kleur: '#30d158', toon: s => (s.cameras && s.cameras.status !== 'uit') || (s.ezviz && s.ezviz.status !== 'uit') || (s.jablotron && s.jablotron.status !== 'uit' && ((s.jablotron.secties || []).length || s.jablotron.fout)) || (s.xsense && s.xsense.status !== 'uit')},
 ];
 let PAGINA = (location.hash.slice(1) || localStorage.getItem('pagina') || 'overzicht');
@@ -1581,11 +1581,27 @@ function overigPagina(s) {
   const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
   // blokken; met de knop Volgorde te verschuiven (lijst "overig", opgeslagen op de server)
   const blokken = volgordeToepassen('overig', [
-    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'nas', h: nasKaart(s)},
+    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'nas', h: nasKaart(s)}, {id: 'picnic', h: picnicKaart(s)},
     {id: 'stofzuigers', h: rr ? '<h2>Stofzuigers</h2>' + stofzuigerPagina(s) : '', breed: true}].filter(b => b.h));
   const h = blokken.map(b => `<section class="ov-blok${b.breed ? ' breed' : ''}" data-vk="${b.id}">${b.h}</section>`).join('');
   if (h) return `<div class="ov-raster" data-vl="overig">${h}</div>`;
   return h || leeg('Nog geen gegevens van de auto.');
+}
+// Picnic: volgende bezorging (tijdvak, verwachte aankomst, bijna hier)
+function picnicKaart(s) {
+  const p = s.picnic; if (!p || p.status === 'uit') return '';
+  if (p.status === 'fout' && !(p.bezorgingen || []).length) return '<h2>Picnic</h2>' + leeg('Picnic: ' + esc(p.fout));
+  const l = p.bezorgingen || [];
+  if (!l.length) return '<h2>Picnic</h2><div class="kaarten"><div class="kaart"><div class="kaartrij">' + icoon('auto', '#8e8e93') + '<div><b>Geen bezorging gepland</b><div class="sub">Picnic</div></div></div></div></div>';
+  const uur = t => klokTijd(t * 1000);
+  const dag = t => { const d = new Date(t * 1000), v = new Date(); const m = new Date(v); m.setDate(v.getDate() + 1);
+    return d.toDateString() === v.toDateString() ? 'Vandaag' : d.toDateString() === m.toDateString() ? 'Morgen' : d.toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {weekday: 'long', day: 'numeric', month: 'short'}); };
+  return '<h2>Picnic</h2><div class="kaarten">' + l.slice(0, 2).map(b => {
+    const kl = b.bijna ? '#ff375f' : b.eta_van ? '#30d158' : '#e1251b';
+    const regel = b.bijna ? 'De bezorger is er bijna' + (b.eta_van ? ' (± ' + uur(b.eta_van) + ')' : '')
+      : b.eta_van ? 'Verwacht ' + uur(b.eta_van) + (b.eta_tot && b.eta_tot !== b.eta_van ? '–' + uur(b.eta_tot) : '') : (b.artikelen ? b.artikelen + ' artikelen' : 'Besteld');
+    return `<div class="kaart"><div class="kaartrij">${icoon('auto', kl)}<div><b>${b.van ? dag(b.van) + ' ' + uur(b.van) + (b.tot ? '–' + uur(b.tot) : '') : 'Bezorging'}</b><div class="sub">${esc(regel)}</div></div></div></div>`;
+  }).join('') + '</div>';
 }
 // huisdieren (Sure Petcare): binnen of buiten en sinds wanneer
 function huisdierKaarten(s) {
@@ -1979,7 +1995,7 @@ const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]
 const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}');
 // soort van een melding (voor de schuifjes) uit het begin van de id
 const meldingSoort = id => { const p = String(id).split(':')[0];
-  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu'].includes(p) ? p : 'automatisering'); };
+  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu', 'picnic'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null, MELDING_NAAR_LOG = [], MELDING_LOG_START = false;
@@ -2056,7 +2072,7 @@ function meldingenZoeken(s) {
 }
 // elk product een eigen kleur voor het bolletje
 const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
-  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', gezicht: '#bf5af2', nas: '#ff9f0a', automatisering: '#5e5ce6'};
+  was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', gezicht: '#bf5af2', picnic: '#e1251b', nas: '#ff9f0a', automatisering: '#5e5ce6'};
 // tweede regel: eerst de tijd (van een andere dag met datum: '12 dec 14:18'), daarna de rest
 function meldingSub(m) {
   const rest = String(m.sub || '').split(' · ').filter(x => x && !/^om \d\d?:\d\d$/.test(x)).join(' · ');

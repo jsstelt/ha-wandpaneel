@@ -45,6 +45,8 @@ STANDAARD = {
         "agenda": {"aan": False, "ical": "", "interval": 600},
         # ZeroMOUSE (prooidetectie kattenluik), cloud van de app; alleen lezen
         "zeromouse": {"aan": False, "email": "", "password": "", "interval": 20},
+        # Picnic (boodschappen): volgende bezorging en wanneer de bezorger er bijna is; token na inloggen met sms-code
+        "picnic": {"aan": False, "email": "", "password": "", "token": "", "apparaat": ""},
         # Bambu Lab-printer lokaal (MQTT, LAN): IP-adres, serienummer en toegangscode van het printerscherm
         "bambu": {"aan": False, "host": "", "serie": "", "toegangscode": ""},
         "xsense": {"aan": False, "email": "", "password": "", "interval": 60},
