@@ -2374,10 +2374,12 @@ function bijwerken(s) {
         if (c != null && W >= NIVEAU[c][0] * .85 && (!NIVEAU[c + 1] || W < NIVEAU[c + 1][0] * 1.15)) return;   // speling rond de grens
         f.dataset.niveau = n;
         const st = f.querySelector('.stip'), gat = NIVEAU[n][1], p = 7 + gat;
-        st.style.strokeDasharray = `7 ${gat}`; st.style.setProperty('--p', p);
+        st.style.strokeDasharray = `7 ${gat}`; st.style.setProperty('--p', p); st.style.animationName = 'stroomlijn' + n;   // vaste keyframes per stand
         st.style.animationDuration = (p / 15).toFixed(2) + 's';                                     // zelfde snelheid als de bolletjes
       });
-    }
+    } else sc.querySelectorAll('.flow[data-niveau]').forEach(f => {          // terug naar bolletjes: eigen stijl van de lijntjes weg
+      delete f.dataset.niveau; const st = f.querySelector('.stip'); st.style.animationName = st.style.strokeDasharray = st.style.animationDuration = '';
+    });
     sc.querySelector('[data-v=soc]').textContent = 'Accu ' + (w.accu_soc == null ? '–' : Math.round(w.accu_soc) + ' %');
     for (const k of ['zon', 'huis', 'accu', 'net']) sc.querySelector(`[data-v=${k}]`).textContent = watt(w[k]);
   }
