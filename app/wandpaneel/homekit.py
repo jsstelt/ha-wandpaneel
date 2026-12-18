@@ -161,7 +161,23 @@ class Brug:
         br.set_info_service(manufacturer="Wandpaneel", model="Brug", serial_number="wandpaneel")
         s = self.staat()
         bekend = {a["id"]: a for a in apparaten(s, self.motor)}
-        for aid in self.ik.get("apparaten") or []:
+        gekozen = []
+        for aid in self.ik.get("apparaten") or []:                       # oude X-Sense-id zonder basisstation: alle melders met dat nummer
+            if aid.startswith("xsense:") and aid not in bekend and "-" not in aid:
+                gekozen += [k for k in bekend if k.startswith("xsense:") and k.endswith("-" + aid[7:])]
+            else:
+                gekozen.append(aid)
+        gekozen = list(dict.fromkeys(gekozen))
+        if gekozen != (self.ik.get("apparaten") or []) and any(k.startswith("xsense:") and "-" in k for k in bekend):
+            self.ik["apparaten"] = gekozen                                 # omgezet: zo bewaren
+            try:
+                from . import config
+                config.opslaan(self.cfg)
+            except Exception:                                              # noqa: BLE001
+                pass
+        for aid in gekozen:
+            if aid in self.acc:
+                continue
             if aid.startswith(EIGEN) and not self.ik.get("hue_tado"):
                 continue
             a = bekend.get(aid)

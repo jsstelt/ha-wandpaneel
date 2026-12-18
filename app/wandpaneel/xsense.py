@@ -72,7 +72,8 @@ class XSense(Bron):
                     soort = getattr(d.entity_type, "value", None) or ""
                     bat = w.get("batInfo")
                     melders.append({
-                        "id": d.sn, "naam": d.name or d.type, "type": d.type, "soort": soort,
+                        "id": f"{st.sn}-{d.sn}",                    # melder-nummers beginnen per basisstation bij 1
+                        "naam": d.name or d.type, "type": d.type, "soort": soort,
                         "soortnaam": SOORT.get(soort, "Melder"), "kamer": kamers.get(str(d.room_id or "")),
                         "station": st.name, "online": d.online is not False,
                         "alarm": bool(w.get("alarmStatus")),
