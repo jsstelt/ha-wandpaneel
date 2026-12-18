@@ -28,7 +28,7 @@ const auLijst = soort => ((AU.opties || {})[soort] || []).map(x => [x.id, x.naam
 const auGetal = (pad, waarde, attr = '') => `<input type="number" data-au="${pad}" value="${waarde ?? ''}" ${attr}>`;
 
 // accessoire = soort + apparaat in één keuzelijst, per groep
-const AU_GROEPEN = [['scene', 'Scènes van het paneel'], ['hue_scene', 'Hue-scènes'], ['hue', 'Lampen (Hue)'], ['stekker', 'Stekkers'], ['jablotron', 'Jablotron'], ['muziek', 'Muziek'],
+const AU_GROEPEN = [['scene', 'Scènes van het paneel'], ['hue_scene', 'Hue-scènes'], ['hue', 'Lampen (Hue)'], ['stekker', 'Stekkers'], ['jablotron', 'Jablotron'], ['muziek', 'Muziek'], ['tv', 'Tv'],
   ['tado', 'tado°'], ['adax', 'Adax'], ['stofzuiger', 'Stofzuiger']];
 const AU_OVERIG = [['melding', 'Melding op het dashboard'], ['wacht', 'Even wachten']];
 function auAccLijst(s) { return s === 'scene' ? AU.scenes.filter(x => x.id).map(x => [x.id, x.naam]) : auLijst(s); }
@@ -66,6 +66,8 @@ function auActieHtml(a, pad, i) {
     + `<label class="klein">volume ${auGetal(p + '.volume', a.volume, 'min="0" max="100" placeholder="–"')}</label>`;
   else if (s === 'tado' || s === 'adax') velden = auKeuze(p + '.stand', a.stand, s === 'tado' ? [['temp', 'temperatuur'], ['uit', 'uit'], ['schema', 'terug naar schema']] : [['temp', 'temperatuur'], ['aan', 'aan'], ['uit', 'uit']])
     + ((a.stand || 'temp') === 'temp' ? `<label class="klein">${auGetal(p + '.temp', a.temp ?? 20, 'min="5" max="30" step="0.5"')} °C</label>` : '');
+  else if (s === 'tv') velden = auKeuze(p + '.actie', a.actie || 'aan', [['aan', 'aan'], ['uit', 'uit (stand-by)'], ['dempen', 'geluid uit/aan'], ['pauze', 'pauze/afspelen'], ['harder', 'harder'], ['zachter', 'zachter'], ['app', 'app openen']])
+    + (a.actie === 'app' ? auKeuze(p + '.app', a.app, auLijst('tv_apps'), auLijst('tv_apps').length ? 'Kies een app' : 'Zet de tv een keer aan') : '');
   else if (s === 'stofzuiger') velden = auKeuze(p + '.actie', a.actie, [['start', 'start'], ['dock', 'terug naar dock'], ['pauze', 'pauze'], ['stop', 'stop']]);
   else if (s === 'melding') velden = `<input type="text" data-au="${p}.tekst" value="${esc(a.tekst || '')}" placeholder="bv. De kat is binnen" maxlength="120">`;
   else if (s === 'wacht') velden = `<label class="klein">${auGetal(p + '.sec', a.sec ?? 10, 'min="1" max="3600"')} seconden</label>`;
@@ -86,6 +88,7 @@ function auActieTekst(a) {
   if (['hue', 'stekker', 'jablotron'].includes(a.soort)) return `${n} ${a.aan ? 'aan' + (a.soort === 'hue' && a.bri ? ' ' + Math.round(a.bri / 2.54) + '%' : '') : 'uit'}`;
   if (a.soort === 'muziek') return `${n} ${({play: 'afspelen', pause: 'pauze', next: 'volgende'})[a.actie || 'play']}`;
   if (a.soort === 'tado' || a.soort === 'adax') return `${n} ${(a.stand || 'temp') === 'temp' ? (a.temp ?? 20) + ' °C' : a.stand}`;
+  if (a.soort === 'tv') return `tv ${a.actie === 'app' ? (auNaamVan('tv_apps', a.app) || 'app') : ({aan: 'aan', uit: 'uit', dempen: 'geluid uit/aan', pauze: 'pauze', harder: 'harder', zachter: 'zachter'})[a.actie || 'aan']}`;
   if (a.soort === 'stofzuiger') return `${n} ${a.actie || 'start'}`;
   return a.soort === 'hue_scene' ? 'Hue-scène ' + n : n;
 }
@@ -260,6 +263,7 @@ function auWijzig(e) {
     if (soort === 'muziek') { nieuw.actie = oud.soort === soort ? oud.actie || 'play' : 'play'; if (oud.soort === soort && oud.volume != null) nieuw.volume = oud.volume; }
     if (soort === 'tado' || soort === 'adax') { nieuw.stand = 'temp'; nieuw.temp = 20; if (oud.soort === soort) Object.assign(nieuw, {stand: oud.stand || 'temp', temp: oud.temp ?? 20}); }
     if (soort === 'stofzuiger') nieuw.actie = 'start';
+    if (soort === 'tv') nieuw.actie = oud.soort === 'tv' ? oud.actie || 'aan' : 'aan';
     if (soort === 'wacht') nieuw.sec = 10;
     o[k] = nieuw; auTekenen(); return auBewaren();
   }
@@ -291,7 +295,7 @@ function auWijzig(e) {
     if (a) o.schakel = {soort: a.soort, doel: a.doel};
   }
   if (k === 'naam' && el.value.trim() === '') o[k] = '';
-  if (k === 'soort' || k === 'stand' || k === 'type' || (k === 'aan' && el.tagName === 'SELECT') || /^regels\.\d+\.aan$/.test(pad)) auTekenen();
+  if (k === 'soort' || k === 'stand' || k === 'type' || (k === 'actie' && o.soort === 'tv') || (k === 'aan' && el.tagName === 'SELECT') || /^regels\.\d+\.aan$/.test(pad)) auTekenen();
   auBewaren();
 }
 $('#au-inhoud').addEventListener('change', auWijzig);

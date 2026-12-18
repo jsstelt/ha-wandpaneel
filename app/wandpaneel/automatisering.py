@@ -70,6 +70,11 @@ def _actie_schoon(a):
             uit["temp"] = _getal(a.get("temp"), 20, 5, 30)
     elif s == "stofzuiger":
         uit.update(doel=_tekst(a.get("doel"), 80), actie=a.get("actie") if a.get("actie") in ("start", "dock", "pauze", "stop") else "start")
+    elif s == "tv":
+        act = a.get("actie") if a.get("actie") in ("aan", "uit", "dempen", "pauze", "harder", "zachter", "app") else "aan"
+        uit.update(doel="tv", actie=act)
+        if act == "app":
+            uit["app"] = _tekst(a.get("app"), 120)
     elif s in ("scene", "hue_scene"):
         uit["doel"] = _tekst(a.get("doel"), 40)
     elif s == "melding":
@@ -194,6 +199,19 @@ class Motor:
         elif s == "scene":
             if diepte < 3:
                 await self.scene(a.get("doel"), diepte + 1)
+        elif s == "tv":
+            bron = b("tv")
+            if not bron:
+                raise RuntimeError("de tv staat uit in Plugins")
+            act = a.get("actie")
+            if act in ("aan", "uit"):
+                await bron.bedienen(v.sessie, act)
+            elif act == "app":
+                if not bron.apps:
+                    raise RuntimeError("apps van de tv nog niet bekend (zet de tv een keer aan)")
+                await bron.bedienen(v.sessie, "app", a.get("app"))
+            else:
+                await bron.bedienen(v.sessie, "toets", {"dempen": "Mute", "pauze": "PlayPause", "harder": "VolumeUp", "zachter": "VolumeDown"}[act])
         elif s == "hue_scene":
             bron = b("hue")
             if not bron:
