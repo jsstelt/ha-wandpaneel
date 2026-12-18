@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.63.0">
-<link rel="stylesheet" href="/static/style.css?v=1.63.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.64.0">
+<link rel="stylesheet" href="/static/style.css?v=1.64.0">
 </head>
 <body>
 <div class="admin">
@@ -468,7 +468,9 @@
     <div class="card"><div class="rij"><input type="text" id="gz-naam" placeholder="Naam, bv. Emma" maxlength="40" aria-label="Naam van de nieuwe persoon"><button type="button" class="knop klein" id="gz-nieuw">+ Persoon</button></div></div>
     <h2>Laatst gezien</h2>
     <div id="gz-recent"></div>
-    <p class="voet">Voeg per persoon een paar gezichten toe: kies ze bij Laatst gezien (beelden van de voordeurcamera werken het best), of upload een foto. Onbekende gezichten blijven alleen in het geheugen, hooguit 24 uur, en verdwijnen bij een herstart. Gebruik dit voor licht, muziek en meldingen, niet om een deur of het alarm te openen. In Automatisering kies je "Persoon herkend bij de voordeur".</p>
+    <h2>Wanneer heeft het paneel gekeken</h2>
+    <div id="gz-log"></div>
+    <p class="voet">Voeg per persoon een paar gezichten toe: kies ze bij Laatst gezien (beelden van de voordeurcamera werken het best), of upload een foto. Laatst geziene gezichten (ook van onbekenden) worden 7 dagen bewaard op deze server en daarna gewist. Bij aanbellen kijkt het paneel ook naar de foto van de deurbel zelf. Gebruik dit voor licht, muziek en meldingen, niet om een deur of het alarm te openen. In Automatisering kies je "Persoon herkend bij de voordeur".</p>
   </div>
   <div id="tab-homekit" hidden>
     <h2>Apple Woning</h2>
@@ -490,8 +492,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.63.0"></script>
-<script src="/static/admin.js?v=1.63.0"></script>
-<script src="/static/automatisering.js?v=1.63.0"></script>
+<script src="/static/i18n.js?v=1.64.0"></script>
+<script src="/static/admin.js?v=1.64.0"></script>
+<script src="/static/automatisering.js?v=1.64.0"></script>
 </body>
 </html>

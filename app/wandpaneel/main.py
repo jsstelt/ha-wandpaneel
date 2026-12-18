@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.63.0"
+VERSIE = "1.64.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1542,16 +1542,40 @@ async def _gezicht_kijken(bron):
         if not url:
             jpg = await cams.beeld(verzamelaar.sessie, c["id"], 0)
         herkend = await asyncio.to_thread(gezichten.scan, url, jpg, bron)
-        if herkend and gezichten.cfg.get("melding", True) is not False:
-            log_ = _meldinglog()
-            nu = int(_t.time())
-            for naam in herkend:
-                log_.append({"id": f"gezicht:{naam}:{nu}", "t": nu * 1000, "tekst": f"{naam} bij de voordeur",
-                             "ruw": c.get("naam") or "Voordeur", "soort": "gezicht", "ico": "camera"})
-            MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
+        _gezicht_melden(herkend, c.get("naam") or "Voordeur")
         return herkend
     finally:
         gezichten.bezig = False
+
+
+def _gezicht_melden(herkend, waar):
+    import json
+    import time as _t
+    if not herkend or gezichten.cfg.get("melding", True) is False:
+        return
+    log_ = _meldinglog()
+    nu = int(_t.time())
+    for naam in herkend:
+        log_.append({"id": f"gezicht:{naam}:{nu}", "t": nu * 1000, "tekst": f"{naam} bij de voordeur",
+                     "ruw": waar, "soort": "gezicht", "ico": "camera"})
+    MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
+
+
+async def _gezicht_deurbel(bid):
+    """Na het aanbellen: de foto van de deurbel zelf (EZVIZ, recht van voren) ook bekijken, zodra hij binnen is."""
+    for _ in range(45):
+        await asyncio.sleep(2)
+        f = _bel_bestand(bid, ez=True)
+        if f.is_file():
+            while gezichten.bezig:
+                await asyncio.sleep(1)
+            gezichten.bezig = True
+            try:
+                herkend = await asyncio.to_thread(gezichten.scan, None, f.read_bytes(), "deurbel")
+            finally:
+                gezichten.bezig = False
+            _gezicht_melden(herkend, "Deurbel")
+            return
 
 
 async def _gezicht_volgen():
@@ -1576,6 +1600,8 @@ async def _gezicht_volgen():
                 continue
             bron = "aanbellen" if nu[2] != vorige[2] else "lijn" if nu[0] != vorige[0] else "beweging"
             vorige, laatst = nu, _t.time()
+            if bron == "aanbellen" and nu[2]:
+                asyncio.create_task(_gezicht_deurbel(nu[2]))
             await _gezicht_kijken(bron)
         except asyncio.CancelledError:
             raise

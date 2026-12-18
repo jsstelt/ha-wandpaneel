@@ -1177,7 +1177,7 @@ function tapoTekenen() {
 }
 // ── Gezichten: herkenning bij de voordeur (alleen op x86), personen en laatst geziene gezichten ──
 let GZ = null;
-const GZ_BRON = {lijn: 'over de lijn', beweging: 'beweging', aanbellen: 'aanbellen', handmatig: 'Nu kijken'};
+const GZ_BRON = {lijn: 'over de lijn', beweging: 'beweging', aanbellen: 'aanbellen', deurbel: 'foto deurbel', handmatig: 'Nu kijken'};
 async function gzLaden() {
   try { GZ = await api('/api/admin/gezicht'); } catch (e) { return melding('#gz-meldingtekst', e.message, false); }
   gzTekenen();
@@ -1206,7 +1206,8 @@ function gzTekenen() {
       <small>${new Date(r.tijd * 1000).toLocaleString('nl-NL', {weekday: 'short', hour: '2-digit', minute: '2-digit'})} · ${GZ_BRON[r.bron] || r.bron}</small>
       <b>${r.naam ? esc(r.naam) + ` <small class="sub">${Math.round(r.score * 100)}%</small>` : 'Onbekend'}</b>
       ${d.personen.length ? `<select data-gz-koppel="${r.id}"><option value="">Toevoegen aan…</option>${opties}</select>` : ''}</div>`).join('')}</div>`
-    : '<div class="card"><div class="rij"><small class="sub">Nog geen gezichten gezien in de laatste 24 uur. Ga voor de deur staan en tik op Nu kijken.</small></div></div>';
+    : '<div class="card"><div class="rij"><small class="sub">Nog geen gezichten gezien in de laatste 7 dagen. Ga voor de deur staan en tik op Nu kijken.</small></div></div>';
+  $('#gz-log').innerHTML = (d.scans || []).length ? '<div class="card">' + d.scans.map(s => `<div class="rij"><span>${new Date(s.tijd * 1000).toLocaleString('nl-NL', {weekday: 'short', hour: '2-digit', minute: '2-digit'})} · ${GZ_BRON[s.bron] || s.bron}</span><small class="sub">${s.beelden} beeld${s.beelden === 1 ? '' : 'en'}, ${s.gezichten} gezicht${s.gezichten === 1 ? '' : 'en'}${s.herkend && s.herkend.length ? ' · ' + esc(s.herkend.join(', ')) : ''}</small></div>`).join('') + '</div>' : '<div class="card"><div class="rij"><small class="sub">Nog niet gekeken.</small></div></div>';
 }
 $('#gz-aan').onchange = e => gzPost({aan: e.target.checked}, e.target.checked ? 'Gezichtsherkenning staat aan.' : 'Gezichtsherkenning staat uit.');
 $('#gz-melding').onchange = e => gzPost({melding: e.target.checked});

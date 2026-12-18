@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.64.0: gezichten: laatst gezien 7 dagen bewaard (ook na herstart), logboek van elke keer kijken, ook de foto van de deurbel
 - v1.63.0: stroomlijntjes in de tekening bewegen ook in Safari (iPad/iPhone): vaste keyframes per stand
 - v1.62.0: Energie: dag terug (tot een week), week- en maandoverzicht met totalen; Tapo-stekkers niet meer op de HomeWizard-pagina
 - v1.61.0: back-up naar de NAS met een eigen gebruiker en wachtwoord; tabbladen bij Instellingen in twee rijen

@@ -3,7 +3,9 @@
 Alleen op x86 (NUC): op een Raspberry Pi zit OpenCV niet in het image en staat deze functie uit.
 - Wanneer kijken: iemand over de lijn, beweging of aanbellen bij de voordeur → een paar seconden van de hoofdstream bekijken.
 - Personen: per persoon een paar gezichten (kenmerken van 128 getallen + een kleine uitsnede); bewaard in /data/gezichten.
-- Onbekende gezichten blijven alleen in het geheugen (hooguit 30, na 24 uur weg), om ze bij Instellingen aan een persoon te koppelen.
+- Laatst geziene gezichten (ook onbekende) 7 dagen bewaard in /data/gezichten/recent (hooguit 150), om ze bij Instellingen
+  aan een persoon te koppelen; daarna weg. Ook een logboek van elke keer kijken (laatste 100).
+- Bij aanbellen ook de foto van de deurbel zelf (EZVIZ), die recht van voren kijkt.
 - Herkend → teller per persoon (voor Automatisering: "Persoon herkend bij de voordeur").
 Config (cfg["gezicht"]): {"aan": bool, "melding": bool, "drempel": float}.
 """
@@ -24,8 +26,11 @@ DETECTIE = MODELLEN / "face_detection_yunet_2023mar.onnx"
 HERKENNING = MODELLEN / "face_recognition_sface_2021dec.onnx"
 MAP = config.DATA / "gezichten"
 PERSONEN = MAP / "personen.json"
+RECENT = MAP / "recent"                 # uitsneden van laatst geziene gezichten + recent.json
+RECENT_DAGEN = 7
+RECENT_MAX = 150
 DREMPEL = 0.42                  # cosinus-gelijkenis (OpenCV adviseert 0,363; iets strenger tegen vergissingen)
-MIN_GROOTTE = 40                # kleinere gezichten (in pixels) zijn te onscherp om te herkennen
+MIN_GROOTTE = 32                # kleinere gezichten (in pixels) zijn te onscherp om te herkennen
 AFKOEL = 120                    # dezelfde persoon hooguit eens per 2 minuten
 
 
@@ -50,6 +55,8 @@ class Gezichten:
         self.laatste_scan = None                      # {"tijd", "bron", "beelden", "gezichten", "herkend": [namen]}
         self.fout = ""
         self.personen = self._laden()
+        self.scans = []                               # logboek: [{"tijd", "bron", "beelden", "gezichten", "herkend"}]
+        self._recent_laden()
 
     @property
     def cfg(self):
@@ -65,6 +72,41 @@ class Gezichten:
     def _bewaren(self):
         MAP.mkdir(parents=True, exist_ok=True)
         PERSONEN.write_text(json.dumps(self.personen))
+
+    def _recent_laden(self):
+        try:
+            d = json.loads((RECENT / "recent.json").read_text())
+            self.recent = [r for r in d.get("recent", []) if (RECENT / f"{r['id']}.jpg").is_file()]
+            for r in self.recent:
+                r["jpg"] = None                       # pas lezen als de beheerpagina hem opvraagt
+            self.scans = d.get("scans", [])
+            self.laatste_scan = self.scans[0] if self.scans else None
+        except Exception:                             # noqa: BLE001
+            pass
+
+    def _recent_bewaren(self):
+        nu = time.time()
+        houden = [r for r in self.recent if nu - r["tijd"] < RECENT_DAGEN * 86400][:RECENT_MAX]
+        weg = {r["id"] for r in self.recent} - {r["id"] for r in houden}
+        self.recent = houden
+        RECENT.mkdir(parents=True, exist_ok=True)
+        for r in houden:
+            f = RECENT / f"{r['id']}.jpg"
+            if r.get("jpg") and not f.is_file():
+                f.write_bytes(r["jpg"])
+        for i in weg:
+            (RECENT / f"{i}.jpg").unlink(missing_ok=True)
+        for f in RECENT.glob("*.jpg"):                # losse bestanden die nergens meer bij horen
+            if f.stem not in {r["id"] for r in houden}:
+                f.unlink(missing_ok=True)
+        meta = [{k: (v.tolist() if hasattr(v, "tolist") else v) for k, v in r.items() if k != "jpg"} for r in houden]
+        (RECENT / "recent.json").write_text(json.dumps({"recent": meta, "scans": self.scans[:100]}))
+
+    def _recent_jpg(self, r):
+        if r.get("jpg") is None:
+            f = RECENT / f"{r['id']}.jpg"
+            r["jpg"] = f.read_bytes() if f.is_file() else b""
+        return r["jpg"]
 
     def persoon(self, pid):
         return next((p for p in self.personen if p["id"] == pid), None)
@@ -109,8 +151,10 @@ class Gezichten:
         p, r = self.persoon(pid), next((x for x in self.recent if x["id"] == rid), None)
         if not p or not r:
             raise KeyError("niet gevonden")
-        self._toevoegen(p, r["kenmerk"], r["jpg"])
+        import numpy as np
+        self._toevoegen(p, np.asarray(r["kenmerk"], dtype=np.float32), self._recent_jpg(r))
         self.recent.remove(r)
+        self._recent_bewaren()
 
     def van_foto(self, pid, data):
         """Een geüploade foto: het grootste gezicht erop gebruiken."""
@@ -135,7 +179,7 @@ class Gezichten:
         """JPEG voor de beheerpagina: 'p-<pid>-<fid>' (persoon) of 'r-<id>' (recent, uit het geheugen)."""
         if naam.startswith("r-"):
             r = next((x for x in self.recent if x["id"] == naam[2:]), None)
-            return r["jpg"] if r else None
+            return self._recent_jpg(r) if r else None
         m = re.fullmatch(r"p-([0-9a-f]{10})-([0-9a-f]{8})", naam)
         f = MAP / f"{m.group(1)}-{m.group(2)}.jpg" if m else None
         return f.read_bytes() if f and f.is_file() else None
@@ -144,7 +188,7 @@ class Gezichten:
     def _modellen(self):
         import cv2
         if self.det is None:
-            self.det = cv2.FaceDetectorYN.create(str(DETECTIE), "", (320, 320), 0.8, 0.3, 50)
+            self.det = cv2.FaceDetectorYN.create(str(DETECTIE), "", (320, 320), 0.7, 0.3, 50)
             self.rec = cv2.FaceRecognizerSF.create(str(HERKENNING), "")
 
     def _analyse(self, beeld, min_grootte=MIN_GROOTTE):
@@ -229,7 +273,7 @@ class Gezichten:
                 # hetzelfde gezicht in een volgend beeld: alleen het grootste/scherpste houden
                 dubbel = next((x for x in gevonden if (p and x["pid"] == p["id"]) or (
                     not p and not x["pid"] and float(np.dot(g["kenmerk"] / np.linalg.norm(g["kenmerk"]),
-                                                            x["kenmerk"] / np.linalg.norm(x["kenmerk"]))) > .5)), None)
+                                                            np.asarray(x["kenmerk"]) / np.linalg.norm(x["kenmerk"]))) > .5)), None)
                 if dubbel:
                     if g["vak"][2] * g["score"] > dubbel["vak"][2] * dubbel["score"]:
                         gevonden[gevonden.index(dubbel)] = g
@@ -237,7 +281,7 @@ class Gezichten:
                     gevonden.append(g)
         herkend = []
         for g in gevonden:
-            self.recent.insert(0, {"id": uuid.uuid4().hex[:10], "tijd": int(nu), "jpg": g["jpg"], "kenmerk": g["kenmerk"],
+            self.recent.insert(0, {"id": uuid.uuid4().hex[:10], "tijd": int(nu), "jpg": g["jpg"], "kenmerk": [round(float(v), 5) for v in g["kenmerk"]],
                                    "pid": g["pid"], "naam": g["naam"], "score": round(g["gelijk"], 2), "bron": bron})
             sleutel = g["pid"] or "onbekend"
             if nu - self.laatst.get(sleutel, 0) < AFKOEL:
@@ -247,8 +291,12 @@ class Gezichten:
             if g["pid"]:
                 self.tellers["*"] += 1
                 herkend.append(g["naam"])
-        self.recent = [x for x in self.recent if nu - x["tijd"] < 86400][:30]
         self.laatste_scan = {"tijd": int(nu), "bron": bron, "beelden": len(beelden), "gezichten": len(gevonden), "herkend": herkend}
+        self.scans = ([self.laatste_scan] + self.scans)[:100]
+        try:
+            self._recent_bewaren()
+        except Exception as e:                         # noqa: BLE001
+            log.warning("gezichten bewaren: %s", e)
         if beelden:
             self.fout = ""
         return herkend
@@ -256,7 +304,7 @@ class Gezichten:
     # ── voor de beheerpagina en de staat ──
     def status(self):
         return {"beschikbaar": beschikbaar(), "aan": bool(self.cfg.get("aan")), "melding": self.cfg.get("melding", True) is not False,
-                "bezig": self.bezig, "fout": self.fout, "laatste_scan": self.laatste_scan,
+                "bezig": self.bezig, "fout": self.fout, "laatste_scan": self.laatste_scan, "scans": self.scans[:30],
                 "personen": [{"id": p["id"], "naam": p["naam"], "fotos": [f["id"] for f in p["fotos"]]} for p in self.personen],
                 "recent": [{"id": r["id"], "tijd": r["tijd"], "naam": r["naam"], "pid": r["pid"], "score": r["score"], "bron": r["bron"]}
                            for r in self.recent]}
