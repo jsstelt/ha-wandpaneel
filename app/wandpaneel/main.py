@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.67.0"
+VERSIE = "1.68.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -451,13 +451,56 @@ def _backup_bron():
     return _BACKUP_NAS["bron"]
 
 
+def _smb_schrijven(n, map_, naam, data):
+    """Back-up via SMB (Windows-delen) naar de NAS: geen tweestapsverificatie, wel SMB aan op de NAS.
+    map_ = /GedeeldeMap/submap; gebruiker: die van de back-up, anders die van de NAS-plugin."""
+    import smbclient
+    from smbprotocol.exceptions import SMBAuthenticationError, SMBOSError
+    acc = (n.get("backup_account") or "").strip() or n.get("account", "")
+    pw = n.get("backup_password") if (n.get("backup_account") or "").strip() else n.get("password", "")
+    import re as _re
+    n = {**n, "host": _re.sub(r"^\w+://|[:/].*$", "", n["host"].strip())}
+    delen = [x for x in map_.strip("/").split("/") if x]
+    pad = "\\\\" + n["host"] + "\\" + "\\".join(delen)
+    try:
+        smbclient.register_session(n["host"], username=acc, password=pw, connection_timeout=10)
+        if len(delen) > 1:
+            smbclient.makedirs(pad, exist_ok=True)
+        with smbclient.open_file(pad + "\\" + naam, mode="wb") as f:
+            f.write(data)
+    except SMBAuthenticationError:
+        raise RuntimeError(f"SMB: inloggen als {acc} geweigerd (gebruikersnaam of wachtwoord)") from None
+    except SMBOSError as e:
+        uitleg = {2: "map niet gevonden", 3: "map niet gevonden", 5: "geen schrijfrechten op die map", 13: "geen schrijfrechten op die map"}
+        raise RuntimeError("SMB: " + uitleg.get(e.errno, str(e)[:120])) from None
+    except (OSError, ValueError) as e:
+        raise RuntimeError(f"SMB: geen verbinding met {n['host']} (staat SMB aan op de NAS?) – {str(e)[:100]}") from None
+    finally:
+        try:
+            smbclient.delete_session(n["host"])
+        except Exception:                           # noqa: BLE001
+            pass
+
+
 async def _backup_naar_nas():
     import json
     import time as _t
-    b = _backup_bron()
-    map_ = ((cfg["bronnen"].get("nas") or {}).get("backup_map") or "").strip()
+    n = cfg["bronnen"].get("nas") or {}
+    smb = n.get("backup_via") == "smb"
+    b = None if smb else _backup_bron()
+    map_ = (n.get("backup_map") or "").strip()
     st = {"t": _t.time(), "ok": False}
     try:
+        if smb:
+            if not n.get("host"):
+                raise RuntimeError("vul bij Plugin-instellingen → Synology NAS het IP-adres van de NAS in")
+            if not map_.startswith("/"):
+                raise RuntimeError("vul een back-upmap in, bijvoorbeeld /Backup/wandpaneel")
+            naam, data = _backup_naam(), _backup_zip()
+            await asyncio.to_thread(_smb_schrijven, n, map_, naam, data)
+            st.update(ok=True, bestand=f"{map_.rstrip('/')}/{naam}", grootte=len(data), via="smb")
+            BACKUPSTATUS.write_text(json.dumps(st))
+            return st
         if not b:
             raise RuntimeError("zet eerst de plugin Synology NAS aan (of vul het IP-adres van de NAS in)")
         if not map_.startswith("/"):
@@ -879,6 +922,8 @@ async def backup_nas(request: Request):
         n["backup_map"] = ("/" + m.lstrip("/")) if m else ""
     if "nacht" in body:
         n["backup_nacht"] = bool(body["nacht"])
+    if body.get("via") in ("filestation", "smb"):
+        n["backup_via"] = body["via"]
     if isinstance(body.get("account"), str):
         n["backup_account"] = body["account"].strip()[:80]
     if isinstance(body.get("password"), str) and body["password"] and body["password"] != "__ingevuld__":

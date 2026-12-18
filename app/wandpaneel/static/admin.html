@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.67.0">
-<link rel="stylesheet" href="/static/style.css?v=1.67.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.68.0">
+<link rel="stylesheet" href="/static/style.css?v=1.68.0">
 </head>
 <body>
 <div class="admin">
@@ -145,6 +145,7 @@
     <h2>Back-up van het paneel</h2>
     <div class="card">
       <div class="rij"><span>NAS<br><small class="sub" id="bk-nas">–</small></span></div>
+      <div class="rij"><label for="nas-bvia">Hoe naar de NAS<br><small class="sub">SMB (Windows-delen) vraagt nooit om tweestapsverificatie</small></label><select id="nas-bvia"><option value="filestation">File Station</option><option value="smb">SMB</option></select></div>
       <div class="rij"><label for="nas-bacc">Gebruiker voor de back-up<br><small class="sub">Leeg = het account van de NAS-plugin</small></label><input type="text" id="nas-bacc" autocomplete="off" placeholder="bv. wandpaneel-backup"></div>
       <div class="rij"><label for="nas-bpw">Wachtwoord</label><input type="password" id="nas-bpw" autocomplete="new-password"></div>
       <div class="rij"><label for="nas-bmap">Map op de NAS<br><small class="sub">Begint met een gedeelde map; submappen maakt het paneel zelf aan</small></label><span style="display:flex;gap:8px;align-items:center"><input type="text" id="nas-bmap" list="bk-mappen" placeholder="kies of typ, bv. /backup/wandpaneel"><datalist id="bk-mappen"></datalist><button type="button" class="knop grijs klein" id="bk-zoek">Mappen</button></span></div>
@@ -495,8 +496,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.67.0"></script>
-<script src="/static/admin.js?v=1.67.0"></script>
-<script src="/static/automatisering.js?v=1.67.0"></script>
+<script src="/static/i18n.js?v=1.68.0"></script>
+<script src="/static/admin.js?v=1.68.0"></script>
+<script src="/static/automatisering.js?v=1.68.0"></script>
 </body>
 </html>

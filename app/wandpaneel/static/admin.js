@@ -413,6 +413,7 @@ async function laden() {
   { const n = cfg.bronnen.nas || {}, st = d.bronnen.nas;
     $('#nas-host').value = n.host || ''; $('#nas-poort').value = n.poort || 5000; $('#nas-account').value = n.account || '';
     $('#nas-bmap').value = n.backup_map || ''; $('#nas-bnacht').checked = !!n.backup_nacht;
+  $('#nas-bvia').value = n.backup_via === 'smb' ? 'smb' : 'filestation';
   $('#nas-bacc').value = n.backup_account || ''; $('#nas-bpw').value = ''; $('#nas-bpw').placeholder = n.backup_password ? 'ingevuld – leeg laten = niet wijzigen' : 'wachtwoord van dit account'; backupStatus(d.backup); backupMappen(false);
     $('#nas-pw').value = ''; $('#nas-pw').placeholder = n.password ? 'ingevuld – leeg laten = niet wijzigen' : 'vereist';
     $('#st-nas').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {model: st.waarden.model, volumes: (st.waarden.volumes || []).length, schijven: (st.waarden.schijven || []).length} : {}}) : ''; }
@@ -497,7 +498,7 @@ $('#opslaan').onclick = async () => {
       nas: {aan: PLUGIN_AAN.nas, host: $('#nas-host').value.trim(), poort: +$('#nas-poort').value || 5000,
         account: $('#nas-account').value.trim(), password: $('#nas-pw').value || '__ingevuld__',
         backup_map: $('#nas-bmap').value.trim(), backup_nacht: $('#nas-bnacht').checked,
-      backup_account: $('#nas-bacc').value.trim(), backup_password: $('#nas-bpw').value || '__ingevuld__'},
+      backup_via: $('#nas-bvia').value, backup_account: $('#nas-bacc').value.trim(), backup_password: $('#nas-bpw').value || '__ingevuld__'},
       tado: {aan: PLUGIN_AAN.tado, interval: +$('#tado-int').value || 900},
       adax: {aan: PLUGIN_AAN.adax, account: $('#ax-account').value.trim(), interval: +$('#ax-int').value || 60,
              password: $('#ax-pw').value || '__ingevuld__'},
@@ -817,7 +818,7 @@ $('#bk-zoek').onclick = () => backupMappen(true);
 $('#nas-bnu').onclick = async e => {
   if (!$('#nas-bmap').value.trim()) { $('#nas-bstatus').textContent = 'Kies eerst een map op de NAS (knop Mappen).'; return; }
   e.target.disabled = true; $('#nas-bstatus').textContent = 'Back-up maken…';
-  try { backupStatus(await api('/api/admin/backup/nas', {method: 'POST', body: JSON.stringify({map: $('#nas-bmap').value, nacht: $('#nas-bnacht').checked, account: $('#nas-bacc').value, password: $('#nas-bpw').value})})); }
+  try { backupStatus(await api('/api/admin/backup/nas', {method: 'POST', body: JSON.stringify({map: $('#nas-bmap').value, nacht: $('#nas-bnacht').checked, via: $('#nas-bvia').value, account: $('#nas-bacc').value, password: $('#nas-bpw').value})})); }
   catch (err) { $('#nas-bstatus').textContent = 'Mislukt: ' + err.message; }
   e.target.disabled = false;
 };
