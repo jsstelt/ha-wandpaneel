@@ -1740,6 +1740,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest) return;
   if (e.target.closest('#ordenknop')) { ORDENEN = !ORDENEN; pgHtml = ''; paginaTekenen(LAATST); return; }
   if (!ORDENEN || !e.target.closest('#pg [data-vl]')) return;
+  if (e.target.closest('[data-he]')) return;               // pijlen en knoppen van Lampen ordenen werken zelf
   e.stopPropagation(); e.preventDefault();                 // tijdens ordenen niets anders bedienen
   const p = e.target.closest('[data-vo]'); if (!p) return;
   const kaart = p.closest('[data-vk]'), bak = kaart.parentElement, naam = bak.dataset.vl;
