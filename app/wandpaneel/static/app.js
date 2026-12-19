@@ -34,7 +34,7 @@ const ICO = {
   wasm: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13.5" r="5"/><path d="M7 6h2M14.5 6h2.5"/>',
   boodschappen: '<path d="M3 4h2.2l2.2 10.5h10.4L20 7H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/><path d="M10 10.5h6"/>',
   pakket: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/><path d="M8 5.3l8 4.5"/>',
-  kat: '<path d="M5 20c0-5 2-8 4-9L7.5 4.5 11 8h2l3.5-3.5L15 11c2 1 4 4 4 9z"/><path d="M10 13.5h.01M14 13.5h.01"/>',
+  kat: '<path d="M7 9.6V3.6l3.2 2.7h3.6L17 3.6v6c0 2.5-2.2 4.1-5 4.1s-5-1.6-5-4.1z"/><path d="M8.4 13c-1.9 1.2-2.9 3.1-2.9 5.2 0 1.6 1 2.8 2.5 2.8h8c1.5 0 2.5-1.2 2.5-2.8 0-2.1-1-4-2.9-5.2"/><path d="M18.4 19.8c1.8.2 3.1-.8 3.1-2.3"/><path d="M10.6 21v-2.6M13.4 21v-2.6"/><path d="M10 9.3h.01M14 9.3h.01"/><path d="M11.3 11.2l.7.5.7-.5"/><path d="M3.2 10.6l3 .4M3.4 12.6l2.9-.4M20.8 10.6l-3 .4M20.6 12.6l-2.9-.4"/>',
   printer: '<path d="M4 3h16v4H4zM6 7v8M18 7v8"/><path d="M10 7l2 6 2-6"/><rect x="3" y="15" width="18" height="6" rx="1"/><path d="M9 18h6"/>',
   vaat: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16M8 6v0M8 11v7M12 11v7M16 11v7"/>',
   camera: '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
@@ -351,16 +351,26 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
   <!-- 5x op de deur getikt: kat kijkt even om het hoekje van de deur -->
   <g class="ei-kijk"><g class="kijk-kop">
     <path d="M-1.4 4.6h3.2" stroke="#141416" stroke-width="1.6" stroke-linecap="round"/>
-    <circle r="2.7" fill="#141416"/><path d="M1.9 .2Q3.4 .7 2.8 1.3Q2.1 1.6 1.5 1.1Z" fill="#141416"/>
+    <circle r="2.7" fill="#141416"/><ellipse cx="1.7" cy=".7" rx="1.5" ry="1.1" fill="#141416"/>
     <path class="oor" d="M-1.7 -1.8L-1.5 -4.6L.1 -2.5Z" fill="#141416"/><path d="M.3 -2.6L1.5 -4.6L1.9 -1.8Z" fill="#141416"/>
-    <ellipse class="oog" cx="1.1" cy="-.5" rx=".55" ry=".55" fill="#f5d33b"/><circle cx="1.25" cy="-.5" r=".22" fill="#141416" class="oog"/></g></g>
+    <path class="oor" d="M-1.35 -2.2L-1.3 -3.8L-.45 -2.6Z" fill="#7a3c4a"/><path d="M.75 -2.55L1.4 -3.75L1.6 -2.2Z" fill="#7a3c4a"/>
+    <ellipse class="oog" cx="1.1" cy="-.5" rx=".6" ry=".55" fill="#cde84f"/><ellipse class="oog" cx="1.2" cy="-.5" rx=".16" ry=".45" fill="#050506"/><circle class="oog" cx="1.33" cy="-.72" r=".12" fill="#fff"/>
+    <path d="M2.75 .2l.42.08-.25.32z" fill="#e48fa0"/>
+    <path d="M2.6 .75L4.6 .3M2.6 .95L4.7 1.1M2.5 1.15L4.3 1.8" stroke="#d6d6dc" stroke-width=".12" stroke-linecap="round" opacity=".9"/></g></g>
   <g class="ei-kat"><g class="kat-lijf"><g transform="scale(1.15)">
-    <path class="staart" d="M-5.6 -4.2Q-9.5 -5.2 -10.8 -2.8" fill="none" stroke="#141416" stroke-width="1.3" stroke-linecap="round"/>
-    <g class="achter"><path d="M-3.6 -2.6L-4.8 0M-2.6 -2.6L-3.2 0" stroke="#141416" stroke-width="1.15" stroke-linecap="round"/></g>
-    <g class="voor"><path d="M2.8 -2.6L3.8 0M3.8 -2.6L5 0" stroke="#141416" stroke-width="1.05" stroke-linecap="round"/></g>
-    <path d="M-6 -4Q-6 -6.6 -2.5 -6.4Q1 -6.2 3.5 -5.6Q5.4 -5 5 -3Q4.6 -1.9 2 -2L-4 -2.1Q-6 -2.3 -6 -4Z" fill="#141416"/>
-    <circle cx="5.6" cy="-6.2" r="2.3" fill="#141416"/><path d="M7.3 -6Q8.6 -5.6 8 -5Q7.4 -4.7 6.8 -5.2Z" fill="#141416"/>
-    <path d="M4.3 -7.7L4.5 -9.9L5.9 -8.2ZM6.1 -8.3L7.1 -10L7.5 -7.6Z" fill="#141416"/><circle cx="6.6" cy="-6.6" r=".45" fill="#f5d33b"/></g></g></g>
+    <path class="staart" d="M-5.9 -4.4C-8 -4.9 -9.2 -6.9 -10.5 -6.4C-11.3 -6.1 -11.1 -5 -10.5 -5.1" fill="none" stroke="#141416" stroke-width="1.25" stroke-linecap="round"/>
+    <g class="achter"><path d="M-4.2 -2.8L-4.9 -.45M-3 -2.7L-3.4 -.45" stroke="#141416" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="-5" cy="-.3" rx=".6" ry=".3" fill="#141416"/><ellipse cx="-3.5" cy="-.3" rx=".6" ry=".3" fill="#141416"/></g>
+    <g class="voor"><path d="M2.6 -2.6L3.3 -.45M3.7 -2.7L4.6 -.45" stroke="#141416" stroke-width="1" stroke-linecap="round"/><ellipse cx="3.5" cy="-.3" rx=".55" ry=".28" fill="#141416"/><ellipse cx="4.8" cy="-.3" rx=".55" ry=".28" fill="#141416"/></g>
+    <path d="M-6.2 -4.3C-6.4 -6.4 -4.2 -6.9 -2 -6.7C.5 -6.5 2.6 -6.3 3.9 -5.6C5.2 -4.9 5.3 -3.3 4.2 -2.5C3.3 -1.9 2 -2.1 .6 -2.3L-3.2 -2.2C-5 -2.1 -6.1 -2.8 -6.2 -4.3Z" fill="#141416"/>
+    <ellipse cx="-4.1" cy="-4.4" rx="1.8" ry="1.6" fill="#1e1e23"/>
+    <path d="M-2.9 -6.65l-.3 1.1M-1.5 -6.6l-.2 1.1M-.1 -6.5l-.1 1M1.3 -6.35l0 .9" stroke="#25252b" stroke-width=".35" stroke-linecap="round"/>
+    <path d="M-4.6 -6.3Q-1 -6.85 2.6 -6.1" fill="none" stroke="#3b3b45" stroke-width=".3" stroke-linecap="round"/>
+    <circle cx="5.7" cy="-6.4" r="2.2" fill="#141416"/><ellipse cx="6.5" cy="-5.6" rx="1.6" ry="1.25" fill="#141416"/><ellipse cx="7.4" cy="-5.45" rx=".95" ry=".7" fill="#141416"/>
+    <path d="M4.3 -7.7L4.4 -10.1L5.9 -8.3ZM6.2 -8.4L7.3 -10.2L7.6 -7.8Z" fill="#141416"/>
+    <path d="M4.65 -8.15L4.7 -9.35L5.4 -8.45ZM6.65 -8.45L7.2 -9.45L7.35 -8.15Z" fill="#7a3c4a"/>
+    <ellipse cx="6.75" cy="-6.7" rx=".58" ry=".52" fill="#cde84f"/><ellipse cx="6.85" cy="-6.7" rx=".15" ry=".43" fill="#050506"/><circle cx="6.97" cy="-6.92" r=".11" fill="#fff"/>
+    <path d="M7.95 -6.05l.4.05-.22.32z" fill="#e48fa0"/>
+    <path d="M7.8 -5.65L9.7 -6.15M7.8 -5.4L9.8 -5.25M7.7 -5.2L9.4 -4.5" stroke="#d6d6dc" stroke-width=".12" stroke-linecap="round" opacity=".9"/></g></g></g>
   <!-- deurpaneel boven de kat: die zit eerst echt achter de dichte deur -->
   <g class="ei-deur"><g class="paneel"><rect x="334" y="270" width="22" height="62" fill="#b98a55"/><path d="M338 276h14v18h-14zM338 300h14v26h-14z" fill="none" stroke="#9c6f3f" stroke-width="1.5"/></g></g>
   <!-- vinkje boven wasmachine/droger als het programma net klaar is -->
@@ -1115,7 +1125,7 @@ function favHalen() {
 }
 const FAVSOORT = {radio: 'Radio', lijst: 'Afspeellijst', nummer: 'Nummer'};
 const favTegel = (f, sp) => `<button type="button" class="favtegel" data-fav="${esc(f.id)}"${sp ? ` data-sp="${esc(sp)}"` : ''} data-favnaam="${esc(f.naam)}" aria-label="${esc(f.naam)} afspelen">
-      <span class="favplaat">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
+      <span class="favplaat">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.remove()" onload="if(this.naturalWidth<300)this.classList.add('logo')">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
       <b>${esc(f.naam)}</b><small>${esc(f.dienst || FAVSOORT[f.soort] || '')}</small></button>`;
 // Sonos-favorieten gelden voor elke Sonos: na aantikken kies je de speler. Een WiiM heeft eigen voorkeuzes en bronnen.
 function favorietenBlok() {

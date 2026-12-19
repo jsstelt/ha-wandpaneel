@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.95.0: nieuw kattenpictogram; de kat in het huis heeft ogen, oren, snorharen, poten en een gekrulde staart; kleine zenderlogo's bij favorieten op wit
 - v1.94.0: per stekker kiezen wanneer hij weer aan gaat: als hij er weer bij past, of 15 min onder de grens; poort open groen, dicht rood
 - v1.93.0: poort-plaatje groen (dicht) of rood (open); meldingen: tijd, Gisteren of weekdag in plaats van de datum
 - v1.92.0: stekker die het paneel uitzette gaat na 15 min ruimte weer aan en blijft bewaard na een herstart; instelling HomeWizard op de pagina Energie

@@ -731,6 +731,7 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .favtegel{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}
 .favplaat{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.08);margin-bottom:6px}
 .favplaat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.favplaat img.logo{background:#fff;object-fit:contain;padding:10%;box-sizing:border-box}   /* klein zenderlogo met doorzichtige achtergrond (TuneIn) */
 .favplaat svg{width:30%;height:30%;opacity:.5}.favplaat img+svg{display:none}
 .favtegel b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .favtegel small{display:block;font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
