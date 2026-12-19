@@ -194,7 +194,7 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .sceneknop:active{transform:scale(.96)}
 .sceneknop .sk-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
 .sceneknop .sk-t small{font-size:12px;font-weight:500;color:var(--sub)}
-.sceneknop.schakel.uit .ic{background:#8e8e93 !important}
+.sceneknop.schakel.uit:not(.poort) .ic{background:#8e8e93 !important}   /* poort: open (uit) is groen, dicht (aan) rood */
 .sceneknop.schakel.aan{box-shadow:0 0 0 2px rgba(255,159,10,.75),0 2px 10px rgba(0,0,0,.08)}
 .sceneknop.bezig{opacity:.7}.sceneknop.gelukt{background:rgba(48,209,88,.35)}.sceneknop.mislukt{background:rgba(255,69,58,.35)}
 .dierfoto{width:44px;height:44px;min-width:44px;border-radius:50%;object-fit:cover}
@@ -858,6 +858,7 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .grens .stap:active{background:rgba(255,255,255,.3)}
 .grens b{min-width:78px;text-align:center;font-variant-numeric:tabular-nums}
 .grens.uit .stap,.grens.uit b{opacity:.45}
+.terugseg button{font-size:13px;padding:5px 10px}
 .grensblok{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
 body.licht .grens .stap{background:rgba(0,0,0,.08)}
 /* X-Sense: melder die afgaat */

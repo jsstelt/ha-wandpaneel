@@ -842,7 +842,7 @@ function scenesTekenen(s) {
     return {...x, aan: o.aan};
   });
   const html = l.length ? '<div class="scenes">' + l.map(x => x.type === 'schakelaar'
-    ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', isPoort(x.naam) && x.aan != null ? (x.aan ? '#30d158' : '#ff3b30') : '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan != null ? standTekst(x.naam, x.aan) : '–'}</small></span></button>`
+    ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}${isPoort(x.naam) ? ' poort' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', isPoort(x.naam) && x.aan != null ? (x.aan ? '#ff3b30' : '#30d158') : '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan != null ? standTekst(x.naam, x.aan) : '–'}</small></span></button>`
     : `<button type="button" class="sceneknop" data-scene="${esc(x.id)}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span>${esc(x.naam)}</span></button>`).join('') + '</div>' : '';
   if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; scenebalkPlaatsen(); }
 }
@@ -947,7 +947,9 @@ function hwPagina(s) {
         <div class="sub">${!m.ok ? 'Niet bereikbaar' + (m.merk === 'tapo' && m.fout ? ': ' + esc(m.fout) : '') : (aan ? 'Aan' : m.afgeschakeld ? `Uitgezet om ${klokTijd(m.afgeschakeld.tijd * 1000)}: net boven ${getal(m.afgeschakeld.grens, 0)} W` : 'Uit') + (m.slot ? ' · op slot' : '') + (m.merk === 'tapo' ? ' · ' + esc(m.product || 'Tapo') : '')}</div></div>
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
       ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}
-      <div class="grensblok"><span class="sub">Uitzetten bij meer dan</span>${grensHtml(`data-hwgrens="${esc(m.id)}"`, m.max_net_aan, +m.max_net || 8000)}<span class="sub">uit het net</span></div></div>`; }).join('')}</div>`
+      <div class="grensblok"><span class="sub">Uitzetten bij meer dan</span>${grensHtml(`data-hwgrens="${esc(m.id)}"`, m.max_net_aan, +m.max_net || 8000)}<span class="sub">uit het net</span>
+        ${m.max_net_aan ? `<span class="sub">Weer aan na 15 min</span><div class="segment terugseg">${[['ruimte', 'als hij er weer bij past'], ['onder', 'onder de grens']].map(([v, t]) =>
+          `<button type="button" class="${(m.terug || 'ruimte') === v ? 'actief' : ''}" data-hwterug="${esc(m.id)}" data-v="${v}">${t}</button>`).join('')}</div>` : ''}</div></div>`; }).join('')}</div>`
     : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
   return h;
 }
@@ -1001,6 +1003,11 @@ function grensHtml(attr, aan, w) {
   return `<div class="grens${aan ? '' : ' uit'}"><button type="button" class="schakelaar klein${aan ? ' aan' : ''}" ${attr} data-g="aan" data-w="${aan ? 0 : 1}" aria-label="Grens aan of uit"><i></i></button>
     <button type="button" class="stap" ${attr} data-g="w" data-w="${Math.max(500, w - 500)}" aria-label="500 W lager">−</button><b>${getal(w, 0)} W</b><button type="button" class="stap" ${attr} data-g="w" data-w="${Math.min(50000, w + 500)}" aria-label="500 W hoger">+</button></div>`;
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-hwterug]'); if (!b || ORDENEN || DEMO) return;
+  b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('actief', x === b));
+  post(`/api/hw/${encodeURIComponent(b.dataset.hwterug)}/grens`, {terug: b.dataset.v});
+});
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-agrens],[data-hwgrens]'); if (!b || ORDENEN || DEMO) return;
   const rij = b.closest('.grens'), w = +b.dataset.w;
@@ -1448,7 +1455,7 @@ const jbSchakelaars = s => (s.jablotron && s.jablotron.status !== 'uit' && s.jab
 function jbSchakelaarsHtml(s) {
   const lijst = volgordeToepassen('jablotron', jbSchakelaars(s));
   return !lijst.length ? '' : `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
-    ${icoon(isPoort(p.naam) ? 'poort' : 'lamp', isPoort(p.naam) ? (p.aan ? '#30d158' : '#ff3b30') : p.aan ? '#ffcc00' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${standTekst(p.naam, p.aan)}${p.kan ? '' : ' · alleen lezen'}</div></div>
+    ${icoon(isPoort(p.naam) ? 'poort' : 'lamp', isPoort(p.naam) ? (p.aan ? '#ff3b30' : '#30d158') : p.aan ? '#ffcc00' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${standTekst(p.naam, p.aan)}${p.kan ? '' : ' · alleen lezen'}</div></div>
     <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`;
 }
 // codeklavier voor het uitschakelen van het alarm: de code gaat alleen mee met deze ene opdracht

@@ -3,7 +3,8 @@
 Per stekker in de instellingen: "Uit boven ... W" (max_net). Komt de afname uit het net (P1-meter) daar
 twee metingen op rij boven, dan zet het paneel die stekker uit (de zwaarste eerst, één per keer, en dan even
 wachten tot de P1-meter het verschil ziet). Is er weer ruimte voor het vermogen dat de stekker had, met wat
-marge, en dat al 15 minuten lang, dan gaat hij vanzelf weer aan. Alleen stekkers die het paneel zelf uitzette
+marge, en dat al 15 minuten lang, dan gaat hij vanzelf weer aan. Of, per stekker te kiezen (terug = "onder"):
+zodra het net 15 minuten onder de grens zit, ook als het vermogen van de stekker daar niet meer bij past. Alleen stekkers die het paneel zelf uitzette
 gaan weer aan; zet je hem intussen met de hand aan, dan neemt het paneel hem niet meer mee als 'uitgezet'.
 Wat het paneel uitzette wordt bewaard (/data/afgeschakeld.json), zodat een herstart een stekker niet uit laat staan.
 """
@@ -93,16 +94,18 @@ class Bewaker:
                     self.rust_tot = nu + 60
                     return
                 self.uit[m["id"]] = {"t": nu, "w": float(w), "grens": grens(m)}
+                self.ruimte_sinds.pop(m["id"], None)
                 log.info("%s uitgezet: net %d W boven %d W", m.get("naam"), net, grens(m))
                 self.melden(f"{m.get('naam') or 'Stekker'} uitgezet: meer dan {int(grens(m))} W uit het net")
                 self.over, self.rust_tot = 0, nu + NA_SCHAKELEN
             return
         # weer aanzetten: genoeg ruimte voor het vermogen dat hij had, en dat al een tijdje
         for mid, u in list(self.uit.items()):
-            if net + u["w"] + MARGE < u["grens"]:
+            m = next(x for x in lijst if x["id"] == mid)
+            nodig = 0 if m.get("terug") == "onder" else u["w"] + MARGE      # "onder": alleen het net onder de grens
+            if net + nodig < grens(m):
                 self.ruimte_sinds.setdefault(mid, nu)
                 if nu - self.ruimte_sinds[mid] >= TERUG_NA:
-                    m = next(x for x in lijst if x["id"] == mid)
                     try:
                         await mb.schakelen(verzamelaar.sessie, mid, True)
                     except Exception as e:                # noqa: BLE001

@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.93.0"
+VERSIE = "1.94.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1307,6 +1307,8 @@ async def hw_grens(mid: str, request: Request):
         m["max_net_aan"] = bool(body["aan"])
         if m["max_net_aan"] and not m.get("max_net"):
             m["max_net"] = 8000
+    if body.get("terug") in ("ruimte", "onder"):      # weer aan: als hij er weer bij past, of zodra het net onder de grens is
+        m["terug"] = body["terug"]
     config.opslaan(cfg)
     return {"ok": True}
 
