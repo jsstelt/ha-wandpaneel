@@ -958,8 +958,8 @@ function hwPagina(s) {
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
       ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}
       <div class="grensblok"><span class="sub">Uitzetten bij meer dan</span>${grensHtml(`data-hwgrens="${esc(m.id)}"`, m.max_net_aan, +m.max_net || 8000)}<span class="sub">uit het net</span>
-        ${m.max_net_aan ? `<span class="sub">Weer aan na 15 min</span><div class="segment terugseg">${[['ruimte', 'als hij er weer bij past'], ['onder', 'onder de grens']].map(([v, t]) =>
-          `<button type="button" class="${(m.terug || 'ruimte') === v ? 'actief' : ''}" data-hwterug="${esc(m.id)}" data-v="${v}">${t}</button>`).join('')}</div>` : ''}</div></div>`; }).join('')}</div>`
+        ${m.max_net_aan ? `<div class="terugrij"><span class="sub">Weer aan na 15 minuten</span><div class="accuseg terugseg">${[['ruimte', 'als hij er weer bij past'], ['onder', 'onder de grens']].map(([v, t]) =>
+          `<button type="button" class="${(m.terug || 'ruimte') === v ? 'actief' : ''}" data-hwterug="${esc(m.id)}" data-v="${v}">${t}</button>`).join('')}</div></div>` : ''}</div></div>`; }).join('')}</div>`
     : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
   return h;
 }
