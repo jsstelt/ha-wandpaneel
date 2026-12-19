@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.90.0: Automatisering: Hue-stopcontacten weer los te kiezen (alleen aan/uit)
 - v1.89.0: trigger ZeroMOUSE ziet een kat (elke kat, schoon of met prooi)
 - v1.88.0: schakelknop zonder gekozen apparaat doet niets en zegt dat er een apparaat gekozen moet worden
 - v1.87.0: schakelaars met poort of hek in de naam tonen Dicht (aan) en Open (uit)

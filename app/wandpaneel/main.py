@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.89.0"
+VERSIE = "1.90.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -832,7 +832,8 @@ def _automatisering_opties():
     for k in hue.get("kamers") or []:
         lampen.append({"id": "groep:" + str(k["id"]), "naam": k["naam"] + " (hele kamer)",
                        "kleur": any(l.get("xy") for l in k.get("lampen") or [])})
-        lampen += [{"id": "lamp:" + str(l["id"]), "naam": k["naam"] + " · " + str(l.get("naam")), "kleur": bool(l.get("xy"))} for l in k.get("lampen") or []]
+        lampen += [{"id": "lamp:" + str(l["id"]), "naam": k["naam"] + " · " + str(l.get("naam")), "kleur": bool(l.get("xy")),
+                    **({"stekker": True} if l.get("bri") is None else {})} for l in k.get("lampen") or []]   # niet dimbaar: Hue-stopcontact
     for x in (hue.get("indeling") or {}).get("samen") or []:
         lampen.append({"id": "lamp:s:" + str(x["id"]), "naam": str(x.get("naam")) + " (samengevoegd)", "kleur": True})
     meters = s.get("meters") or []

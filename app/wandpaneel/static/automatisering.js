@@ -38,13 +38,17 @@ function auAccKeuze(p, a) {
   return `<select class="au-acc" data-au-acc="${p}"><option value="">Kies een accessoire…</option>${
     AU_GROEPEN.map(([s, t]) => {
       let l = auAccLijst(s);
-      if (s === 'hue') {                                   // alleen per kamer; een losse lamp alleen als hij al gekozen is
-        l = l.filter(([v]) => v.startsWith('groep:') || (a.soort === 'hue' && a.doel === v)).map(([v, n]) => [v, n.replace(/ \(hele kamer\)$/, '')]);
+      let extra = '';
+      if (s === 'hue') {                                   // per kamer, plus de losse stopcontacten; een losse lamp alleen als hij al gekozen is
+        const stekker = new Set(((AU.opties || {}).hue || []).filter(x => x.stekker).map(x => x.id));
+        const st = l.filter(([v]) => stekker.has(v));
+        if (st.length) extra = `<optgroup label="Hue-stopcontacten">${st.map(([v, n]) => opt(s + '|' + v, n.replace(' · ', ': '))).join('')}</optgroup>`;
+        l = l.filter(([v]) => v.startsWith('groep:') || (a.soort === 'hue' && a.doel === v && !stekker.has(v))).map(([v, n]) => [v, n.replace(/ \(hele kamer\)$/, '')]);
         t = 'Hue-kamers';
       }
       if (s === 'hue_scene' && a.soort !== 'hue_scene') return '';   // Hue-scènes voorlopig niet in de lijst
       if (!l.length) return '';
-      if (s !== 'hue_scene') return `<optgroup label="${t}">${l.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>`;
+      if (s !== 'hue_scene') return `<optgroup label="${t}">${l.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>` + extra;
       const kamers = {};                                   // Hue-scènes per kamer
       for (const [v, n] of l) { const [k, ...r] = n.split(': '); (kamers[r.length ? k : ''] = kamers[r.length ? k : ''] || []).push([v, r.length ? r.join(': ') : n]); }
       return Object.entries(kamers).map(([k, xs]) => `<optgroup label="Hue-scènes${k ? ' · ' + esc(k) : ''}">${xs.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>`).join('');
@@ -56,6 +60,7 @@ function auActieHtml(a, pad, i) {
   let velden = '';
   const aanUit = () => auKeuze(p + '.aan', a.aan ? '1' : '', [['1', 'aan'], ['', 'uit']]);
   if (!gekozen) velden = '';
+  else if (s === 'hue' && ((AU.opties || {}).hue || []).some(x => x.id === a.doel && x.stekker)) velden = aanUit();   // Hue-stopcontact: alleen aan of uit
   else if (s === 'hue') velden = `<select data-au-hue="${p}">${[['aan', 'aan'], ['uit', 'uit'], ['kort', 'knipper kort'], ['lang', 'knipper ± 15 s']].map(([v, t]) =>
       `<option value="${v}" ${(a.knipper || (a.aan ? 'aan' : 'uit')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`
     + (a.knipper && ((AU.opties || {}).hue || []).some(x => x.id === a.doel && x.kleur)
