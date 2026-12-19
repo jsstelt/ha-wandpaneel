@@ -2625,7 +2625,7 @@ function meterTekenen(s) {
     c.net && net != null && ['net', terug ? 'Teruglevering' : 'Verbruik', terug ? K('terug') : K('net'), Math.abs(net) / max,
       ...(Math.abs(net) >= 1000 ? [getal(Math.abs(net) / 1000, 1), 'kW'] : [Math.round(Math.abs(net)), 'W'])],
     c.accu && w.accu_soc != null && ['accu', 'Accu', K('accu'), w.accu_soc / 100, Math.round(w.accu_soc), '%'],
-    zelfW != null && ['zelf', zelfNaam, K('zelf'), zelfW / 100, zelfW, '%'],
+    zelfW != null && ['zelf', zelfNaam.replace(' · ', '\n'), K('zelf'), zelfW / 100, zelfW, '%'],
     c.gas && w.gas != null && ['gas', 'Gas vandaag', K('gas'), (gasV || 0) / (+c.gas_max || 5), gasV == null ? '–' : getal(gasV, 2), 'm³'],
     c.water && water && ['water', 'Water vandaag', K('water'), ((waterV || 0) * 1000) / (+c.water_max || 500), waterV == null ? '–' : Math.round(waterV * 1000), 'L'],
   ].filter(Boolean);

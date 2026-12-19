@@ -156,9 +156,9 @@ h2::after{border-color:rgba(255,255,255,.75)}
   body:has(#scenebalk .sceneknop) .scenekader{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--rand)}
   body:has(#scenebalk .sceneknop) .scenekader>.scene{margin-top:-5.5%;border:0;border-radius:0}
   body:has(#scenebalk .sceneknop) .vmeter.ringen{padding:8px 12px;gap:6px}
-  body:has(#scenebalk .sceneknop) .ring svg,body:has(#scenebalk .sceneknop) .ring-tekst{max-width:92px}
-  body:has(#scenebalk .sceneknop) .ring-tekst b{font-size:clamp(22px,2.6vw,28px)}
-  body:has(#scenebalk .sceneknop) .ring-tekst span{font-size:13px;margin-top:2px}
+  body:not(.tablet):has(#scenebalk .sceneknop) .ring svg,body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst{max-width:92px}
+  body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst b{font-size:clamp(22px,2.6vw,28px)}
+  body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst span{font-size:13px;margin-top:2px}
   body:has(#scenebalk .sceneknop) .ring-naam{font-size:12px;margin-top:4px}
   }
   /* rechterkolom nooit hoger dan de tekening links (iPad liggend): de agenda/meldingen krimpen en scrollen */
@@ -544,7 +544,12 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .ring-tekst{position:absolute;top:0;left:0;right:0;aspect-ratio:1;max-width:120px;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .ring-tekst b{font-size:clamp(26px,3.4vw,36px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--kl);letter-spacing:-.02em}
 .ring-tekst span{font-size:16px;font-weight:700;color:var(--kl);margin-top:4px}
-.ring-naam{font-size:13px;opacity:.75;margin-top:6px;text-align:center}
+.ring-naam{font-size:13px;opacity:.75;margin-top:6px;text-align:center;white-space:pre-line;line-height:1.2}
+/* tablet: de ringen zo groot als de kaart toelaat (hoogte min ruimte voor een onderschrift van twee regels) */
+body.tablet .ov-links>.meterblok>.vmeter.ringen{container-type:size;min-height:150px;align-items:center}
+body.tablet .vmeter.ringen .ring svg,body.tablet .vmeter.ringen .ring-tekst{max-width:min(100%,calc(100cqh - 40px),170px)}
+body.tablet .vmeter.ringen .ring-tekst b{font-size:clamp(22px,calc((100cqh - 40px) * .27),44px)}
+body.tablet .vmeter.ringen .ring-tekst span{font-size:clamp(13px,calc((100cqh - 40px) * .12),18px)}
 .vmeter.lijnen{display:flex;flex-direction:column;gap:6px;padding:10px 14px}
 .vm-lijn .vm-kop{margin-bottom:3px}
 .vm-lijn .vm-w{font-size:18px}
