@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v1.98.0: auto-accu op de tekening: label groeit mee met de tekst (100% leesbaar); iPad-webapp: strook onderin wordt mee donker bij camera- en andere vensters; schermmaten opnieuw gemeld bij een andere schermhoogte; Anker via Modbus: antwoordt de accu 2 min niet, dan zoekt het paneel hem zelf op het netwerk en bewaart het nieuwe IP-adres (na een stroomstoring)
 - v1.97.0: iPad-webapp: strook onderin in de kleur van de achtergrond, minder rand onderin
 - v1.96.0: Overig als metselwerk (geen lege ruimte); paneel meldt zijn schermmaten (nakijken iPad)
 - v1.95.0: nieuw kattenpictogram; de kat in het huis heeft ogen, oren, snorharen, poten en een gekrulde staart; kleine zenderlogo's bij favorieten op wit

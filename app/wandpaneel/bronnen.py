@@ -84,6 +84,32 @@ def modbus_adressen(cfg):
     return [h.strip() for h in str(cfg.get("modbus") or "").replace(";", ",").split(",") if h.strip()]
 
 
+async def anker_zoeken(net):
+    """Anker-accu's op het netwerk (net = eerste drie getallen van het IP-adres): Modbus TCP (poort 502)
+    die op de Anker-registers antwoordt. Alleen lezen."""
+    from .modbus import Modbus, anker_lezen
+
+    async def open_(ip):
+        try:
+            _, w = await asyncio.wait_for(asyncio.open_connection(ip, 502), 1)
+            w.close()
+            return ip
+        except Exception:                               # noqa: BLE001
+            return None
+
+    async def anker(ip):
+        mb = Modbus(ip)
+        try:
+            m = await asyncio.wait_for(anker_lezen(mb), 6)
+            return {"host": ip, "soc": m["accu_soc"], "modus": m["werkmodus_naam"], "accu": m["accu"]}
+        except Exception:                               # noqa: BLE001 – ander Modbus-apparaat (bv. omvormer)
+            return None
+        finally:
+            await mb.sluiten()
+    kandidaten = [ip for ip in await asyncio.gather(*(open_(f"{net}.{i}") for i in range(1, 255))) if ip]
+    return [r for r in await asyncio.gather(*(anker(ip) for ip in kandidaten)) if r]
+
+
 ANKER_PAUZE =__import__("os").path.join(__import__("os").environ.get("WANDPANEEL_DATA", "/data"), "anker-pauze.json")
 
 
@@ -91,11 +117,13 @@ class Anker(Bron):
     """Anker Solix Solarbank via de Anker-cloud (bibliotheek anker-solix-api)."""
     naam = "anker"
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, opslaan=None):
         super().__init__()
         self.cfg = cfg
+        self.opslaan = opslaan
         self.interval = max(30, int(cfg.get("interval", 60)))
         self.mb = None
+        self.mb_fout_sinds, self.mb_zocht = 0.0, 0.0     # voor het opnieuw zoeken van de accu (nieuw IP-adres)
         if modbus_adressen(cfg):
             self.interval = 5                            # lokaal: vaak uitlezen kan
         self.api = None
@@ -133,6 +161,10 @@ class Anker(Bron):
                 uit.append({"host": h, **await anker_lezen(mb)})
             except Exception as e:                       # noqa: BLE001 – één accu weg: de rest telt nog
                 fouten.append(f"{h}: {e}")
+        if fouten:
+            await self._opnieuw_zoeken([f.split(":")[0] for f in fouten])
+        else:
+            self.mb_fout_sinds = 0.0
         if not uit:
             raise RuntimeError("geen accu bereikbaar via Modbus (" + "; ".join(fouten)[:200] + ")")
         som = lambda k: sum(x.get(k) or 0 for x in uit)   # noqa: E731
@@ -145,6 +177,41 @@ class Anker(Bron):
         naam = self.cfg.get("naam") or "Solarbank Max AC"
         return {**m, "zon": 0.0, "accu_uit": 0.0, "geen_accu": False, "via": "modbus", "fouten": fouten,
                 "apparaat": naam if len(self.mb) == 1 else f"{len(self.mb)} accu's", "eenheden": uit}
+
+    async def _opnieuw_zoeken(self, weg):
+        """Accu antwoordt niet meer op zijn adres (bv. na een stroomstoring een ander IP-adres van de router):
+        na 2 minuten zelf het netwerk afzoeken (hooguit elke 10 minuten) en het nieuwe adres bewaren."""
+        nu = time.time()
+        if not self.mb_fout_sinds:
+            self.mb_fout_sinds = nu
+        if nu - self.mb_fout_sinds < 120 or nu - self.mb_zocht < 600:
+            return
+        self.mb_zocht = nu
+        net = ".".join(weg[0].split(".")[:3])
+        try:
+            gevonden = [a["host"] for a in await anker_zoeken(net) if a["host"] not in self.mb]
+        except Exception as e:                           # noqa: BLE001
+            log.warning("Anker: opnieuw zoeken mislukt: %s", e)
+            return
+        if not gevonden:
+            log.info("Anker: accu niet bereikbaar op %s en niet elders op %s.x gevonden", ", ".join(weg), net)
+            return
+        nieuw = {h: gevonden.pop(0) for h in weg if gevonden}
+        from .modbus import Modbus
+        for oud in nieuw:
+            try:
+                await self.mb[oud].sluiten()
+            except Exception:                            # noqa: BLE001
+                pass
+        self.mb = {nieuw.get(h, h): (Modbus(nieuw[h]) if h in nieuw else mb) for h, mb in self.mb.items()}
+        self.cfg["modbus"] = ", ".join(self.mb)
+        log.warning("Anker: accu op een nieuw adres gevonden (%s), bewaard", ", ".join(f"{a} → {b}" for a, b in nieuw.items()))
+        self.mb_fout_sinds = 0.0
+        if self.opslaan:
+            try:
+                self.opslaan()
+            except Exception as e:                       # noqa: BLE001
+                log.warning("Anker: nieuw adres bewaren mislukt: %s", e)
 
     async def sluiten(self):
         for mb in (getattr(self, "mb", None) or {}).values():
@@ -378,6 +445,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "weer":
         from .weer import Weer
         return Weer(bcfg, cfg["locatie"])
+    if naam == "anker":
+        from . import config
+        return Anker(bcfg, lambda: config.opslaan(cfg))
     if naam == "meters":
         return Meters(bcfg, cfg["bronnen"].get("tapo"))
     return SOORTEN[naam](bcfg) if naam in SOORTEN else None

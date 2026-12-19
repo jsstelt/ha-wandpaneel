@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.97.0"
+VERSIE = "1.98.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -2223,28 +2223,8 @@ async def picnic_inloggen(request: Request):
 async def anker_zoeken(request: Request):
     """Anker-accu's op het netwerk: Modbus TCP (poort 502) die op de Anker-registers antwoordt (alleen lezen)."""
     eis_admin(request)
-    import asyncio
-    from .modbus import Modbus, anker_lezen
-
-    async def open_(ip):
-        try:
-            _, w = await asyncio.wait_for(asyncio.open_connection(ip, 502), 1)
-            w.close()
-            return ip
-        except Exception:                           # noqa: BLE001
-            return None
-
-    async def anker(ip):
-        mb = Modbus(ip)
-        try:
-            m = await asyncio.wait_for(anker_lezen(mb), 6)
-            return {"host": ip, "soc": m["accu_soc"], "modus": m["werkmodus_naam"], "accu": m["accu"]}
-        except Exception:                           # noqa: BLE001 – ander Modbus-apparaat (bv. omvormer)
-            return None
-        finally:
-            await mb.sluiten()
-    kandidaten = [ip for ip in await asyncio.gather(*(open_(f"{_net(request)}.{i}") for i in range(1, 255))) if ip]
-    return {"accus": [r for r in await asyncio.gather(*(anker(ip) for ip in kandidaten)) if r]}
+    from .bronnen import anker_zoeken as zoeken
+    return {"accus": await zoeken(_net(request))}
 
 
 @app.get("/api/admin/plaats")

@@ -184,11 +184,11 @@ function autoAccuBadge(soort) {
   const [b, v] = AUTOFOTO[soort], h = b / v, [fx, fy] = AUTODEUR[soort] || [.48, .58];
   const cx = 245 - b + fx * b, cy = 344 - h + fy * h;
   return `<g class="ei-autoaccu" style="display:none" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(1.75)">
-    <rect x="-17" y="-6" width="34" height="12" rx="6" fill="#0b1220" opacity=".62"/>
+    <rect class="plaat" x="-17" y="-6" width="34" height="12" rx="6" fill="#0b1220" opacity=".72"/>
     <rect x="-13" y="-2.6" width="8.4" height="5.2" rx="1" fill="none" stroke="#fff" stroke-width=".8"/><rect x="-4.4" y="-1.1" width="1" height="2.2" rx=".3" fill="#fff"/>
     <rect class="vul" x="-12.2" y="-1.8" width="6.8" height="3.6" rx=".5" fill="#fff"/>
     <path class="flits" d="M-8.2 -2.2L-9.9 .3H-8.6L-9.3 2.3L-7.4 -.5H-8.7Z" fill="#0b1220"/>
-    <text class="tekst" x="5.6" y="2.6" font-size="7.4" font-weight="600" fill="#fff" text-anchor="middle"></text></g>`;
+    <text class="tekst" x="-1.6" y="2.6" font-size="7.4" font-weight="600" fill="#fff"></text></g>`;
 }// knooppunt (bliksem) nog eens boven de bewegende bolletjes, zodat die er niet overheen lopen
 const KNOOP = '<circle cx="440" cy="264" r="16" style="fill:#141618;stroke:#3ddc4a;stroke-width:2.5;animation:none"/><path d="M443.5 253l-10 12.5h6.5l-3.5 10 10-12.5h-6.5z" style="fill:#3ddc4a;stroke:none;animation:none"/>';
 const INFOVLAK = () => [['zon', 'M332 229L378 177H490L444 229Z'], ['was', 'M514 235h20v26h-20Z'], ['droog', 'M535.5 235h20v26h-20Z'],
@@ -858,6 +858,16 @@ function scenesTekenen(s) {
 }
 addEventListener('resize', () => { clearTimeout(scenebalkPlaatsen.t); scenebalkPlaatsen.t = setTimeout(scenebalkPlaatsen, 200); });
 // knoppen in de linkerkolom (naast muziek, die dan tot onderaan doorloopt); passen ze niet op één regel: over de volle breedte eronder
+// iPad-webapp: de strook onderin (buiten de pagina) krijgt de kleur van de achtergrond; staat er een venster over het scherm
+// (camera, codeklavier, favorieten), dan wordt de strook net zo donker als de rest
+let RANDKLEUR = null;
+function randZetten() {
+  if (!RANDKLEUR) return; let k = RANDKLEUR;
+  for (const id of ['camgroot', 'codeklavier', 'favkeuze']) { const el = document.getElementById(id); if (!el) continue;
+    const a = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] > 0) k = k.map((v, i) => Math.round(v * (1 - a[3]) + a[i] * a[3])); }
+  const kleur = `rgb(${k.join(',')})`; if (document.documentElement.style.backgroundColor !== kleur) document.documentElement.style.backgroundColor = kleur;
+}
+new MutationObserver(randZetten).observe(document.body, {childList: true});
 // tablet (iPad): het overzicht vult de hoogte van het scherm, geen lege ruimte onderin
 function ovVullen() {
   const ov = document.querySelector('body.tablet .overzicht'); if (!ov) return;
@@ -866,8 +876,8 @@ function ovVullen() {
   if (ov.style.minHeight !== h) ov.style.minHeight = h;
 }
 addEventListener('resize', ovVullen); setInterval(ovVullen, 2000);
-// schermmaten één keer naar de server (na 4 s, als alles staat): om de indeling op een iPad te kunnen nakijken
-setTimeout(() => {
+// schermmaten naar de server (na 4 s, als alles staat, en opnieuw als de schermhoogte verandert): om de indeling op een iPad te kunnen nakijken
+function schermMelden() {
   const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);left:0;width:1px;visibility:hidden'; document.body.appendChild(p);
   const pr = p.getBoundingClientRect(), ov = document.querySelector('.overzicht'), bh = document.querySelector('.behang'), pg = document.querySelector('.pagina');
   const d = {w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height, dpr: devicePixelRatio, vvh: visualViewport ? Math.round(visualViewport.height) : 0,
@@ -876,7 +886,9 @@ setTimeout(() => {
     ov_onder: ov ? Math.round(ov.getBoundingClientRect().bottom) : -1, ov_min: ov ? ov.style.minHeight : '', behang_onder: bh ? Math.round(bh.getBoundingClientRect().bottom) : -1,
     pg_pad: pg ? getComputedStyle(pg).paddingBottom : '', body_h: Math.round(document.body.getBoundingClientRect().height)};
   p.remove(); fetch('/api/scherm', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(d)}).catch(() => {});
-}, 4000);
+}
+setTimeout(schermMelden, 4000);
+addEventListener('resize', () => { clearTimeout(schermMelden.t); schermMelden.t = setTimeout(schermMelden, 3000); });
 function scenebalkPlaatsen() {
   const el = document.getElementById('scenebalk'), links = document.querySelector('.ov-links'), ov = document.querySelector('.overzicht');
   if (!el || !links || !ov) return;
@@ -920,7 +932,8 @@ function autoThuis(s) {
 function autoBadge(s) {
   const e = document.querySelector('.eieren .ei-autoaccu'); if (!e) return;
   const v = autoHoofd(s); e.style.display = v && v.soc != null ? '' : 'none'; if (!v || v.soc == null) return;
-  e.querySelector('.tekst').textContent = Math.round(v.soc) + ' %';
+  const tk = e.querySelector('.tekst'); tk.textContent = Math.round(v.soc) + (v.soc >= 99.5 ? '%' : ' %');
+  try { const w = tk.getComputedTextLength(); if (w > 0) e.querySelector('.plaat').setAttribute('width', (w + 19.6).toFixed(1)); } catch (_) {}   // label groeit mee met de tekst (100 %)
   const vul = e.querySelector('.vul'); vul.setAttribute('width', (6.8 * Math.max(0, Math.min(100, v.soc)) / 100).toFixed(1));
   vul.setAttribute('fill', v.laadt ? '#30d158' : v.soc < 20 ? '#ff453a' : '#fff');
   e.classList.toggle('laadt', !!v.laadt);
@@ -2450,7 +2463,7 @@ function bijwerken(s) {
   { const kl = (getComputedStyle(b).backgroundImage.match(/rgba?\([^)]+\)/g) || []).pop(), ach = getComputedStyle(b, '::after').backgroundColor;
     let k = kl ? kl.match(/[\d.]+/g).slice(0, 3).map(Number) : [27, 21, 48];
     const a = (ach.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] > 0) k = k.map((v, i) => Math.round(v * (1 - a[3]) + a[i] * a[3]));
-    const kleur = `rgb(${k.join(',')})`; if (document.documentElement.style.backgroundColor !== kleur) document.documentElement.style.backgroundColor = kleur; }
+    RANDKLEUR = k; randZetten(); }
   $('#naam').textContent = s.naam;
   const tw = document.querySelector('.kop .rondknop');      // stipje: nieuwe versie beschikbaar
   if (tw) { tw.classList.toggle('update', !!s.update); tw.title = s.update ? 'Instellingen · nieuwe versie ' + s.update : 'Instellingen'; }
