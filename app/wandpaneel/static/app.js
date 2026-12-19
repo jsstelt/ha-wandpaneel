@@ -866,6 +866,17 @@ function ovVullen() {
   if (ov.style.minHeight !== h) ov.style.minHeight = h;
 }
 addEventListener('resize', ovVullen); setInterval(ovVullen, 2000);
+// schermmaten één keer naar de server (na 4 s, als alles staat): om de indeling op een iPad te kunnen nakijken
+setTimeout(() => {
+  const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);left:0;width:1px;visibility:hidden'; document.body.appendChild(p);
+  const pr = p.getBoundingClientRect(), ov = document.querySelector('.overzicht'), bh = document.querySelector('.behang'), pg = document.querySelector('.pagina');
+  const d = {w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height, dpr: devicePixelRatio, vvh: visualViewport ? Math.round(visualViewport.height) : 0,
+    ch: document.documentElement.clientHeight, doc: document.documentElement.scrollHeight, app: !!navigator.standalone || matchMedia('(display-mode: standalone)').matches,
+    safe_top: Math.round(pr.top), safe_onder: Math.round(innerHeight - pr.bottom), tablet: document.body.classList.contains('tablet'), pagina: PAGINA,
+    ov_onder: ov ? Math.round(ov.getBoundingClientRect().bottom) : -1, ov_min: ov ? ov.style.minHeight : '', behang_onder: bh ? Math.round(bh.getBoundingClientRect().bottom) : -1,
+    pg_pad: pg ? getComputedStyle(pg).paddingBottom : '', body_h: Math.round(document.body.getBoundingClientRect().height)};
+  p.remove(); fetch('/api/scherm', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(d)}).catch(() => {});
+}, 4000);
 function scenebalkPlaatsen() {
   const el = document.getElementById('scenebalk'), links = document.querySelector('.ov-links'), ov = document.querySelector('.overzicht');
   if (!el || !links || !ov) return;
@@ -2435,6 +2446,11 @@ function bijwerken(s) {
   b.className = 'behang bg-' + bg + (bg === 'eigen' && u.vaag ? ' vaag' : '');
   const foto = bg === 'eigen' ? `url("/achtergrond?v=${u.versie || 0}")` : '';
   if (b.style.backgroundImage !== foto) b.style.backgroundImage = foto;
+  // iPad-webapp: onderin een strook buiten de pagina (fout in iPadOS) – die krijgt de kleur van de onderkant van de achtergrond
+  { const kl = (getComputedStyle(b).backgroundImage.match(/rgba?\([^)]+\)/g) || []).pop(), ach = getComputedStyle(b, '::after').backgroundColor;
+    let k = kl ? kl.match(/[\d.]+/g).slice(0, 3).map(Number) : [27, 21, 48];
+    const a = (ach.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] > 0) k = k.map((v, i) => Math.round(v * (1 - a[3]) + a[i] * a[3]));
+    const kleur = `rgb(${k.join(',')})`; if (document.documentElement.style.backgroundColor !== kleur) document.documentElement.style.backgroundColor = kleur; }
   $('#naam').textContent = s.naam;
   const tw = document.querySelector('.kop .rondknop');      // stipje: nieuwe versie beschikbaar
   if (tw) { tw.classList.toggle('update', !!s.update); tw.title = s.update ? 'Instellingen · nieuwe versie ' + s.update : 'Instellingen'; }

@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.95.0"
+VERSIE = "1.97.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -2165,6 +2165,28 @@ async def solaredge_zoeken(request: Request):
                   if ip and ip not in bekend]
     gevonden = [r for r in await asyncio.gather(*(omvormer(ip) for ip in kandidaten)) if r]
     return {"poort": poort, "bekend": bekend, "omvormers": gevonden}
+
+SCHERMEN = []
+
+
+@app.post("/api/scherm")
+async def scherm_melden(request: Request):
+    """Schermmaten van een paneel (om de indeling op een iPad na te kijken); alleen de laatste 20, in het geheugen."""
+    try:
+        d = await request.json()
+    except Exception:                               # noqa: BLE001
+        return {"ok": False}
+    SCHERMEN.insert(0, {"t": int(__import__("time").time()), "ua": request.headers.get("user-agent", "")[:160],
+                        **{k: d[k] for k in list(d)[:30] if isinstance(d[k], (int, float, str, bool))}})
+    del SCHERMEN[20:]
+    return {"ok": True}
+
+
+@app.get("/api/admin/schermen")
+async def schermen(request: Request):
+    eis_admin(request)
+    return SCHERMEN
+
 
 @app.post("/api/admin/picnic")
 async def picnic_inloggen(request: Request):

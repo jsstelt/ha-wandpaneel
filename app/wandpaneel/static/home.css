@@ -313,7 +313,7 @@ h2::after{border-color:rgba(255,255,255,.75)}
 .kaarten .stat b{font-size:20px}
 
 /* ── tabletmodus: geen titel/datum, geen kopje "Nu" en geen tegels onder het overzicht ── */
-body.tablet .pagina{position:relative}
+body.tablet .pagina{position:relative;padding-bottom:14px}   /* tablet: geen extra rand voor de thuisbalk, het overzicht loopt tot onderin */
 body.tablet .kop{position:absolute;top:max(16px,env(safe-area-inset-top));right:20px;margin:2px 0 0}
 body.tablet .kop > div{display:none}
 body.tablet .tabs{padding-right:52px;margin-bottom:12px}
