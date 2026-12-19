@@ -3,18 +3,23 @@
 Per stekker in de instellingen: "Uit boven ... W" (max_net). Komt de afname uit het net (P1-meter) daar
 twee metingen op rij boven, dan zet het paneel die stekker uit (de zwaarste eerst, één per keer, en dan even
 wachten tot de P1-meter het verschil ziet). Is er weer ruimte voor het vermogen dat de stekker had, met wat
-marge, en dat al 5 minuten lang, dan gaat hij vanzelf weer aan. Alleen stekkers die het paneel zelf uitzette
+marge, en dat al 15 minuten lang, dan gaat hij vanzelf weer aan. Alleen stekkers die het paneel zelf uitzette
 gaan weer aan; zet je hem intussen met de hand aan, dan neemt het paneel hem niet meer mee als 'uitgezet'.
+Wat het paneel uitzette wordt bewaard (/data/afgeschakeld.json), zodat een herstart een stekker niet uit laat staan.
 """
 import asyncio
+import json
 import logging
 import time
+
+from . import config
 
 log = logging.getLogger("wandpaneel.belasting")
 TIK = 5
 OVER_TIKKEN = 2          # zo vaak op rij te hoog voor er iets uit gaat (geen reactie op een piekje)
 NA_SCHAKELEN = 15        # seconden wachten na schakelen: de P1-meter moet het verschil eerst zien
-TERUG_NA = 300           # zo lang ruimte voor de stekker weer aan gaat
+TERUG_NA = 900           # zo lang ruimte (15 min) voor de stekker weer aan gaat
+BESTAND = config.DATA / "afgeschakeld.json"
 MARGE = 250              # W ruimte boven op het vermogen van de stekker
 
 
@@ -30,7 +35,11 @@ def grens(m):
 
 class Bewaker:
     def __init__(self, melden=None):
-        self.uit = {}                  # id → {"t", "w", "grens"}: door het paneel uitgezet
+        try:                           # id → {"t", "w", "grens"}: door het paneel uitgezet (ook van voor een herstart)
+            self.uit = {k: v for k, v in json.loads(BESTAND.read_text()).items() if isinstance(v, dict) and "w" in v}
+        except Exception:              # noqa: BLE001
+            self.uit = {}
+        self._bewaard = dict(self.uit)
         self.over = 0
         self.rust_tot = 0.0
         self.ruimte_sinds = {}
@@ -40,7 +49,21 @@ class Bewaker:
         u = self.uit.get(mid)
         return {"tijd": int(u["t"]), "grens": u["grens"]} if u else None
 
+    def _bewaren(self):
+        if self.uit != self._bewaard:
+            try:
+                BESTAND.write_text(json.dumps(self.uit))
+                self._bewaard = dict(self.uit)
+            except OSError as e:
+                log.warning("afgeschakeld bewaren: %s", e)
+
     async def tik(self, verzamelaar, cfg):
+        try:
+            await self._tik(verzamelaar, cfg)
+        finally:
+            self._bewaren()
+
+    async def _tik(self, verzamelaar, cfg):
         hw, mb = verzamelaar.bronnen.get("homewizard"), verzamelaar.bronnen.get("meters")
         lijst = [m for m in (cfg["bronnen"].get("meters") or {}).get("lijst", []) if grens(m) > 0]
         if not lijst or not hw or not hw.ok or not mb or time.time() - hw.tijd > 30:
@@ -52,7 +75,7 @@ class Bewaker:
         # met de hand weer aangezet (of uit de lijst gehaald): niet meer als 'uitgezet' bijhouden
         for mid in list(self.uit):
             m = next((x for x in lijst if x["id"] == mid), None)
-            if not m or (mb.waarden.get(mid) or {}).get("aan"):
+            if not m or (mb.waarden.get(mid) or {}).get("aan") is True:
                 self.uit.pop(mid, None)
         if nu < self.rust_tot:
             return

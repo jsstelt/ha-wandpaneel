@@ -546,8 +546,8 @@ function opbouwen(tegels) {
 // ── pagina's (knoppen bovenaan) ──
 const PAGINAS = [
   {id: 'overzicht', naam: 'Overzicht', ico: 'huis', kleur: '#0a84ff'},
-  {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => s.p1 || (s.meters || []).length},
-  {id: 'energie', naam: 'Energie', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge},
+  {id: 'homewizard', naam: 'HomeWizard', ico: 'bliksem', kleur: '#ff9f0a', toon: s => !hwBijEnergie(s) && (s.p1 || (s.meters || []).length)},
+  {id: 'energie', naam: 'Energie', ico: 'zon', kleur: '#ffcc00', toon: s => s.anker || s.solaredge || (hwBijEnergie(s) && (s.p1 || (s.meters || []).length))},
   {id: 'sonos', naam: 'Muziek', ico: 'noot', kleur: '#ff2d55', toon: s => (s.sonos || []).length},
   {id: 'hue', naam: 'Verlichting', ico: 'lamp', kleur: '#bf5af2', toon: s => (s.hue && s.hue.status !== 'uit') || jbSchakelaars(s).length || tapoStekkers(s).length},
   {id: 'klimaat', naam: 'Klimaat', ico: 'thermo', kleur: '#ff6b35', toon: s => (s.tado && s.tado.status !== 'uit') || (s.adax && s.adax.status !== 'uit')},
@@ -560,7 +560,7 @@ if (!PAGINAS.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
 let pgHtml = '', tabsHtml = '', druk = false, LAATST = null;
 function tabsTekenen(s) {
   const zicht = PAGINAS.filter(p => !p.toon || p.toon(s));
-  if (!zicht.some(p => p.id === PAGINA)) PAGINA = 'overzicht';
+  if (!zicht.some(p => p.id === PAGINA)) PAGINA = PAGINA === 'homewizard' && zicht.some(p => p.id === 'energie') ? 'energie' : 'overzicht';
   const html = zicht.map(p => `<button type="button" data-p="${p.id}" class="${p.id === PAGINA ? 'actief' : ''}">${icoon(p.ico, p.kleur)}<b>${p.naam}</b></button>`).join('');
   if (tabsHtml !== html) $('#tabs').innerHTML = tabsHtml = html;
 }
@@ -842,7 +842,7 @@ function scenesTekenen(s) {
     return {...x, aan: o.aan};
   });
   const html = l.length ? '<div class="scenes">' + l.map(x => x.type === 'schakelaar'
-    ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan != null ? standTekst(x.naam, x.aan) : '–'}</small></span></button>`
+    ? `<button type="button" class="sceneknop schakel ${x.aan ? 'aan' : x.aan === false ? 'uit' : ''}" data-scene="${esc(x.id)}" aria-pressed="${!!x.aan}">${icoon(ICO[x.ico] ? x.ico : 'lamp', isPoort(x.naam) && x.aan != null ? (x.aan ? '#30d158' : '#ff3b30') : '#ff9f0a')}<span class="sk-t">${esc(x.naam)}<small>${x.aan != null ? standTekst(x.naam, x.aan) : '–'}</small></span></button>`
     : `<button type="button" class="sceneknop" data-scene="${esc(x.id)}">${icoon(ICO[x.ico] ? x.ico : 'lamp', '#ff9f0a')}<span>${esc(x.naam)}</span></button>`).join('') + '</div>' : '';
   if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; scenebalkPlaatsen(); }
 }
@@ -952,6 +952,8 @@ function hwPagina(s) {
   return h;
 }
 
+// Instellingen → HomeWizard op de pagina Energie: alles van HomeWizard onder Energie, de knop HomeWizard verdwijnt
+const hwBijEnergie = s => !!((s && s.uiterlijk) || {}).hw_energie;
 function energiePagina(s) {
   histHalen();
   const a = s.anker, se = s.solaredge, w = s.waarden || {};
@@ -979,6 +981,7 @@ function energiePagina(s) {
         ${vandaagKwh('se:' + o.host) != null ? stat('Vandaag', kwh(vandaagKwh('se:' + o.host))) : ''}</div></div>`).join('')}
       ${(se.fouten || []).map(f => `<div class="kaart"><div class="sub">${esc(f)}</div></div>`).join('')}</div>`;
   }
+  if (hwBijEnergie(s) && (s.p1 || (s.meters || []).length)) h += hwPagina(s);
   h += prijsKaart(s.prijzen);
   return h || leeg('Geen accu of omvormers ingesteld.');
 }
@@ -1445,7 +1448,7 @@ const jbSchakelaars = s => (s.jablotron && s.jablotron.status !== 'uit' && s.jab
 function jbSchakelaarsHtml(s) {
   const lijst = volgordeToepassen('jablotron', jbSchakelaars(s));
   return !lijst.length ? '' : `<h2>Schakelaars</h2><div class="kaarten" data-vl="jablotron">${lijst.map(p => `<div class="kaart" data-vk="${esc(p.id)}"><div class="kaartrij">
-    ${icoon(isPoort(p.naam) ? 'poort' : 'lamp', p.aan ? '#ffcc00' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${standTekst(p.naam, p.aan)}${p.kan ? '' : ' · alleen lezen'}</div></div>
+    ${icoon(isPoort(p.naam) ? 'poort' : 'lamp', isPoort(p.naam) ? (p.aan ? '#30d158' : '#ff3b30') : p.aan ? '#ffcc00' : '#8e8e93')}<div><b>${esc(p.naam)}</b><div class="sub">${standTekst(p.naam, p.aan)}${p.kan ? '' : ' · alleen lezen'}</div></div>
     <button type="button" class="schakelaar${p.aan ? ' aan' : ''}" data-jb="${esc(p.id)}" ${p.kan ? '' : 'disabled'} aria-label="${esc(p.naam)} aan of uit"><i></i></button></div></div>`).join('')}</div>`;
 }
 // codeklavier voor het uitschakelen van het alarm: de code gaat alleen mee met deze ene opdracht
@@ -2123,13 +2126,14 @@ function meldingenZoeken(s) {
 // elk product een eigen kleur voor het bolletje
 const MELDING_KLEUR = {roborock: '#ff453a', roborock_fout: '#ff453a', bambu: '#30d158', kat: '#ff9f0a', auto: '#0a84ff',
   was: '#64d2ff', droog: '#64d2ff', vaat: '#ffd60a', deurbel: '#ff375f', lijn: '#bf5af2', gezicht: '#bf5af2', picnic: '#e1251b', dhl: '#ffcc00', nas: '#ff9f0a', automatisering: '#5e5ce6'};
-// tweede regel: eerst de tijd (van een andere dag met datum: '12 dec 14:18'), daarna de rest
+// tweede regel: eerst de tijd (vandaag alleen de tijd, gisteren 'Gisteren 14:18', ouder de weekdag: 'di 14:18'), daarna de rest
 function meldingSub(m) {
   const rest = String(m.sub || '').split(' · ').filter(x => x && !/^om \d\d?:\d\d$/.test(x)).join(' · ');
   if (!m.t) return {tijd: '', rest};
   let tijd = klokTijd(m.t);
-  if (new Date(m.t).toDateString() !== new Date().toDateString())
-    tijd = new Date(m.t).toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'}) + ' ' + tijd;
+  const d = new Date(m.t), g = new Date(); g.setDate(g.getDate() - 1);
+  if (d.toDateString() === g.toDateString()) tijd = (I18N.taal === 'en' ? 'Yesterday' : 'Gisteren') + ' ' + tijd;
+  else if (d.toDateString() !== new Date().toDateString()) tijd = (I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[d.getDay()] + ' ' + tijd;
   return {tijd, rest};
 }
 function meldingenTekenen(s) {
