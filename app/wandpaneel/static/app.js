@@ -860,12 +860,19 @@ addEventListener('resize', () => { clearTimeout(scenebalkPlaatsen.t); scenebalkP
 // knoppen in de linkerkolom (naast muziek, die dan tot onderaan doorloopt); passen ze niet op één regel: over de volle breedte eronder
 // iPad-webapp: de strook onderin (buiten de pagina) krijgt de kleur van de achtergrond; staat er een venster over het scherm
 // (camera, codeklavier, favorieten), dan wordt de strook net zo donker als de rest
-let RANDKLEUR = null;
+// Daarnaast krijgt html dezelfde achtergrond als het behang, op precies dezelfde plek (zie home.css): een schuine kleurverloop
+// loopt zo naadloos door in de strook, in plaats van één kleur die links of rechts afwijkt.
+let RANDKLEUR = null, RANDBEELD = '', RANDLAAG = '', RANDVORIG = null;
 function randZetten() {
-  if (!RANDKLEUR) return; let k = RANDKLEUR;
+  if (!RANDKLEUR) return; let k = RANDKLEUR; const lagen = [];
   for (const id of ['camgroot', 'codeklavier', 'favkeuze']) { const el = document.getElementById(id); if (!el) continue;
-    const a = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] > 0) k = k.map((v, i) => Math.round(v * (1 - a[3]) + a[i] * a[3])); }
-  const kleur = `rgb(${k.join(',')})`; if (document.documentElement.style.backgroundColor !== kleur) document.documentElement.style.backgroundColor = kleur;
+    const c = getComputedStyle(el).backgroundColor, a = (c.match(/[\d.]+/g) || []).map(Number);
+    if (a.length === 4 && a[3] > 0) { k = k.map((v, i) => Math.round(v * (1 - a[3]) + a[i] * a[3])); lagen.push(`linear-gradient(${c},${c})`); } }
+  if (RANDLAAG) lagen.push(`linear-gradient(${RANDLAAG},${RANDLAAG})`);
+  if (RANDBEELD && RANDBEELD !== 'none') lagen.push(RANDBEELD);
+  const kleur = `rgb(${k.join(',')})`, beeld = lagen.join(',') || 'none', h = document.documentElement.style;
+  if (RANDVORIG === kleur + beeld) return; RANDVORIG = kleur + beeld;
+  h.backgroundColor = kleur; h.backgroundImage = beeld;
 }
 new MutationObserver(randZetten).observe(document.body, {childList: true});
 // tablet (iPad): het overzicht vult de hoogte van het scherm, geen lege ruimte onderin
@@ -2463,7 +2470,8 @@ function bijwerken(s) {
   { const kl = (getComputedStyle(b).backgroundImage.match(/rgba?\([^)]+\)/g) || []).pop(), ach = getComputedStyle(b, '::after').backgroundColor;
     let k = kl ? kl.match(/[\d.]+/g).slice(0, 3).map(Number) : [27, 21, 48];
     const a = (ach.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] > 0) k = k.map((v, i) => Math.round(v * (1 - a[3]) + a[i] * a[3]));
-    RANDKLEUR = k; randZetten(); }
+    const bk = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (bk.length === 3) k = bk.map((v, i) => a.length === 4 && a[3] > 0 ? Math.round(v * (1 - a[3]) + a[i] * a[3]) : v);   // effen kleur onder de vlekken (bv. Kleur)
+    RANDKLEUR = k; RANDBEELD = bg === 'eigen' ? '' : getComputedStyle(b).backgroundImage; RANDLAAG = a.length === 4 && a[3] > 0 ? ach : ''; randZetten(); }
   $('#naam').textContent = s.naam;
   const tw = document.querySelector('.kop .rondknop');      // stipje: nieuwe versie beschikbaar
   if (tw) { tw.classList.toggle('update', !!s.update); tw.title = s.update ? 'Instellingen · nieuwe versie ' + s.update : 'Instellingen'; }

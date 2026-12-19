@@ -18,6 +18,9 @@ a{color:inherit;text-decoration:none}
 /* iPad als app (beginscherm): achtergrond ook onder de balk van het thuisscherm, geen zwarte rand onderin */
 .behang{top:calc(-1 * env(safe-area-inset-top,0px));bottom:calc(-1 * env(safe-area-inset-bottom,0px) - 60px)}
 html{background-color:#0b3d6b}   /* onder de achtergrond (body zonder eigen kleur, anders bedekt die het behang) */
+/* html krijgt (via app.js) dezelfde achtergrond als .behang, even groot en op dezelfde plek: de strook onder de pagina in een iPad-webapp
+   (fout in iPadOS) toont dan het vervolg van het behang */
+html{background-repeat:no-repeat;background-position:0 calc(-1 * env(safe-area-inset-top,0px));background-size:100% calc(100% + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) + 60px)}
 body.tablet .ov-links>.meterblok{flex:1;display:flex;flex-direction:column}
 body.tablet .ov-links>.meterblok>.kaart{flex:1;align-content:center}
 .behang::after{content:"";position:absolute;inset:0;transition:background 1.2s}
