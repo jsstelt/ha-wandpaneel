@@ -284,6 +284,8 @@ class Motor:
         if not sc:
             raise KeyError(sid)
         if sc.get("type") == "schakelaar":
+            if not (sc.get("schakel") or {}).get("doel"):     # nog geen apparaat gekozen: niets doen (anders een Hue-opdracht zonder lamp)
+                return [f"Knop {sc['naam']}: kies bij Instellingen → Automatisering welk apparaat hij schakelt"]
             nu = stand(sc.get("schakel"), self.ctx["staat"](), self.ctx["hue_leden"])
             return await self.acties([{**sc["schakel"], "aan": not nu}], f"Schakelaar {sc['naam']} {'uit' if nu else 'aan'}", diepte)
         return await self.acties(sc["acties"], "Scène " + sc["naam"], diepte)

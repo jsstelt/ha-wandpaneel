@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.87.0"
+VERSIE = "1.88.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -795,7 +795,7 @@ async def scene_uitvoeren(sid: str):
         motor.starten_op_achtergrond(sc["acties"], "Scène " + sc["naam"])
         return {"ok": True, "achtergrond": True}
     fouten = await motor.scene(sid)
-    if fouten and len(fouten) == len(sc["acties"]):
+    if fouten and len(fouten) >= len(sc["acties"]):       # alles mislukt (een schakelaar heeft geen acties: één fout)
         raise HTTPException(502, "; ".join(fouten)[:300])
     return {"ok": True, "fouten": fouten}
 
