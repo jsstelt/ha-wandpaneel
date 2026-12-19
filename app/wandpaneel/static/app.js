@@ -1840,6 +1840,16 @@ function blokkenOrdenen(pg, html) {
   }
   return uit.outerHTML;
 }
+// Overig als metselwerk: geen lege ruimte naast korte blokken; groeit een blok (meer info, foto geladen), dan schuift de rest mee
+let OV_WAKER = null;
+function ovMetselen(el) {
+  const r = el.querySelector('.ov-raster'); if (OV_WAKER) OV_WAKER.disconnect(); if (!r) return;
+  const zetten = () => { r.classList.add('metsel'); r.querySelectorAll(':scope > .ov-blok').forEach(b => {
+    const h = [...b.children].reduce((s, c) => s + c.getBoundingClientRect().height + (parseFloat(getComputedStyle(c).marginTop) || 0) + (parseFloat(getComputedStyle(c).marginBottom) || 0), 0);
+    b.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((h + 6) / 2)); }); };
+  let wacht = 0; const plan = () => { cancelAnimationFrame(wacht); wacht = requestAnimationFrame(zetten); };
+  OV_WAKER = new ResizeObserver(plan); r.querySelectorAll(':scope > .ov-blok > *').forEach(c => OV_WAKER.observe(c)); OV_WAKER.observe(r); plan();
+}
 function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
@@ -1849,7 +1859,7 @@ function paginaTekenen(s) {
     const oud = {}; el.querySelectorAll('iframe').forEach(f => oud[f.getAttribute('src')] = f);   // kaartjes niet opnieuw laden
     pgHtml = html; el.innerHTML = html;
     el.querySelectorAll('iframe').forEach(f => { const o = oud[f.getAttribute('src')]; if (o) f.replaceWith(o); });
-    ordenPijlen(el); if (PAGINA === 'beveiliging') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
+    ovMetselen(el); ordenPijlen(el); if (PAGINA === 'beveiliging') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
 }
 async function post(url, body) {
   bezig = Date.now();

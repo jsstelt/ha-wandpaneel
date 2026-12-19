@@ -706,6 +706,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .bb-cam{display:block;width:100%;border-radius:12px;margin-top:10px;background:#000;aspect-ratio:16/9;object-fit:cover}
 /* Overig: blokken naast elkaar */
 .ov-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 14px;align-items:start}
+/* metselwerk: elk blok beslaat zoveel rijtjes van 2 px als het hoog is, en schuift omhoog waar ruimte is (zie ovMetselen) */
+.ov-raster.metsel{grid-auto-rows:2px}
 .ov-blok{min-width:0}
 .ov-blok .jbknoppen{flex-wrap:wrap}.ov-blok .jbknoppen+.jbknoppen{margin-top:8px}
 .tv-app{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit}
