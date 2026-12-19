@@ -115,7 +115,7 @@ def stand(sw, s, leden=None):
 
 TRIGGERS = ("tijd", "zon_op", "zon_onder", "auto_thuis", "auto_weg", "auto_vol", "kat_binnen", "kat_buiten", "deurbel",
             "apparaat_klaar", "stofzuiger_klaar", "teruglevering", "verbruik", "prijs_onder", "schakelaar", "camera_lijn", "gezicht",
-            "picnic_bijna", "picnic_bezorgd", "dhl_onderweg", "dhl_bezorgd")
+            "picnic_bijna", "picnic_bezorgd", "dhl_onderweg", "dhl_bezorgd", "zeromouse")
 
 
 def schoon(d):
@@ -142,6 +142,8 @@ def schoon(d):
         if als["soort"] == "tijd":
             als["tijd"] = _tijd(a.get("tijd")) or "07:00"
             als["dagen"] = sorted({int(x) for x in (a.get("dagen") or range(7)) if str(x).isdigit() and 0 <= int(x) <= 6})
+        if als["soort"] == "zeromouse":                   # "" = elke kat die binnenkomt, "schoon" of "prooi"
+            als["doel"] = a.get("doel") if a.get("doel") in ("schoon", "prooi") else ""
         if als["soort"] in ("kat_binnen", "kat_buiten", "apparaat_klaar", "stofzuiger_klaar"):
             als["doel"] = _tekst(a.get("doel"), 80)
         if als["soort"] in ("teruglevering", "verbruik"):
@@ -358,6 +360,12 @@ class Motor:
         if k in ("picnic_bijna", "picnic_bezorgd"):
             p = s.get("picnic") or {}
             return None if p.get("status") in (None, "uit") else (p.get("tellers") or {}).get(k[7:], 0)
+        if k == "zeromouse":                              # id van de nieuwste passage die past: verandert bij elke nieuwe
+            z = s.get("zeromouse") or {}
+            if z.get("status") in (None, "uit") or "passages" not in z:
+                return None
+            soorten = (als["doel"],) if als.get("doel") else ("schoon", "prooi", "onduidelijk")
+            return next((p["id"] for p in z["passages"] if p.get("soort") in soorten), "")
         if k == "deurbel":
             return ((s.get("ezviz") or {}).get("bel") or {}).get("id")
         if k == "apparaat_klaar":

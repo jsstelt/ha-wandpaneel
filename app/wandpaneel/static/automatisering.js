@@ -6,7 +6,7 @@ const AU_ACTIES = [['hue', 'Hue-lamp'], ['stekker', 'Stekker (HomeWizard)'], ['j
 const AU_TRIGGERS = [['tijd', 'Op een tijdstip'], ['zon_onder', 'Zonsondergang'], ['zon_op', 'Zonsopkomst'], ['auto_thuis', 'Auto komt thuis'],
   ['auto_weg', 'Auto gaat weg'], ['auto_vol', 'Auto is opgeladen'], ['kat_binnen', 'Kat komt binnen'], ['kat_buiten', 'Kat gaat naar buiten'],
   ['deurbel', 'Er wordt aangebeld'], ['apparaat_klaar', 'Apparaat klaar (wasmachine, droger…)'], ['stofzuiger_klaar', 'Stofzuiger klaar'],
-  ['teruglevering', 'Teruglevering boven'], ['verbruik', 'Verbruik van het net boven'], ['prijs_onder', 'Stroomprijs onder'], ['schakelaar', 'Hue-schakelaar ingedrukt'], ['camera_lijn', 'Camera: iemand over de lijn'], ['gezicht', 'Persoon herkend bij de voordeur'], ['picnic_bijna', 'Picnic-bezorger is er bijna'], ['picnic_bezorgd', 'Picnic heeft bezorgd'], ['dhl_onderweg', 'DHL-pakket is bij de bezorger'], ['dhl_bezorgd', 'DHL-pakket is bezorgd']];
+  ['teruglevering', 'Teruglevering boven'], ['verbruik', 'Verbruik van het net boven'], ['prijs_onder', 'Stroomprijs onder'], ['schakelaar', 'Hue-schakelaar ingedrukt'], ['camera_lijn', 'Camera: iemand over de lijn'], ['gezicht', 'Persoon herkend bij de voordeur'], ['picnic_bijna', 'Picnic-bezorger is er bijna'], ['picnic_bezorgd', 'Picnic heeft bezorgd'], ['dhl_onderweg', 'DHL-pakket is bij de bezorger'], ['dhl_bezorgd', 'DHL-pakket is bezorgd'], ['zeromouse', 'ZeroMOUSE ziet een kat']];
 const AU_ICO = [['lamp', 'Lamp'], ['huis', 'Huis'], ['maan', 'Nacht'], ['zon', 'Ochtend'], ['noot', 'Muziek'], ['film', 'Film'], ['weg', 'Weg'], ['thermo', 'Warmte'], ['poort', 'Poort'], ['stekker', 'Stekker']];
 const DAGNAAM = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
 
@@ -100,6 +100,7 @@ function auAlsTekst(a) {
   if (d) t += ': ' + d;
   if (a.soort === 'teruglevering' || a.soort === 'verbruik') t += ` ${a.w ?? 1000} W`;
   if (a.soort === 'prijs_onder') t += ` € ${a.prijs ?? 0.1}`;
+  if (a.soort === 'zeromouse' && a.doel) t += a.doel === 'prooi' ? ': met prooi' : ': schoon';
   return t;
 }
 const auDan = l => l.map(auActieTekst).filter(Boolean).join(', ') || 'nog niets gekozen';
@@ -112,6 +113,7 @@ function auTriggerHtml(r, i) {
   if (a.soort === 'tijd') extra = `<input type="time" data-au="${p}.tijd" value="${esc(a.tijd || '07:00')}">
     <span class="au-dagen">${DAGNAAM.map((d, n) => `<label><input type="checkbox" data-au-dag="${i}" value="${n}" ${(a.dagen || [0, 1, 2, 3, 4, 5, 6]).includes(n) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</span>`;
   else if (a.soort === 'kat_binnen' || a.soort === 'kat_buiten') extra = auKeuze(p + '.doel', a.doel, auLijst('dieren'), 'Elk huisdier');
+  else if (a.soort === 'zeromouse') extra = auKeuze(p + '.doel', a.doel || '', [['', 'elke kat'], ['schoon', 'schoon (zonder prooi)'], ['prooi', 'met prooi']]);
   else if (a.soort === 'apparaat_klaar') extra = auKeuze(p + '.doel', a.doel, auLijst('meters'), 'Kies een meter');
   else if (a.soort === 'stofzuiger_klaar') extra = auKeuze(p + '.doel', a.doel, auLijst('stofzuiger'), 'Elke stofzuiger');
   else if (a.soort === 'teruglevering' || a.soort === 'verbruik') extra = `<label class="klein">${auGetal(p + '.w', a.w ?? 1000, 'min="0" step="100"')} W</label>`;
