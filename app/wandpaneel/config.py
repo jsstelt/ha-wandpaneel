@@ -31,7 +31,7 @@ STANDAARD = {
         "wiim": {"aan": False, "spelers": []},   # WiiM/LinkPlay, lokaal: [{"id", "naam", "host"}]
         "hue": {"aan": False, "host": "", "sleutel": ""},   # Hue-bridge; sleutel via "Koppelen" in de instellingen
         "nas": {"aan": False, "host": "", "poort": 5000, "account": "", "password": "",
-                "backup_map": "", "backup_nacht": False,
+                "backup_map": "", "backup_nacht": False, "backup_tijd": "03:30",
                 "backup_account": "", "backup_password": "", "backup_via": "filestation"},   # eigen account voor de back-up (leeg = account van de plugin)   # Synology DSM; back-up van het paneel naar backup_map
         "tv": {"aan": False, "host": "", "gebruiker": "", "sleutel": ""},   # Philips-tv; sleutel via pincode in de instellingen
         "cameras": {"aan": False, "gebruiker": "", "password": "", "lijst": []},   # ONVIF; lijst: [{id, host, naam, aan}]

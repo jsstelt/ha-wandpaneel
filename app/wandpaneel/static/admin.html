@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=1.90.0">
-<link rel="stylesheet" href="/static/style.css?v=1.90.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=1.91.0">
+<link rel="stylesheet" href="/static/style.css?v=1.91.0">
 </head>
 <body>
 <div class="admin">
@@ -149,7 +149,8 @@
       <div class="rij"><label for="nas-bacc">Gebruiker voor de back-up<br><small class="sub">Leeg = het account van de NAS-plugin</small></label><input type="text" id="nas-bacc" autocomplete="off" placeholder="bv. wandpaneel-backup"></div>
       <div class="rij"><label for="nas-bpw">Wachtwoord</label><input type="password" id="nas-bpw" autocomplete="new-password"></div>
       <div class="rij"><label for="nas-bmap">Map op de NAS<br><small class="sub">Begint met een gedeelde map; submappen maakt het paneel zelf aan</small></label><span style="display:flex;gap:8px;align-items:center"><input type="text" id="nas-bmap" list="bk-mappen" placeholder="kies of typ, bv. /backup/wandpaneel"><datalist id="bk-mappen"></datalist><button type="button" class="knop grijs klein" id="bk-zoek">Mappen</button></span></div>
-      <div class="rij"><span>Elke nacht om 03:30</span><input type="checkbox" class="schakel" id="nas-bnacht"></div>
+      <div class="rij"><span>Elke dag automatisch</span><input type="checkbox" class="schakel" id="nas-bnacht"></div>
+      <div class="rij"><label for="nas-btijd">Om</label><input type="time" id="nas-btijd" value="03:30"></div>
       <div class="rij"><button type="button" class="knop grijs klein" id="nas-bnu">Nu back-up naar NAS</button><button type="button" class="knop grijs klein" id="nas-bdown">Download back-up</button></div>
       <div class="sub" id="nas-bstatus"></div>
     </div>
@@ -519,8 +520,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=1.90.0"></script>
-<script src="/static/admin.js?v=1.90.0"></script>
-<script src="/static/automatisering.js?v=1.90.0"></script>
+<script src="/static/i18n.js?v=1.91.0"></script>
+<script src="/static/admin.js?v=1.91.0"></script>
+<script src="/static/automatisering.js?v=1.91.0"></script>
 </body>
 </html>

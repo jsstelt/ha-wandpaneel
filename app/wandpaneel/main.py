@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "1.90.0"
+VERSIE = "1.91.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -570,7 +570,7 @@ async def _backup_naar_nas():
 
 
 async def _nachtelijke_backup():
-    """Elke nacht om 03:30 een back-up naar de NAS (als dat aan staat)."""
+    """Elke dag op de ingestelde tijd (standaard 03:30) een back-up naar de NAS (als dat aan staat)."""
     import json
     import time as _t
     while True:
@@ -580,7 +580,8 @@ async def _nachtelijke_backup():
             if not n.get("aan") or not n.get("backup_nacht") or not n.get("backup_map"):
                 continue
             nu = _t.localtime()
-            if (nu.tm_hour, nu.tm_min) < (3, 30):
+            m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", str(n.get("backup_tijd") or "03:30"))
+            if (nu.tm_hour, nu.tm_min) < ((int(m[1]), int(m[2])) if m else (3, 30)):
                 continue
             try:
                 st = json.loads(BACKUPSTATUS.read_text())
@@ -984,6 +985,8 @@ async def backup_nas(request: Request):
         n["backup_map"] = ("/" + m.lstrip("/")) if m else ""
     if "nacht" in body:
         n["backup_nacht"] = bool(body["nacht"])
+    if isinstance(body.get("tijd"), str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", body["tijd"]):
+        n["backup_tijd"] = body["tijd"]
     if body.get("via") in ("filestation", "smb"):
         n["backup_via"] = body["via"]
     if isinstance(body.get("account"), str):

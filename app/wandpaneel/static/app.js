@@ -848,6 +848,14 @@ function scenesTekenen(s) {
 }
 addEventListener('resize', () => { clearTimeout(scenebalkPlaatsen.t); scenebalkPlaatsen.t = setTimeout(scenebalkPlaatsen, 200); });
 // knoppen in de linkerkolom (naast muziek, die dan tot onderaan doorloopt); passen ze niet op één regel: over de volle breedte eronder
+// tablet (iPad): het overzicht vult de hoogte van het scherm, geen lege ruimte onderin
+function ovVullen() {
+  const ov = document.querySelector('body.tablet .overzicht'); if (!ov) return;
+  const pg = ov.closest('.pagina'), onder = pg ? parseFloat(getComputedStyle(pg).paddingBottom) || 0 : 0;
+  const h = Math.floor(innerHeight - (ov.getBoundingClientRect().top + scrollY) - onder) + 'px';
+  if (ov.style.minHeight !== h) ov.style.minHeight = h;
+}
+addEventListener('resize', ovVullen); setInterval(ovVullen, 2000);
 function scenebalkPlaatsen() {
   const el = document.getElementById('scenebalk'), links = document.querySelector('.ov-links'), ov = document.querySelector('.overzicht');
   if (!el || !links || !ov) return;
