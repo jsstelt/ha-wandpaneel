@@ -724,7 +724,9 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 /* thuisaccu: grafiek-legenda en sturing */
 .graf-kop .gl{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 8px;vertical-align:middle}.graf-kop .gl.lijn{height:2px;background:#fff;border-radius:1px}
 .accusturing{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
-.accukeus{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:10px}.accukeus.uit{opacity:.55}
+.accukeus{display:grid;grid-template-columns:max-content 1fr;gap:8px 24px;align-items:center}.accukeus.uit>:not(.accukop,.schakelaar,.status){opacity:.55}
+.accukeus .accukop{font-size:17px;font-weight:600}.accukeus>.schakelaar{justify-self:start}.accukeus .status{grid-column:1/-1;margin:-4px 0 6px}
+@media (max-width:520px){.accukeus{grid-template-columns:1fr auto;gap:6px 12px}.accukeus>:not(.accukop,.schakelaar){grid-column:1/-1}}
 .accuseg{display:flex;flex-wrap:wrap;gap:6px}
 .accuseg button{border:0;border-radius:99px;padding:7px 12px;background:rgba(255,255,255,.1);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .accuseg button.actief{background:#fff;color:#111}

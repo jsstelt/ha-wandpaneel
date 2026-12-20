@@ -1058,13 +1058,15 @@ function energiePagina(s) {
 function accuSturing(st) {
   if (!st || !st.kan) return '';
   const seg = (soort, opties, keuze) => `<div class="segment accuseg">${opties.map(([v, t]) => `<button type="button" class="${v === keuze ? 'actief' : ''}" data-accu="${soort}" data-w="${v}">${t}</button>`).join('')}</div>`;
-  return `<div class="accusturing"><div class="kaartrij"><div><b>Paneel stuurt de accu</b><div class="sub">${esc(st.aan ? st.tekst || '' : 'Uit · de accu volgt de Anker-app')}${st.aan && st.actief && st.setpunt ? ' · ' + (st.setpunt < 0 ? 'laden ' : 'ontladen ') + watt(Math.abs(st.setpunt)) : ''}</div></div>
-      <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button></div>
-    <div class="accukeus${st.aan ? '' : ' uit'}"><span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
+  // twee onzichtbare kolommen: links de tekst, rechts de knoppen (ook de aan/uit-schakelaar)
+  return `<div class="accusturing"><div class="accukeus${st.aan ? '' : ' uit'}"><b class="accukop">Paneel stuurt de accu</b>
+      <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button>
+      <div class="sub status">${esc(st.aan ? st.tekst || '' : 'Uit · de accu volgt de Anker-app')}${st.aan && st.actief && st.setpunt ? ' · ' + (st.setpunt < 0 ? 'laden ' : 'ontladen ') + watt(Math.abs(st.setpunt)) : ''}</div>
+    <span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
     <span class="sub">Ontladen</span>${seg('ontladen', [['altijd', 'Altijd'], ['duur', 'Bij dure stroom'], ['nooit', 'Nooit']], st.ontladen || 'altijd')}
     <span class="sub">Max. laden</span>${stapHtml('max_laden', +st.max_laden || 2400)}
     <span class="sub">Max. ontladen</span>${stapHtml('max_ontladen', +st.max_ontladen || 2400)}
-    <span class="sub">Max. uit het net</span>${grensHtml('data-agrens="1"', st.max_net_aan, +st.max_net || 8000)}</div></div>`;
+    <span class="sub">Maximale netbelasting</span>${grensHtml('data-agrens="1"', st.max_net_aan, +st.max_net || 8000)}</div></div>`;
 }
 // laad- en ontlaadvermogen van de accu: − / + in stappen van 100 W
 function stapHtml(k, w) {

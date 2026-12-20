@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.04.0: accusturing in twee kolommen (tekst links, knoppen rechts, schakelaar bij de tekst); 'Max. uit het net' heet nu 'Maximale netbelasting'.
 - v2.03.0: iPad-webapp: de effen kleur van de strook onderin is de kleur van de achtergrond onderin het midden (was de lichtste kleur van het verloop)
 - v2.02.0: accusturing: maximaal laad- en ontlaadvermogen in te stellen (Energie → Thuisaccu, stappen van 100 W)
 - v2.01.0: verbruiksringen op een tablet: maat uitgerekend door het paneel in plaats van met container queries (ringen liepen door elkaar in Safari 17)
