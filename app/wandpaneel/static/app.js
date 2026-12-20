@@ -622,13 +622,15 @@ function vandaagKwh(sl) {
   return eerst && laatst && laatst[2] >= eerst[2] ? laatst[2] - eerst[2] : null;
 }
 const GRAFKLEUR = '#bf5af2';
-function grafiek(sl, kleur, fmt = watt) {
-  const r = HIST && HIST.reeks[sl], zon = sl === 'se' || sl.startsWith('se:'), accu = sl === 'accu';   // SolarEdge: opwek
-  const vul = sl === 'water' ? '#64d2ff' : null;                                // water lichtblauw
+function grafiek(sl, kleur, fmt = watt, dag = null) {
+  const bron = dag ? dag.bron : HIST, zon = sl === 'se' || sl.startsWith('se:'), accu = sl === 'accu', gas = sl === 'gas';   // SolarEdge: opwek
+  let r = bron && bron.reeks[sl];
+  if (gas && r) r = r.map((p, i) => [p[0], i && p[2] != null && r[i - 1][2] != null ? Math.max(0, p[2] - r[i - 1][2]) : 0, p[2]]);   // m³ per 10 minuten
+  const vul = sl === 'water' ? '#64d2ff' : sl === 'gas' ? '#ff9f0a' : null;      // water lichtblauw, gas oranje
   if (!r || r.length < 2) return `<div class="graf"><div class="graf-leeg">De grafiek vult zich vanzelf: elke 10 minuten een streepje</div></div>`;
   // Instellingen → Uiterlijk: laatste 24 uur (standaard) of vandaag (van 0:00 tot 24:00, vult zich gedurende de dag)
-  const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag';
-  const W = 288, H = 64, nu = Date.now() / 1000, van = vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400, tot = van + 86400;
+  const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag' || !!(dag && dag.van);
+  const W = 288, H = 64, nu = Date.now() / 1000, van = dag && dag.van ? dag.van : vandaag ? new Date().setHours(0, 0, 0, 0) / 1000 : nu - 86400, tot = van + 86400;
   // zonnepanelen: de nacht (23:00–04:00) weglaten, de tijdas loopt alleen door de dag-uren
   const DAG = [4, 23], dagTijd = (a, b) => { let s = 0;              // seconden tussen a en b die tussen 04:00 en 23:00 vallen
     for (let d = new Date(a * 1000).setHours(0, 0, 0, 0) / 1000 - 86400; d < b; d += 86400) {
@@ -637,7 +639,7 @@ function grafiek(sl, kleur, fmt = watt) {
     return s; };
   const binnen = t => { const u = new Date(t * 1000).getHours(); return u >= DAG[0] && u < DAG[1]; };
   const zicht = r.filter(p => p[0] + 600 > van && p[0] < tot && (!zon || binnen(p[0])));
-  const ws = zicht.length ? zicht.map(p => p[1]) : [0], max = Math.max(10, ...ws), min = Math.min(0, ...ws), span = max - min;
+  const ws = zicht.length ? zicht.map(p => p[1]) : [0], max = Math.max(gas ? .02 : 10, ...ws), min = Math.min(0, ...ws), span = max - min;
   const totDag = zon ? dagTijd(van, tot) : 86400;
   const x = t => (zon ? dagTijd(van, t) : t - van) / totDag * W, y = v => H - (v - min) / span * H, y0 = y(0);
   const staven = zicht.map(p => {
@@ -658,7 +660,7 @@ function grafiek(sl, kleur, fmt = watt) {
     return [+a.toFixed(1), +b.toFixed(1), uurTekst(p[0]) + '–' + uurTekst(p[0] + 600), [regel, ...(accu && p[2] != null ? ['lading ' + Math.round(p[2]) + ' %'] : [])]]; });
   const kop = accu ? `<span><i class="gl" style="background:#30d158"></i>laden <i class="gl" style="background:#ff9f0a"></i>ontladen <i class="gl lijn"></i>lading</span>`
     : `<span>piek ${fmt(piek)}</span>`;
-  return `<div class="graf"><div class="graf-kop"><span>${vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span>${kop}</div>
+  return `<div class="graf"><div class="graf-kop"><span>${dag ? 'per 10 minuten' : vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span>${kop}</div>
     <div class="tikwrap"><svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op de grafiek voor de waarde">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
       ${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="uurlijn"/>` : ''}${staven}${socLijn}</svg><div class="prijsbel tikbel" hidden></div></div>
     <div class="graf-uren">${uren.map(([ux, u]) => `<span style="left:${(ux / W * 100).toFixed(1)}%">${String(u).padStart(2, '0')}:00</span>`).join('')}</div></div>`;
@@ -678,28 +680,89 @@ function perHalen(sleutel, url, vers = 60000) {
     .catch(() => { PER_DATA[sleutel].bezig = false; });
   return c && c.data;
 }
-function perPeriode() {
+// per kaart (zonnepanelen, P1, gas, water, elke meter) een eigen periode; zonder sleutel: Zon, accu en net
+const PERK = {};
+const perSt = k => k ? (PERK[k] = PERK[k] || {soort: 'dag', stap: 0}) : PER;
+function perPeriode(st = PER) {
   const d = new Date(); d.setHours(0, 0, 0, 0);
-  if (PER.soort === 'dag') {
-    d.setDate(d.getDate() - PER.stap); const e = new Date(d); e.setDate(e.getDate() + 1);
-    const naam = PER.stap === 1 ? 'Gisteren' : d.toLocaleDateString('nl-NL', {weekday: 'long', day: 'numeric', month: 'long'});
+  if (st.soort === 'dag') {
+    d.setDate(d.getDate() - st.stap); const e = new Date(d); e.setDate(e.getDate() + 1);
+    const naam = st.stap === 1 ? 'Gisteren' : d.toLocaleDateString('nl-NL', {weekday: 'long', day: 'numeric', month: 'long'});
     return {van: d, tot: e, naam, max: 7};
   }
-  if (PER.soort === 'week') {
-    d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7 * PER.stap); const e = new Date(d); e.setDate(e.getDate() + 7);
+  if (st.soort === 'week') {
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7 * st.stap); const e = new Date(d); e.setDate(e.getDate() + 7);
     const z = new Date(e); z.setDate(z.getDate() - 1);
     const kort = x => x.toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
-    return {van: d, tot: e, naam: PER.stap === 0 ? 'Deze week' : PER.stap === 1 ? 'Vorige week' : kort(d) + ' – ' + kort(z), max: 60};
+    return {van: d, tot: e, naam: st.stap === 0 ? 'Deze week' : st.stap === 1 ? 'Vorige week' : kort(d) + ' – ' + kort(z), max: 60};
   }
-  d.setDate(1); d.setMonth(d.getMonth() - PER.stap); const e = new Date(d); e.setMonth(e.getMonth() + 1);
+  if (st.soort === 'jaar') {
+    d.setMonth(0, 1); d.setFullYear(d.getFullYear() - st.stap); const e = new Date(d); e.setFullYear(e.getFullYear() + 1);
+    return {van: d, tot: e, naam: st.stap === 0 ? 'Dit jaar' : String(d.getFullYear()), max: 2, jaar: true};
+  }
+  d.setDate(1); d.setMonth(d.getMonth() - st.stap); const e = new Date(d); e.setMonth(e.getMonth() + 1);
   return {van: d, tot: e, naam: d.toLocaleDateString('nl-NL', {month: 'long', year: 'numeric'}), max: 14};
 }
-function perKop(naam) {
-  const p = perPeriode();
-  return `<div class="perbalk"><div class="segment perkeuze">${[['dag', 'Dag'], ['week', 'Week'], ['maand', 'Maand']].map(([k, t]) =>
-      `<button type="button" data-per="${k}" class="${PER.soort === k ? 'actief' : ''}">${t}</button>`).join('')}</div>
-    <div class="pernav"><button type="button" class="knop rond" data-stap="1" ${PER.stap >= p.max ? 'disabled' : ''} aria-label="Eerder">‹</button>
-      <b>${naam}</b><button type="button" class="knop rond" data-stap="-1" ${PER.stap <= 0 ? 'disabled' : ''} aria-label="Later">›</button></div></div>`;
+function perKop(naam, k = '') {
+  const st = perSt(k), p = perPeriode(st);
+  return `<div class="perbalk${k ? ' klein' : ''}" data-pk="${esc(k)}"><div class="segment perkeuze">${[['dag', 'Dag'], ['week', 'Week'], ['maand', 'Maand'], ['jaar', 'Jaar']].map(([s, t]) =>
+      `<button type="button" data-per="${s}" class="${st.soort === s ? 'actief' : ''}">${t}</button>`).join('')}</div>
+    <div class="pernav"><button type="button" class="knop rond" data-stap="1" ${st.stap >= p.max ? 'disabled' : ''} aria-label="Eerder">‹</button>
+      <b>${naam}</b><button type="button" class="knop rond" data-stap="-1" ${st.stap <= 0 ? 'disabled' : ''} aria-label="Later">›</button></div></div>`;
+}
+// dagen van een periode op een rij: [datum, dagtotalen]; bij Jaar per maand opgeteld
+function somDagen(ds) {
+  const u = {m: {}};
+  for (const x of ds) for (const [k, v] of Object.entries(x)) {
+    if (k === 'm') { for (const [i, w] of Object.entries(v || {})) if (w != null) u.m[i] = (u.m[i] || 0) + w; }
+    else if (typeof v === 'number') u[k] = (u[k] || 0) + v; }
+  return u;
+}
+function perLijst(p, dagen) {
+  const lijst = [];
+  if (p.jaar) {
+    for (let i = 0; i < 12; i++) { const a = new Date(p.van); a.setMonth(i); const pre = isoDag(a).slice(0, 7), ds = dagen.filter(x => x.dag.startsWith(pre));
+      lijst.push([a, ds.length ? somDagen(ds) : undefined]); }
+    return lijst;
+  }
+  const per = Object.fromEntries(dagen.map(x => [x.dag, x]));
+  for (const d = new Date(p.van); d < p.tot; d.setDate(d.getDate() + 1)) lijst.push([new Date(d), per[isoDag(d)]]);
+  return lijst;
+}
+const perLabel = (d, p, st) => p.jaar ? d.toLocaleDateString('nl-NL', {month: 'short'}).replace('.', '') : st.soort === 'week' ? d.toLocaleDateString('nl-NL', {weekday: 'short'}) : (d.getDate() === 1 || d.getDate() % 5 === 0) ? d.getDate() : '';
+const perTikNaam = (d, p) => p.jaar ? d.toLocaleDateString('nl-NL', {month: 'long', year: 'numeric'}) : d.toLocaleDateString('nl-NL', {weekday: 'short', day: 'numeric', month: 'short'});
+const dagenUrl = p => `/api/historie/dagen?van=${isoDag(p.van)}&tot=${isoDag(new Date(p.tot - 86400000))}`;
+// eigen grafiek per kaart: Dag = per 10 minuten (zoals altijd), Week/Maand/Jaar = staven uit de dagstanden
+function perGrafiek(sl, kleur, fmt = watt) {
+  const st = perSt(sl), p = perPeriode(st);
+  if (st.soort === 'dag') {
+    if (st.stap === 0) return perKop(((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag' ? 'Vandaag' : 'Laatste 24 uur', sl) + grafiek(sl, kleur, fmt, {bron: HIST});
+    const van = p.van / 1000, bron = perHalen('r:' + van, `/api/historie?van=${van}&tot=${p.tot / 1000}`, 600000);
+    return perKop(p.naam, sl) + (bron ? grafiek(sl, kleur, fmt, {bron, van}) : '<div class="graf"><div class="graf-leeg">Laden…</div></div>');
+  }
+  const url = dagenUrl(p), d = perHalen('d:' + url, url, st.stap === 0 ? 60000 : 600000), kop = perKop(p.naam, sl);
+  if (!d) return kop + '<div class="graf"><div class="graf-leeg">Laden…</div></div>';
+  const waarde = x => !x ? null : sl === 'p1' ? x.imp : sl === 'se' ? x.zon : sl === 'gas' ? x.gas : sl === 'water' ? x.water : (x.m || {})[sl.slice(2)];
+  const terug = x => sl === 'p1' && x ? x.exp : null;
+  const eenh = sl === 'gas' ? v => getal(v, 2) + ' m³' : sl === 'water' ? v => getal(v * 1000, 0) + ' L' : kwh;
+  const kl = sl === 'se' ? '#30d158' : sl === 'water' ? '#64d2ff' : sl === 'gas' ? '#ff9f0a' : GRAFKLEUR;
+  const lijst = perLijst(p, d.dagen || []);
+  if (!lijst.some(([, x]) => waarde(x) != null)) return kop + '<div class="graf"><div class="graf-leeg">Nog geen gegevens voor deze periode: het paneel houdt de standen per dag bij sinds december 2026.</div></div>';
+  const max = Math.max(...lijst.map(([, x]) => waarde(x) || 0), 1e-6), min = -Math.max(0, ...lijst.map(([, x]) => terug(x) || 0));
+  const W = 288, H = 64, n = lijst.length, bw = W / n, y = v => 2 + (H - 4) * (max - v) / (max - min), y0 = y(0);
+  let staven = '', som = 0, somT = 0;
+  const tik = lijst.map(([dd, x], i) => {
+    const a = i * bw + bw * .14, br = bw * .72, v = waarde(x), t = terug(x);
+    if (v) { som += v; staven += `<rect x="${a.toFixed(1)}" y="${y(v).toFixed(1)}" width="${br.toFixed(1)}" height="${Math.max(.4, y0 - y(v)).toFixed(1)}" fill="${kl}" rx=".8"/>`; }
+    if (t) { somT += t; staven += `<rect x="${a.toFixed(1)}" y="${y0.toFixed(1)}" width="${br.toFixed(1)}" height="${Math.max(.4, y(-t) - y0).toFixed(1)}" fill="#30d158" rx=".8" opacity=".8"/>`; }
+    return [+(i * bw).toFixed(1), +((i + 1) * bw).toFixed(1), perTikNaam(dd, p),
+      v == null ? ['geen gegevens'] : sl === 'p1' ? ['afgenomen ' + kwh(v), ...(t != null ? ['teruggeleverd ' + kwh(t)] : [])] : [eenh(v)]];
+  });
+  const totaal = sl === 'p1' ? `afgenomen ${kwh(som)} · terug ${kwh(somT)}` : `totaal ${eenh(som)}`;
+  return kop + `<div class="graf"><div class="graf-kop"><span>${p.jaar ? 'per maand' : 'per dag'}</span><span>${totaal}</span></div>
+    <div class="tikwrap"><svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op een staaf voor de waarde">
+      ${staven}${min < 0 ? `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>` : ''}</svg><div class="prijsbel tikbel" hidden></div></div>
+    <div class="graf-uren dagen">${lijst.map(([dd], i) => `<span style="left:${((i + .5) / n * 100).toFixed(1)}%">${perLabel(dd, p, st)}</span>`).join('')}</div></div>`;
 }
 // dagtotalen (kWh) onder de grafiek
 function perTotalen(dagen) {
@@ -713,7 +776,7 @@ function perTotalen(dagen) {
 }
 function energieMix() {
   const p = perPeriode();
-  const dagUrl = `/api/historie/dagen?van=${isoDag(p.van)}&tot=${isoDag(new Date(p.tot - 86400000))}`;
+  const dagUrl = dagenUrl(p);
   const dagD = perHalen('d:' + dagUrl, dagUrl, PER.stap === 0 ? 60000 : 600000);
   if (PER.soort !== 'dag') return mixDagen(p, dagD && dagD.dagen);
   let bron = HIST, van, naam;
@@ -775,8 +838,7 @@ const mixKnoppen = reeks => `<div class="mixknoppen">${reeks.map(([id, , naam, k
 function mixDagen(p, dagen) {
   const kop = `<h2>Zon, accu en net</h2><div class="kaart">${perKop(p.naam)}`;
   if (!dagen) return kop + '<div class="graf-leeg">Laden…</div></div>';
-  const per = Object.fromEntries(dagen.map(x => [x.dag, x])), lijst = [];
-  for (const d = new Date(p.van); d < p.tot; d.setDate(d.getDate() + 1)) lijst.push([new Date(d), per[isoDag(d)]]);
+  const lijst = perLijst(p, dagen);
   if (!dagen.length) return kop + '<div class="graf-leeg">Nog geen gegevens voor deze periode: het paneel houdt de meterstanden per dag bij sinds 12 december 2026.</div></div>';
   const kleur = Object.fromEntries(MIX.map(([id, , , kl]) => [id, kl]));
   const reeks = MIX.filter(([id]) => dagen.some(x => id === 'zon' ? x.zon != null : id === 'accu' ? x.accu_in != null : x.imp != null));
@@ -793,21 +855,22 @@ function mixDagen(p, dagen) {
     for (const [id, v] of delen(x)) { const v0 = v > 0 ? op : neer, v1 = v0 + v; if (v > 0) op = v1; else neer = v1;
       staven += `<rect x="${a.toFixed(1)}" y="${Math.min(y(v0), y(v1)).toFixed(1)}" width="${br.toFixed(1)}" height="${Math.max(.4, Math.abs(y(v1) - y(v0))).toFixed(1)}" fill="${kleur[id]}" rx=".8"${v < 0 ? ' opacity=".7"' : ''}/>`; }
     if (x && x.huis != null && aan.size === reeks.length) lijn += `<line x1="${a.toFixed(1)}" x2="${(a + br).toFixed(1)}" y1="${y(x.huis).toFixed(1)}" y2="${y(x.huis).toFixed(1)}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-    tik.push([+(i * bw).toFixed(1), +((i + 1) * bw).toFixed(1), d.toLocaleDateString('nl-NL', {weekday: 'short', day: 'numeric', month: 'short'}),
+    tik.push([+(i * bw).toFixed(1), +((i + 1) * bw).toFixed(1), perTikNaam(d, p),
       !x ? ['geen gegevens'] : [x.huis != null ? 'verbruik ' + kwh(x.huis) : '', ...delen(x).map(([id, v, t]) => `<span style="color:${kleur[id]}">${t}</span> ${kwh(Math.abs(v))}`)].filter(Boolean)]);
   });
-  const label = (d, i) => PER.soort === 'week' ? d.toLocaleDateString('nl-NL', {weekday: 'short'}) : (d.getDate() === 1 || d.getDate() % 5 === 0) ? d.getDate() : '';
+  const label = d => perLabel(d, p, PER);
   return kop + `${mixKnoppen(reeks)}
-    <div class="graf mix"><div class="graf-kop"><span>per dag (kWh)</span><span>boven: het huis in · onder: eruit${aan.size === reeks.length ? ' · <i class="gl lijn"></i>verbruik' : ''}</span></div>
+    <div class="graf mix"><div class="graf-kop"><span>${p.jaar ? 'per maand' : 'per dag'} (kWh)</span><span>boven: het huis in · onder: eruit${aan.size === reeks.length ? ' · <i class="gl lijn"></i>verbruik' : ''}</span></div>
     <div class="mixvlak"><div class="mixas"><span>${kwh(max)}</span>${min < 0 ? `<span style="top:${(y0 / H * 100).toFixed(1)}%">0</span><span class="onder">${kwh(min)}</span>` : ''}</div>
     <svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op een dag voor de waarden">
       ${staven}<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="nullijn"/>${lijn}</svg><div class="prijsbel tikbel" hidden></div></div>
     <div class="graf-uren dagen">${lijst.map(([d], i) => `<span style="left:${((i + .5) / n * 100).toFixed(1)}%">${label(d, i)}</span>`).join('')}</div></div>${perTotalen(dagen)}</div>`;
 }
 document.addEventListener('click', e => {
-  const k = e.target.closest && e.target.closest('[data-per],[data-stap]'); if (!k) return;
-  if (k.dataset.per) { PER.soort = k.dataset.per; PER.stap = 0; }
-  else PER.stap = Math.max(0, Math.min(perPeriode().max, PER.stap + +k.dataset.stap));
+  const k = e.target.closest && e.target.closest('.perbalk [data-per],.perbalk [data-stap]'); if (!k) return;
+  const st = perSt(k.closest('.perbalk').dataset.pk);
+  if (k.dataset.per) { st.soort = k.dataset.per; st.stap = 0; }
+  else st.stap = Math.max(0, Math.min(perPeriode(st).max, st.stap + +k.dataset.stap));
   pgHtml = ''; paginaTekenen(LAATST);
 });
 document.addEventListener('click', e => {
@@ -989,12 +1052,18 @@ function hwPagina(s) {
       ${p.wifi_strength != null ? stat('Wifi', pct(p.wifi_strength)) : ''}</div>
       ${fasen.length ? `<div class="fasen">${fasen.map(i => `<div><span>Fase L${i}</span><b>${watt(p[`active_power_l${i}_w`])}</b>
         <i>${getal(p[`active_voltage_l${i}_v`], 0)} V · ${getal(p[`active_current_l${i}_a`], 1)} A</i></div>`).join('')}</div>` : ''}
-      ${grafiek('p1', '#ff9f0a')}</div>`;
-    if (water && water.bron) {                         // losse HomeWizard-watermeter
+      ${perGrafiek('p1', '#ff9f0a')}</div>`;
+    if (p.total_gas_m3 != null) {                      // gas uit de P1-meter: verbruik per 10 minuten uit de meterstand
+      const gv = vandaagKwh('gas');
+      h += `<h2>Gas</h2><div class="kaart"><div class="stats">
+        ${gv != null ? stat('Vandaag', getal(gv, 2) + ' m³') : ''}${stat('Stand', getal(p.total_gas_m3, 3) + ' m³')}</div>
+        ${perGrafiek('gas', '#ff9f0a', v => getal(v, 3) + ' m³')}</div>`;
+    }
+    if (water) {                                       // losse HomeWizard-watermeter of water via de P1-meter
       const wv = vandaagKwh('water');
       h += `<h2>Watermeter</h2><div class="kaart"><div class="stats">
-        ${stat('Nu', getal(water.lpm || 0, 1) + ' L/min')}${wv != null ? stat('Vandaag', getal(wv * 1000, 0) + ' L') : ''}${stat('Stand', getal(water.value, 3) + ' m³')}</div>
-        ${grafiek('water', '#64d2ff', v => getal(v, 1) + ' L/min')}</div>`;
+        ${water.lpm != null ? stat('Nu', getal(water.lpm || 0, 1) + ' L/min') : ''}${wv != null ? stat('Vandaag', getal(wv * 1000, 0) + ' L') : ''}${stat('Stand', getal(water.value, 3) + ' m³')}</div>
+        ${perGrafiek('water', '#64d2ff', v => getal(v, 1) + ' L/min')}</div>`;
     }
   }
   if (kwhm.length) {
@@ -1005,17 +1074,15 @@ function hwPagina(s) {
         ${d.total_power_export_kwh && !['auto', 'airco', 'warmtepomp'].includes(m.soort) ? stat('Terug', kwh(d.total_power_export_kwh)) : ''}
         ${d.active_voltage_v != null ? stat('Spanning', getal(d.active_voltage_v, 0) + ' V') : ''}
         ${d.active_current_a != null ? stat('Stroom', getal(d.active_current_a, 1) + ' A') : ''}
-        ${vandaagKwh('m:' + m.id) != null ? stat('Vandaag', kwh(vandaagKwh('m:' + m.id))) : ''}</div>${grafiek('m:' + m.id, kl)}`}</div>`; }).join('')}</div>`;
+        ${vandaagKwh('m:' + m.id) != null ? stat('Vandaag', kwh(vandaagKwh('m:' + m.id))) : ''}</div>${perGrafiek('m:' + m.id, kl)}`}</div>`; }).join('')}</div>`;
   }
   h += `<h2>Stekkers</h2>` + (socks.length ? `<div class="kaarten" data-vl="stekkers">${socks.map(m => {
     const aan = m.ok && m.aan, vd = vandaagKwh('m:' + m.id);
     return `<div class="kaart" data-vk="${esc(m.id)}"><div class="kaartrij">${icoon('stekker', aan ? '#ff9f0a' : '#8e8e93')}<div><b>${esc(m.naam)}</b>
         <div class="sub">${!m.ok ? 'Niet bereikbaar' + (m.merk === 'tapo' && m.fout ? ': ' + esc(m.fout) : '') : (aan ? 'Aan' : m.afgeschakeld ? `Uitgezet om ${klokTijd(m.afgeschakeld.tijd * 1000)}: net boven ${getal(m.afgeschakeld.grens, 0)} W` : 'Uit') + (m.slot ? ' · op slot' : '') + (m.merk === 'tapo' ? ' · ' + esc(m.product || 'Tapo') : '')}</div></div>
         <button type="button" class="schakelaar${aan ? ' aan' : ''}" data-hw="${esc(m.id)}" ${m.slot || !m.ok ? 'disabled' : ''} aria-label="${esc(m.naam)} aan of uit"><i></i></button></div>
-      ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${grafiek('m:' + m.id, '#ff9f0a')}` : ''}
-      <div class="grensblok"><span class="sub">Uitzetten bij meer dan</span>${grensHtml(`data-hwgrens="${esc(m.id)}"`, m.max_net_aan, +m.max_net || 8000)}<span class="sub">uit het net</span>
-        ${m.max_net_aan ? `<div class="terugrij"><span class="sub">Weer aan na 15 minuten</span><div class="accuseg terugseg">${[['ruimte', 'als hij er weer bij past'], ['onder', 'onder de grens']].map(([v, t]) =>
-          `<button type="button" class="${(m.terug || 'ruimte') === v ? 'actief' : ''}" data-hwterug="${esc(m.id)}" data-v="${v}">${t}</button>`).join('')}</div></div>` : ''}</div></div>`; }).join('')}</div>`
+      ${m.ok && (m.w != null || m.kwh != null) ? `<div class="stats">${stat('Nu', watt(m.w))}${vd != null ? stat('Vandaag', kwh(vd)) : ''}${jaarStat(m)}</div>${perGrafiek('m:' + m.id, '#ff9f0a')}` : ''}
+      <div class="grensblok"><span class="sub">Uitzetten bij meer dan</span>${grensHtml(`data-hwgrens="${esc(m.id)}"`, m.max_net_aan, +m.max_net || 8000)}<span class="sub">uit het net</span></div></div>`; }).join('')}</div>`
     : leeg('Nog geen stekkers. Zet in de HomeWizard-app per stekker de <b>Lokale API</b> aan en kies dan in de <a href="/admin">instellingen</a> bij Losse meters <b>Zoek apparaten</b>.'));
   return h;
 }
@@ -1042,7 +1109,7 @@ function energiePagina(s) {
   if (se) {
     h += `<h2>Zonnepanelen</h2><div class="kaart"><div class="stats">${stat('Nu', watt(w.zon != null ? w.zon : se.zon))}${stat('Omvormers', watt(se.zon))}
       ${stat('Van de panelen (DC)', watt(se.zon_dc))}${stat('Totale opbrengst', getal(se.zon_kwh, 0) + ' kWh')}
-      ${vandaagKwh('se') != null ? stat('Vandaag', kwh(vandaagKwh('se'))) : ''}</div>${grafiek('se', '#ffcc00')}</div>
+      ${vandaagKwh('se') != null ? stat('Vandaag', kwh(vandaagKwh('se'))) : ''}</div>${perGrafiek('se', '#ffcc00')}</div>
       <h2>Omvormers</h2><div class="kaarten" data-vl="omvormers">${volgordeToepassen('omvormers', (se.omvormers || []).map((o, i) => ({...o, id: o.host, nr: i + 1}))).map(o => `<div class="kaart" data-vk="${esc(o.id)}"><div class="kaartrij">${icoon('zon', '#ffcc00')}
         <div><b>Omvormer ${o.nr}</b><div class="sub">${esc(o.host)} · ${esc(o.status)}</div></div></div>
         <div class="stats">${stat('Nu', watt(o.w))}${stat('Opbrengst', getal(o.kwh, 0) + ' kWh')}${stat('Temperatuur', getal(o.temp, 0) + ' °C')}
@@ -1122,7 +1189,7 @@ function prijsKaart(p) {
     const gem = (r[i][1] + r[i + 1][1] + r[i + 2][1] + r[i + 3][1]) / 4;
     if (!best || gem < best[1]) best = [r[i][0], gem];
   }
-  const W = 960, H = 170, top = 10, onder = 22, bw = W / r.length, bodem = min < 0 ? min : Math.max(0, min - (max - min) * .5), schaal = v => (v - bodem) / ((max - bodem) || 1);
+  const W = 960, H = 186, top = 26, onder = 22, bw = W / r.length, bodem = min < 0 ? min : Math.max(0, min - (max - min) * .5), schaal = v => (v - bodem) / ((max - bodem) || 1);
   const morgen = new Date(); morgen.setHours(24, 0, 0, 0);
   const tMorgen = morgen.getTime() / 1000;
   const staven = r.map(([t, v], i) => {
@@ -1131,7 +1198,13 @@ function prijsKaart(p) {
       fill="${kleur(v)}" opacity="${t + 900 < nu ? .35 : 1}"${nuIs ? ' stroke="#fff" stroke-width="1.5"' : ''}><title>${uurTekst(t)} · ${euro(v)}</title></rect>`;
   }).join('');
   const labels = r.map(([t], i) => { const u = new Date(t * 1000); return u.getMinutes() === 0 && u.getHours() % 3 === 0
-    ? `<text x="${(i * bw).toFixed(1)}" y="${H - 6}" font-size="11" fill="currentColor" opacity=".6">${u.getHours() === 0 && t >= tMorgen ? 'Morgen' : String(u.getHours()).padStart(2, '0') + ':00'}</text>` : ''; }).join('');
+    ? `<text x="${(i * bw).toFixed(1)}" y="${H - 6}" font-size="11" fill="currentColor" opacity=".6">${String(u.getHours()).padStart(2, '0') + ':00'}</text>` : ''; }).join('');
+  // scheiding tussen vandaag en morgen: lijn om middernacht en boven elk deel de dag
+  const iM = r.findIndex(([t]) => t >= tMorgen), xM = iM * bw;
+  const scheiding = iM <= 0 ? '' : `<line x1="${xM.toFixed(1)}" x2="${xM.toFixed(1)}" y1="2" y2="${H - onder + 4}" stroke="currentColor" stroke-width="2" opacity=".7"/>
+    <text x="4" y="15" font-size="13" font-weight="600" fill="currentColor" opacity=".85">Vandaag</text>
+    <text x="${(xM + 8).toFixed(1)}" y="15" font-size="13" font-weight="600" fill="currentColor" opacity=".85">Morgen</text>`;
+  const vlak = iM <= 0 ? '' : `<path d="M${xM.toFixed(1)} 0H${W}V${H - onder + 4}H${xM.toFixed(1)}Z" fill="currentColor" opacity=".07"/>`;   // path, geen rect: de rects zijn de kwartieren
   const iNu = r.findIndex(([t]) => t <= nu && nu < t + 900);
   const nuLijn = iNu < 0 ? '' : `<line x1="${((iNu + .5) * bw).toFixed(1)}" x2="${((iNu + .5) * bw).toFixed(1)}" y1="${top}" y2="${H - onder}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/>`;
   const vandaag = r.filter(([t]) => t < tMorgen).map(x => x[1]), heeftMorgen = r.some(([t]) => t >= tMorgen);
@@ -1145,7 +1218,7 @@ function prijsKaart(p) {
       ${best ? stat('Goedkoopste uur', uurTekst(best[0]) + '–' + uurTekst(best[0] + 3600), euro(best[1])) : ''}
       ${p.gas != null ? stat('Gas vandaag', euro(p.gas, 2) + ' /m³', p.gas_morgen != null ? 'morgen ' + euro(p.gas_morgen, 2) : '') : ''}</div>
     <div class="prijswrap"><svg class="prijsgrafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stroomprijs per kwartier, tik op een balkje voor de prijs"
-      data-prijzen="${r.map(([t, v]) => t + ':' + v).join(',')}">${staven}${nuLijn}${labels}</svg><div class="prijsbel" hidden></div></div></div>`;
+      data-prijzen="${r.map(([t, v]) => t + ':' + v).join(',')}">${vlak}${staven}${scheiding}${nuLijn}${labels}</svg><div class="prijsbel" hidden></div></div></div>`;
 }
 // prijsgrafiek: tik op een balkje (of veeg erover) → tijd en prijs van dat kwartier
 function prijsTonen(e) {

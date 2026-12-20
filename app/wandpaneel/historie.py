@@ -79,7 +79,10 @@ class Historie:
                 continue
             verschil = lambda s: (max(0.0, b[s] - a[s]) if a.get(s) is not None and b.get(s) is not None else None)   # noqa: E731
             r = {"dag": d, "imp": verschil("imp"), "exp": verschil("exp"), "zon": verschil("zon"),
-                 "accu_in": verschil("accu_in"), "accu_uit": verschil("accu_uit"), "volledig": i + 1 < len(k)}
+                 "accu_in": verschil("accu_in"), "accu_uit": verschil("accu_uit"), "gas": verschil("gas"),
+                 "water": verschil("water"), "volledig": i + 1 < len(k)}
+            ma, mb = a.get("m") or {}, b.get("m") or {}                # per kWh-meter / stekker
+            r["m"] = {m: round(max(0.0, mb[m] - ma[m]), 3) for m in ma if ma[m] is not None and mb.get(m) is not None}
             if r["imp"] is not None and r["exp"] is not None:
                 r["huis"] = max(0.0, r["imp"] + (r["zon"] or 0) - r["exp"] + (r["accu_uit"] or 0) - (r["accu_in"] or 0))
             uit.append({x: (round(v, 2) if isinstance(v, float) else v) for x, v in r.items()})
@@ -123,6 +126,25 @@ class Historie:
         tmp = STANDEN.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.standen), encoding="utf-8")
         tmp.replace(STANDEN)
+
+    def extrastand(self, sleutel, waarde):
+        """Dagstand van gas of water (m³). Dagen die hem nog missen vullen we aan uit de reeks (die gaat ruim een
+        week terug): de stand van het eerste vakje rond middernacht. Vandaag zonder zo'n vakje: de stand van nu."""
+        if waarde is None or not self.standen:
+            return
+        r = [x for x in self.reeks.get(sleutel, []) if x[3] is not None]
+        vandaag, nieuw = dt.date.today().isoformat(), False
+        for d, dag in self.standen.items():
+            if sleutel in dag:
+                continue
+            middernacht = dt.datetime.combine(dt.date.fromisoformat(d), dt.time()).timestamp()
+            x = next((x for x in r if middernacht <= x[0] < middernacht + 1800), None)
+            if x or d == vandaag:
+                dag[sleutel], nieuw = x[3] if x else waarde, True
+        if nieuw:
+            tmp = STANDEN.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.standen), encoding="utf-8")
+            tmp.replace(STANDEN)
 
     def meter_periode(self, mid, kwh, start, begin=None):
         """Verbruik van een kWh-meter sinds `start` (begin van het contractjaar of de contractmaand).
@@ -223,9 +245,11 @@ async def meten(hist, verzamelaar, cfg):
             # gas en water: alleen de meterstand (voor "vandaag" in de cirkels op het dashboard)
             if p1.get("total_gas_m3") is not None:
                 hist.meet("gas", 0, p1["total_gas_m3"])
+                hist.extrastand("gas", p1["total_gas_m3"])
             water = next((x for x in p1.get("extern") or [] if x.get("type") == "water_meter"), None)
             if water and water.get("value") is not None:
                 hist.meet("water", water.get("lpm") or 0, water["value"])   # liter per minuut + stand (m³)
+                hist.extrastand("water", water["value"])
             n += 1
             if n % 10 == 0:
                 hist.bewaren()

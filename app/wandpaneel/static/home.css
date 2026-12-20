@@ -617,7 +617,7 @@ body.licht .vm-lijn.zelf .vm-w{color:color-mix(in srgb,var(--mk-zelf) 72%,#000)}
 .brontegel.actief .favplaat{background:#fff}.brontegel.actief .favplaat svg{stroke:#111;opacity:1}
 /* energieprijzen */
 .prijskaart .grootgetal small{font-size:15px;font-weight:500;opacity:.6;margin-left:6px}
-.prijsgrafiek{display:block;width:100%;height:190px;margin-top:10px;cursor:pointer;touch-action:pan-y}
+.prijsgrafiek{display:block;width:100%;height:206px;margin-top:10px;cursor:pointer;touch-action:pan-y}
 .prijswrap{position:relative}
 .prijsgrafiek rect.gekozen{stroke:#fff;stroke-width:2;opacity:1}
 .prijsbel{position:absolute;top:0;padding:6px 11px;border-radius:12px;background:rgba(20,20,22,.88);color:#fff;pointer-events:none;display:flex;flex-direction:column;align-items:center;line-height:1.2;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap}
@@ -898,6 +898,8 @@ body.licht .grens .stap{background:rgba(0,0,0,.08)}
 .pernav button:disabled{opacity:.3;cursor:default}
 .graf-uren.dagen span{transform:translateX(-50%)}
 .pertot{margin-top:12px}
+.perbalk.klein{margin:12px 0 0;gap:6px 10px}.perbalk.klein .perkeuze button{padding:4px 10px;font-size:13px}.perbalk.klein .pernav{gap:6px}.perbalk.klein .pernav b{min-width:0;font-size:13px;font-weight:600}.perbalk.klein .pernav button{width:28px;height:28px;font-size:17px}
+.perbalk.klein+.graf{margin-top:8px}
 .lamppop{display:contents}
 .hp-doos{text-align:left;gap:14px;width:min(380px,92vw)}
 .hp-kop{display:flex;align-items:center;gap:12px}

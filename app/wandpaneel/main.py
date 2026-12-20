@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.04.0"
+VERSIE = "2.05.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -673,13 +673,17 @@ def historie_lezen(van: float | None = None, tot: float | None = None):
 
 @app.get("/api/historie/dagen")
 def historie_dagen(van: str = "", tot: str = ""):
-    """Dagtotalen in kWh (net in/uit, zon, accu, huis) uit de dagstanden; van/tot als JJJJ-MM-DD."""
+    """Dagtotalen in kWh (net in/uit, zon, accu, huis, per meter) en m³ (gas, water) uit de dagstanden; van/tot als JJJJ-MM-DD."""
     hw, se, an = (verzamelaar.bronnen.get(x) for x in ("homewizard", "solaredge", "anker"))
     p1 = (hw.waarden.get("p1") or {}) if hw and hw.ok else {}
     nu = {"imp": p1.get("total_power_import_kwh"), "exp": p1.get("total_power_export_kwh"),
           "zon": se.waarden.get("zon_kwh") if se and se.ok else None,
           "accu_in": an.waarden.get("geladen_kwh") if an and an.ok else None,
-          "accu_uit": an.waarden.get("ontladen_kwh") if an and an.ok else None}
+          "accu_uit": an.waarden.get("ontladen_kwh") if an and an.ok else None,
+          "gas": p1.get("total_gas_m3"),
+          "m": {m["id"]: m["kwh"] for m in verzamelaar.meters(cfg) if m.get("ok") and m.get("kwh") is not None}}
+    water = next((x for x in p1.get("extern") or [] if x.get("type") == "water_meter"), None)
+    nu["water"] = water.get("value") if water else None
     # zonnepanelen: 's avonds slapen de omvormers en is de live stand soms te laag; neem de hoogste stand uit de reeks
     se_kwh = [x[3] for x in historie.reeks.get("se", []) if x[3] is not None]
     if se_kwh:
