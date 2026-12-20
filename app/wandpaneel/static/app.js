@@ -862,6 +862,21 @@ addEventListener('resize', () => { clearTimeout(scenebalkPlaatsen.t); scenebalkP
 // (camera, codeklavier, favorieten), dan wordt de strook net zo donker als de rest
 // Daarnaast krijgt html dezelfde achtergrond als het behang, op precies dezelfde plek (zie home.css): een schuine kleurverloop
 // loopt zo naadloos door in de strook, in plaats van één kleur die links of rechts afwijkt.
+// kleur van het (schuine) kleurverloop van het behang net onder de pagina, in het midden: sommige iPads (iPadOS 17) tekenen
+// in de strook alleen de effen achtergrondkleur, en die moet dan aansluiten op wat erboven staat
+function verloopOnder(b) {
+  const bi = getComputedStyle(b).backgroundImage, i = bi.lastIndexOf('linear-gradient('); if (i < 0) return null;
+  let d = 0, j = i + 16; for (; j < bi.length; j++) { if (bi[j] === '(') d++; else if (bi[j] === ')') { if (!d) break; d--; } }
+  const binnen = bi.slice(i + 16, j), hoek = binnen.match(/^\s*(-?[\d.]+)deg/), a = (hoek ? +hoek[1] : 180) * Math.PI / 180;
+  const stops = [...binnen.matchAll(/rgba?\(([^)]*)\)\s*(-?[\d.]+%)?/g)].map(m => [m[1].split(',').slice(0, 3).map(Number), m[2] == null ? null : parseFloat(m[2]) / 100]);
+  if (stops.length < 2) return null;
+  stops.forEach((s, n) => { if (s[1] == null) s[1] = n / (stops.length - 1); });
+  const r = b.getBoundingClientRect(), W = r.width, H = r.height, y = innerHeight + 10 - r.top;
+  const L = Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a)), t = Math.max(0, Math.min(1, .5 - (y - H / 2) * Math.cos(a) / L));
+  let n = 1; while (n < stops.length - 1 && stops[n][1] < t) n++;
+  const [c0, p0] = stops[n - 1], [c1, p1] = stops[n], f = p1 > p0 ? Math.max(0, Math.min(1, (t - p0) / (p1 - p0))) : 1;
+  return c0.map((v, q) => Math.round(v + (c1[q] - v) * f));
+}
 let RANDKLEUR = null, RANDBEELD = '', RANDLAAG = '', RANDVORIG = null;
 function randZetten() {
   if (!RANDKLEUR) return; let k = RANDKLEUR; const lagen = [];
@@ -2490,7 +2505,7 @@ function bijwerken(s) {
   if (b.style.backgroundImage !== foto) b.style.backgroundImage = foto;
   // iPad-webapp: onderin een strook buiten de pagina (fout in iPadOS) – die krijgt de kleur van de onderkant van de achtergrond
   { const kl = (getComputedStyle(b).backgroundImage.match(/rgba?\([^)]+\)/g) || []).pop(), ach = getComputedStyle(b, '::after').backgroundColor;
-    let k = kl ? kl.match(/[\d.]+/g).slice(0, 3).map(Number) : [27, 21, 48];
+    let k = verloopOnder(b) || (kl ? kl.match(/[\d.]+/g).slice(0, 3).map(Number) : [27, 21, 48]);
     const a = (ach.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] > 0) k = k.map((v, i) => Math.round(v * (1 - a[3]) + a[i] * a[3]));
     const bk = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (bk.length === 3) k = bk.map((v, i) => a.length === 4 && a[3] > 0 ? Math.round(v * (1 - a[3]) + a[i] * a[3]) : v);   // effen kleur onder de vlekken (bv. Kleur)
     RANDKLEUR = k; RANDBEELD = bg === 'eigen' ? '' : getComputedStyle(b).backgroundImage; RANDLAAG = a.length === 4 && a[3] > 0 ? ach : ''; randZetten(); }
