@@ -347,16 +347,19 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
       <path d="M-1.3 -4.2L-2.3 -2.9" stroke="#eceef2" stroke-width=".8" stroke-linecap="round"/></g></g></g>
   </g>
   <g transform="${VOOR_T}">
-  <g class="ei-deur"><rect x="334" y="270" width="22" height="62" fill="#ffd98a"/><rect x="334" y="318" width="22" height="14" fill="#e9b867"/></g>
+  <g class="ei-deur"><rect class="gang" x="334" y="270" width="22" height="62"/><rect class="gangvloer" x="334" y="318" width="22" height="14"/></g>
   <!-- 5x op de deur getikt: kat kijkt even om het hoekje van de deur -->
-  <g class="ei-kijk"><g class="kijk-kop">
-    <path d="M-1.4 4.6h3.2" stroke="#141416" stroke-width="1.6" stroke-linecap="round"/>
-    <circle r="2.7" fill="#141416"/><ellipse cx="1.7" cy=".7" rx="1.5" ry="1.1" fill="#141416"/>
-    <path class="oor" d="M-1.7 -1.8L-1.5 -4.6L.1 -2.5Z" fill="#141416"/><path d="M.3 -2.6L1.5 -4.6L1.9 -1.8Z" fill="#141416"/>
-    <path class="oor" d="M-1.35 -2.2L-1.3 -3.8L-.45 -2.6Z" fill="#7a3c4a"/><path d="M.75 -2.55L1.4 -3.75L1.6 -2.2Z" fill="#7a3c4a"/>
-    <ellipse class="oog" cx="1.1" cy="-.5" rx=".6" ry=".55" fill="#cde84f"/><ellipse class="oog" cx="1.2" cy="-.5" rx=".16" ry=".45" fill="#050506"/><circle class="oog" cx="1.33" cy="-.72" r=".12" fill="#fff"/>
-    <path d="M2.75 .2l.42.08-.25.32z" fill="#e48fa0"/>
-    <path d="M2.6 .75L4.6 .3M2.6 .95L4.7 1.1M2.5 1.15L4.3 1.8" stroke="#d6d6dc" stroke-width=".12" stroke-linecap="round" opacity=".9"/></g></g>
+  <g class="ei-kijk"><g class="kijk-kop"><g transform="scale(1.9)">
+    <path d="M-2.5 1.3Q-3.3 3.6 -2.3 3.55H2.3Q3.3 3.6 2.5 1.3Z" fill="#141416"/>
+    <ellipse cx="-1.15" cy="3.45" rx=".85" ry=".38" fill="#141416"/><ellipse cx="1.15" cy="3.45" rx=".85" ry=".38" fill="#141416"/>
+    <ellipse rx="3" ry="2.6" fill="#141416"/>
+    <path class="oor" d="M-2.9 -.9L-2.5 -4.4L-.7 -2.3Z" fill="#141416"/><path d="M.7 -2.3L2.5 -4.4L2.9 -.9Z" fill="#141416"/>
+    <path class="oor" d="M-2.45 -1.5L-2.25 -3.5L-1.25 -2.3Z" fill="#7a3c4a"/><path d="M1.25 -2.3L2.25 -3.5L2.45 -1.5Z" fill="#7a3c4a"/>
+    <ellipse class="oog" cx="-1.15" cy="-.35" rx=".68" ry=".62" fill="#cde84f"/><ellipse class="oog" cx="1.15" cy="-.35" rx=".68" ry=".62" fill="#cde84f"/>
+    <ellipse class="oog" cx="-1.15" cy="-.35" rx=".17" ry=".5" fill="#050506"/><ellipse class="oog" cx="1.15" cy="-.35" rx=".17" ry=".5" fill="#050506"/>
+    <circle class="oog" cx="-1" cy="-.6" r=".13" fill="#fff"/><circle class="oog" cx="1.3" cy="-.6" r=".13" fill="#fff"/>
+    <path d="M-.38 .75h.76L0 1.2z" fill="#e48fa0"/>
+    <path d="M-.6 1.05L-3.4 .6M-.6 1.25L-3.5 1.4M.6 1.05L3.4 .6M.6 1.25L3.5 1.4" stroke="#d6d6dc" stroke-width=".12" stroke-linecap="round" opacity=".9"/></g></g></g>
   <g class="ei-kat"><g class="kat-lijf"><g transform="scale(1.15)">
     <path class="staart" d="M-5.9 -4.4C-8 -4.9 -9.2 -6.9 -10.5 -6.4C-11.3 -6.1 -11.1 -5 -10.5 -5.1" fill="none" stroke="#141416" stroke-width="1.25" stroke-linecap="round"/>
     <g class="achter"><path d="M-4.2 -2.8L-4.9 -.45M-3 -2.7L-3.4 -.45" stroke="#141416" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="-5" cy="-.3" rx=".6" ry=".3" fill="#141416"/><ellipse cx="-3.5" cy="-.3" rx=".6" ry=".3" fill="#141416"/></g>
@@ -372,7 +375,7 @@ const EIEREN = () => `<svg class="eieren${tvAan() ? ' tv' : ''}" viewBox="0 0 80
     <path d="M7.95 -6.05l.4.05-.22.32z" fill="#e48fa0"/>
     <path d="M7.8 -5.65L9.7 -6.15M7.8 -5.4L9.8 -5.25M7.7 -5.2L9.4 -4.5" stroke="#d6d6dc" stroke-width=".12" stroke-linecap="round" opacity=".9"/></g></g></g>
   <!-- deurpaneel boven de kat: die zit eerst echt achter de dichte deur -->
-  <g class="ei-deur"><g class="paneel"><rect x="334" y="270" width="22" height="62" fill="#b98a55"/><path d="M338 276h14v18h-14zM338 300h14v26h-14z" fill="none" stroke="#9c6f3f" stroke-width="1.5"/></g></g>
+  <g class="ei-deur"><g class="paneel"><rect class="vlak" x="334" y="270" width="22" height="62"/><path class="lijst" d="M338 276h14v18h-14zM338 300h14v26h-14z" fill="none" stroke-width="1.5"/><rect class="ruitje" x="340" y="278" width="10" height="14"/><rect class="klink" x="352" y="300" width="2" height="9" rx="1"/></g></g>
   <!-- vinkje boven wasmachine/droger als het programma net klaar is -->
   ${[['was', 524], ['droog', 545.5]].map(([k, cx]) => `<g class="ei-klaar ei-klaar-${k}"><circle cx="${cx}" cy="229" r="4.8" fill="#30d158" stroke="#fff" stroke-width=".8"/><path d="M${cx - 2.3} 229.1l1.6 1.8 3.1-3.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
     <g class="ei-bezig ei-bezig-${k}"><circle cx="${cx}" cy="229" r="4.8" fill="#ff9f0a" stroke="#fff" stroke-width=".8"/><g class="draai" style="transform-origin:${cx}px 229px"><path d="M${cx} 226.3a2.7 2.7 0 1 1 -2.7 2.7" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></g></g>`).join('')}
@@ -538,10 +541,10 @@ function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   // klok rechts in de tekening (Instellingen → Uiterlijk): op de plek van de klok komt de agenda (of het weer), meldingen in een eigen vak
   KLOK_TEK = ['tekening', 'links'].includes(KLOKPLEK) && tegels.includes('scene') && tegels.includes('klok');
-  const rechts = ['klok', 'weer', 'sonos'].filter(t => tegels.includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'weer' || WEER_AAN) && !(t === 'klok' && KLOK_TEK));
+  // rechts naast de tekening, in de volgorde van Instellingen → Onderdelen op het dashboard
+  const rechts = tegels.filter(t => ['klok', 'weer', 'sonos', 'camera'].includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'weer' || WEER_AAN) && !(t === 'klok' && KLOK_TEK) && (t !== 'camera' || HOOFDCAM));
   if (KLOK_TEK && rechts.includes('weer')) rechts.splice(rechts.indexOf('weer') + 1, 0, 'meldvak');
   if (rechts.includes('weer') && agendaAan() && WEERPLEK === 'vak') rechts.splice(rechts.indexOf('weer') + 1, 0, 'weerweek');   // agenda + weer met de week: twee vakken
-  if (HOOFDCAM) rechts.push('camera');
   const links = tegels.includes('scene');
   const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
       ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t]()).join('')}</div>` : ''}</div>` : '';
@@ -1131,7 +1134,7 @@ function accuSturing(st) {
   if (!st || !st.kan) return '';
   const seg = (soort, opties, keuze) => `<div class="segment accuseg">${opties.map(([v, t]) => `<button type="button" class="${v === keuze ? 'actief' : ''}" data-accu="${soort}" data-w="${v}">${t}</button>`).join('')}</div>`;
   // kop met de schakelaar direct achter de tekst; daaronder twee blokken naast elkaar: links wanneer, rechts hoeveel
-  return `<div class="accusturing"><div class="accukoprij"><b class="accukop">Paneel stuurt de accu</b>
+  return `<div class="accusturing"><div class="accukoprij"><b class="accukop">Paneel stuurt de accu${st.pin ? ' <span class="slotje" title="Aanpassen vraagt de pincode">🔒</span>' : ''}</b>
       <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button></div>
     <div class="sub status">${esc(st.aan ? st.tekst || '' : 'Uit · de accu volgt de Anker-app')}${st.aan && st.actief && st.setpunt ? ' · ' + (st.setpunt < 0 ? 'laden ' : 'ontladen ') + watt(Math.abs(st.setpunt)) : ''}</div>
     <div class="accukolommen${st.aan ? '' : ' uit'}"><div class="accukeus"><span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
@@ -1148,7 +1151,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-astap]'); if (!b || ORDENEN || DEMO) return;
   const rij = b.closest('.grens'), w = +b.dataset.w, [min, plus] = rij.querySelectorAll('.stap');
   rij.querySelector('b').textContent = getal(w, 0) + ' W'; min.dataset.w = Math.max(100, w - 100); plus.dataset.w = Math.min(10000, w + 100);
-  post('/api/accu/sturing', {[b.dataset.astap]: w});
+  accuPost({[b.dataset.astap]: w});
 });
 // grens voor het net: aan/uit en − / + in stappen van 500 W (zonder typen, makkelijk op een tablet)
 function grensHtml(attr, aan, w) {
@@ -1168,15 +1171,50 @@ document.addEventListener('click', e => {
     rij.querySelector('b').textContent = getal(w, 0) + ' W';
     const [min, plus] = rij.querySelectorAll('.stap'); min.dataset.w = Math.max(500, w - 500); plus.dataset.w = Math.min(50000, w + 500);
   }
-  if (b.dataset.agrens) post('/api/accu/sturing', b.dataset.g === 'aan' ? {max_net_aan: w ? 1 : 0} : {max_net: w});
+  if (b.dataset.agrens) accuPost(b.dataset.g === 'aan' ? {max_net_aan: w ? 1 : 0} : {max_net: w});
   else post(`/api/hw/${encodeURIComponent(b.dataset.hwgrens)}/grens`, b.dataset.g === 'aan' ? {aan: !!w} : {w});
 });
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-accu]'); if (!b || ORDENEN || DEMO) return;
   const soort = b.dataset.accu, body = soort === 'aan' ? {aan: b.dataset.w === '1'} : {[soort]: b.dataset.w};
   if (soort === 'aan') b.classList.toggle('aan'); else b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('actief', x === b));
-  post('/api/accu/sturing', body);
+  accuPost(body);
 });
+// accusturing: met de pincode aan eerst ontgrendelen met de pincode van Instellingen (blijft daarna 12 uur open)
+async function accuPost(body) {
+  bezig = Date.now();
+  try {
+    const r = await fetch('/api/accu/sturing', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (r.status === 401) { bezig = 0; pgHtml = ''; paginaTekenen(LAATST); pinKlavier('Pincode om de accu aan te passen', () => accuPost(body)); return; }
+    if (!r.ok) { const d = await r.json().catch(() => ({})); toon(d.detail || d.fout || 'Dat lukte niet'); }
+  } catch (e) { toon('Geen verbinding'); }
+  bezig = 0; setTimeout(verversen, 300);
+}
+function pinKlavier(titel, gelukt) {
+  if (document.getElementById('codeklavier')) return;
+  let code = '';
+  const el = document.createElement('div'); el.id = 'codeklavier';
+  el.innerHTML = `<div class="kp-doos"><b>${esc(titel)}</b><div class="kp-code">&nbsp;</div><div class="sub kp-fout"></div>
+    <div class="kp-toetsen">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'wis', 0, 'weg'].map(k => `<button type="button" data-kp="${k}">${k === 'wis' ? '⌫' : k === 'weg' ? '✕' : k}</button>`).join('')}</div>
+    <button type="button" class="kp-annuleer" data-kp="weg">Annuleren</button></div>`;
+  document.body.appendChild(el);
+  const toonCode = () => { el.querySelector('.kp-code').textContent = code ? '•'.repeat(code.length) : '\u00a0'; };
+  el.addEventListener('click', async e => {
+    e.stopPropagation();
+    const k = (e.target.closest('[data-kp]') || {}).dataset; if (!k && e.target !== el) return;
+    const v = k ? k.kp : 'weg';
+    if (v === 'weg') { el.remove(); return; }
+    if (v === 'wis') code = code.slice(0, -1); else if (code.length < 4) code += v;
+    toonCode();
+    if (code.length < 4) return;
+    try {
+      const r = await fetch('/api/admin/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({wachtwoord: code})});
+      if (r.ok) { el.remove(); gelukt(); return; }
+      const d = await r.json().catch(() => ({})); el.querySelector('.kp-fout').textContent = d.detail || 'Onjuiste pincode';
+    } catch { el.querySelector('.kp-fout').textContent = 'Geen verbinding'; }
+    code = ''; toonCode();
+  });
+}
 // ── energieprijzen: staafjes per kwartier (vandaag en, vanaf de middag, morgen), kleur van goedkoop naar duur ──
 const euro = (v, d = 3) => v == null ? '–' : '€ ' + getal(v, d);
 const uurTekst = t => new Date(t * 1000).toLocaleTimeString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {hour: '2-digit', minute: '2-digit'});
@@ -2564,7 +2602,7 @@ function bijwerken(s) {
   TEK = (s.uiterlijk && s.uiterlijk.tekening) || {};
   belControle(s); katControle(s);
   const hc = s.uiterlijk && s.uiterlijk.camera_hoofd, hcl = (s.cameras && s.cameras.lijst) || [];
-  HOOFDCAM = s.uiterlijk && s.uiterlijk.camera_hoofd_aan === false ? null : hcl.find(c => c.id === hc) || null;
+  HOOFDCAM = hcl.find(c => c.id === hc) || null;                // aan/uit en plek: het onderdeel Camera in de lijst
   WEER_AAN = !s.bronnen || 'weer' in s.bronnen;
   WEERPLEK = ((s.uiterlijk || {}).weerplek) || 'auto';
   KLOKPLEK = ((s.uiterlijk || {}).klokplek) || 'vak';

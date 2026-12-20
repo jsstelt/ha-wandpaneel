@@ -1,6 +1,6 @@
 // Wandpaneel – instellingenpagina.
 const $ = s => document.querySelector(s);
-const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', weer: 'Weer', sonos: 'Muziek (Sonos en WiiM)'};
+const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', weer: 'Weer', sonos: 'Muziek (Sonos en WiiM)', camera: 'Camera'};
 const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix', solaredge: 'SolarEdge'};
 const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
@@ -117,7 +117,7 @@ async function netwerkToepassen() {
 
 // ── tabbladen Instellingen / Plugins / Plugin-instellingen ──
 $('#admintabs').onclick = e => {
-  const t = e.target.dataset.tab; if (!t) return;
+  const t = (e.target.closest('[data-tab]') || {}).dataset?.tab; if (!t) return;
   $('#admintabs').querySelectorAll('button').forEach(b => b.classList.toggle('actief', b.dataset.tab === t));
   $('#tab-instellingen').hidden = t !== 'instellingen';
   $('#tab-plugins').hidden = t !== 'plugins';
@@ -135,6 +135,16 @@ $('#admintabs').onclick = e => {
   if (t === 'koppelingen') onderdelenTonen();
   if (t === 'automatisering') auLaden();
 };
+// Plugin-instellingen: elke plugin in- en uitklapbaar (standaard dicht); welke open staan onthoudt deze browser
+const PL_OPEN = new Set(JSON.parse(localStorage.getItem('pluginOpen') || '[]'));
+document.querySelectorAll('#tab-koppelingen section[data-plugin]').forEach(sec => {
+  const h = sec.querySelector('h2'), id = sec.dataset.plugin;
+  h.classList.add('klapkop'); h.tabIndex = 0; h.setAttribute('role', 'button');
+  const zet = open => { sec.classList.toggle('dicht', !open); h.setAttribute('aria-expanded', open); };
+  zet(PL_OPEN.has(id));
+  const wissel = () => { const open = sec.classList.contains('dicht'); zet(open); open ? PL_OPEN.add(id) : PL_OPEN.delete(id); localStorage.setItem('pluginOpen', JSON.stringify([...PL_OPEN])); };
+  h.onclick = wissel; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wissel(); } };
+});
 function pluginsTekenen(bronnen) {
   $('#plugins').innerHTML = PLUGINS.map(([id, naam, uitleg]) => {
     const st = bronnen[id], stip = !PLUGIN_AAN[id] ? '' : !st ? '' : st.ok ? '<span class="stip ok"></span>' : '<span class="stip bad"></span>';
@@ -465,7 +475,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, hw_energie: $('#hw-energie').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, weerplek: $('#weerplek').value, klokplek: $('#klokplek').value, agendavolgorde: $('#agendavolgorde').value, jaarstart: +$('#jaarstart').value || 1, startdag: Math.min(28, Math.max(1, Math.round(+$('#startdag').value || 1))), tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: $('#hoofdcam-aan').checked, scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, hw_energie: $('#hw-energie').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, weerplek: $('#weerplek').value, klokplek: $('#klokplek').value, agendavolgorde: $('#agendavolgorde').value, jaarstart: +$('#jaarstart').value || 1, startdag: Math.min(28, Math.max(1, Math.round(+$('#startdag').value || 1))), tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: cfg.tegels.some(t => t.id === 'camera' && t.aan), scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       zeromouse: {aan: PLUGIN_AAN.zeromouse, email: $('#zm-email').value.trim(), password: $('#zm-pw').value || '__ingevuld__'},
       bambu: {aan: PLUGIN_AAN.bambu, host: $('#bb-host').value.trim(), serie: $('#bb-serie').value.trim(), toegangscode: $('#bb-code').value.trim() || '__ingevuld__'},
@@ -562,6 +572,7 @@ function updateTekenen() {
   h += `<div class="rij"><span class="sub">${u.fout ? esc(u.fout) : u.gecontroleerd ? 'Gecontroleerd om ' + new Date(u.gecontroleerd * 1000).toLocaleTimeString(I18N.locale(), {hour: '2-digit', minute: '2-digit'}) : ''}</span>
     <button type="button" class="knop grijs klein" id="update-controle">Controleer</button></div>`;
   $('#software').innerHTML = h;
+  $('#update-teller').hidden = !(u.nieuwer && !bezig);
   $('#update-controle').onclick = e => { e.target.disabled = true; e.target.textContent = 'Bezig…'; updateLaden(true); };
   const k = $('#update-knop');
   if (k) k.onclick = async () => {
@@ -802,7 +813,8 @@ function backupStatus(b) {
   const el = $('#nas-bstatus'); if (!el) return;
   if (!b) { el.textContent = 'Nog geen back-up naar de NAS gemaakt.'; return; }
   const t = new Date(b.t * 1000).toLocaleString('nl-NL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
-  el.textContent = b.ok ? `Laatste back-up ${t}: ${b.bestand} (${Math.round((b.grootte || 0) / 1000)} kB)` : `Back-up ${t} mislukt: ${b.fout || 'onbekend'}`;
+  el.textContent = b.ok ? `Laatste back-up ${t}` : `Back-up ${t} mislukt: ${b.fout || 'onbekend'}`;
+  el.title = b.ok ? `Laatste back-up ${t}: ${b.bestand} (${Math.round((b.grootte || 0) / 1000)} kB)` : '';
 }
 // NAS-gegevens tonen en de gedeelde mappen in de keuzelijst zetten
 async function backupMappen(open) {
@@ -900,11 +912,8 @@ async function hueKamersVullen() {
   const hc = $('#hoofdcam'), cams = camlijst;
   hc.innerHTML = cams.map(c => `<option value="${esc(c.id)}">${esc(c.naam || c.host)}</option>`).join('');
   if (cams.some(c => c.id === cfg.uiterlijk.camera_hoofd)) hc.value = cfg.uiterlijk.camera_hoofd;
-  const aan = $('#hoofdcam-aan');
-  aan.checked = !!cfg.uiterlijk.camera_hoofd && cfg.uiterlijk.camera_hoofd_aan !== false && cams.length > 0;
-  aan.disabled = !cams.length;
-  const rij = () => { $('#hoofdcam-rij').style.display = aan.checked ? '' : 'none'; };
-  aan.onchange = rij; rij();
+  hc.disabled = !cams.length;
+  if (!cams.length) hc.innerHTML = '<option value="">Geen camera\'s gekoppeld</option>';
 }
 
 // ── camera's (ONVIF) ──
@@ -1236,7 +1245,8 @@ function gzTekenen() {
       <div class="gz-fotos">${p.fotos.map(f => `<span class="gz-foto"><img src="/api/admin/gezicht/beeld/p-${p.id}-${f}.jpg" alt=""><button type="button" data-gz-fotoweg="${p.id}|${f}" aria-label="Gezicht weg">✕</button></span>`).join('')
         || '<small class="sub">Nog geen gezichten. Kies ze hieronder bij Laatst gezien of upload een foto.</small>'}</div></div>`).join('')
     || '<div class="card"><div class="rij"><small class="sub">Nog geen personen.</small></div></div>';
-  $('#gz-recent').innerHTML = d.recent.length ? `<div class="gz-recent">${d.recent.map(r => `<div class="gz-kaart">
+  $('#gz-allesweg').hidden = !d.recent.length;
+  $('#gz-recent').innerHTML = d.recent.length ? `<div class="gz-recent">${d.recent.map(r => `<div class="gz-kaart"><button type="button" class="gz-weg" data-gz-recentweg="${r.id}" aria-label="Dit gezicht wissen" title="Wissen">✕</button>
       <img src="/api/admin/gezicht/beeld/r-${r.id}.jpg" alt="">
       <small>${new Date(r.tijd * 1000).toLocaleString('nl-NL', {weekday: 'short', hour: '2-digit', minute: '2-digit'})} · ${GZ_BRON[r.bron] || r.bron}</small>
       <b>${r.naam ? esc(r.naam) + ` <small class="sub">${Math.round(r.score * 100)}%</small>` : 'Onbekend'}</b>
@@ -1252,6 +1262,9 @@ $('#tab-gezichten').addEventListener('click', e => {
   const w = e.target.closest('[data-gz-weg]'), f = e.target.closest('[data-gz-fotoweg]');
   if (w && confirm('Deze persoon en de bewaarde gezichten verwijderen?')) gzPost({weg: w.dataset.gzWeg});
   if (f) gzPost({foto_weg: f.dataset.gzFotoweg.split('|')});
+  const rw = e.target.closest('[data-gz-recentweg]');
+  if (rw) gzPost({recent_weg: rw.dataset.gzRecentweg}, 'Gezicht gewist.');
+  if (e.target.id === 'gz-allesweg' && confirm('Alle laatst geziene gezichten nu wissen? Dit kan niet ongedaan worden gemaakt. Gezichten die al bij een persoon staan blijven bewaard.')) gzPost({recent_weg: 'alle'}, 'Laatst geziene gezichten gewist.');
 });
 $('#tab-gezichten').addEventListener('change', async e => {
   const t = e.target;

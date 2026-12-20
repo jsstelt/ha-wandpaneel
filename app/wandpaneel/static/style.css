@@ -108,7 +108,7 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 #au-inhoud .au-kopje{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 #au-inhoud .au-kopje .knop{width:auto;margin-bottom:6px}
 #au-inhoud .au-kopwrap{display:flex;align-items:center;gap:10px;padding-right:16px}
-#au-inhoud .au-kop{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--tekst);font:inherit;text-align:left;padding:12px 16px;cursor:pointer}
+#au-inhoud .au-kop{flex:1;min-width:0;width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--tekst);font:inherit;text-align:left;padding:12px 16px;cursor:pointer}
 #au-inhoud .au-kopwrap .au-kop{padding-right:0}
 #au-inhoud .au-titel{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #au-inhoud .au-titel b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -186,6 +186,7 @@ pre{background:var(--pre);border-radius:8px;padding:10px;font-size:12px;overflow
 .kopregel h1{margin-right:auto}
 .geav{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--sub);margin:4px 4px 14px;cursor:pointer}
 body:not(.geavanceerd) pre.ruw{display:none}
+body:not(.geavanceerd) .alleengeav{display:none !important}
 /* HomeKit: koppelcode */
 .hkit-koppel{display:flex;gap:18px;align-items:center;padding:14px 16px;flex-wrap:wrap}
 .hkit-koppel svg{width:150px;height:150px;border-radius:10px;flex:none;background:#fff}
@@ -197,7 +198,9 @@ body:not(.geavanceerd) pre.ruw{display:none}
 .gz-foto{position:relative}.gz-foto img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}
 .gz-foto button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#ff453a;color:#fff;font-size:12px;cursor:pointer}
 .gz-recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.gz-kaart{background:var(--kaart,rgba(255,255,255,.06));border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.gz-kaart{position:relative;background:var(--kaart,rgba(255,255,255,.06));border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.gz-weg{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:#ff453a;color:#fff;font-size:13px;cursor:pointer;z-index:1}
+.gz-kopje{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .gz-kaart img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .gz-kaart select{width:100%}
 .gz-persoon input[type=text]{flex:1;min-width:0}#gz-naam{flex:1;min-width:0;text-align:left}
@@ -226,3 +229,12 @@ body:not(.geavanceerd) pre.ruw{display:none}
 #au-inhoud .sw-knop:hover rect,#au-inhoud .sw-knop:hover path{stroke:var(--acc)}
 #au-inhoud .sw-vak .au-kop{cursor:default}
 #au-inhoud .sw-vak .au-body{border-top:1px solid var(--lijn)}#au-inhoud .sw-accu.laag{color:var(--rood);font-weight:600}
+/* Plugin-instellingen: kop per plugin om in en uit te klappen */
+#tab-koppelingen section>h2.klapkop{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;background:var(--groep);border-radius:12px;padding:13px 16px;margin:10px 0 0;font-size:17px;user-select:none}
+#tab-koppelingen section>h2.klapkop::after{content:"";width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px;transition:transform .2s}
+#tab-koppelingen section:not(.dicht)>h2.klapkop{border-radius:12px 12px 0 0;margin-bottom:1px}
+#tab-koppelingen section:not(.dicht)>h2.klapkop::after{transform:rotate(-135deg);margin-top:4px}
+#tab-koppelingen section:not(.dicht)>h2.klapkop+.card{border-radius:0 0 12px 12px}
+#tab-koppelingen section.dicht>:not(h2){display:none}
+.tabteller{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--rood);color:#fff;font-size:12px;font-weight:700;vertical-align:1px}
+.tabteller[hidden]{display:none}

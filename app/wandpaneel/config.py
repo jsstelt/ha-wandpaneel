@@ -80,6 +80,7 @@ STANDAARD = {
         {"id": "weer", "aan": True},
         {"id": "sonos", "aan": True},
         {"id": "klok", "aan": True},
+        {"id": "camera", "aan": False},
     ],
     "netwerk": {"macs": {}},   # MAC-adres per apparaat: een nieuw IP-adres wordt vanzelf gevonden (netwerk.py)
     "volgorde": {},   # volgorde van kaarten per lijst op het dashboard: {"muziek": [id, ...], ...}
@@ -106,7 +107,11 @@ def laden():
     bekend = {t["id"] for t in cfg["tegels"]}
     for t in STANDAARD["tegels"]:
         if t["id"] not in bekend:
-            cfg["tegels"].append(dict(t))
+            n = dict(t)
+            if n["id"] == "camera":          # was een losse schakelaar "Camera op het hoofdscherm"
+                u = cfg["uiterlijk"]
+                n["aan"] = bool(u.get("camera_hoofd") and u.get("camera_hoofd_aan"))
+            cfg["tegels"].append(n)
     if not cfg["admin"]["geheim"]:
         cfg["admin"]["geheim"] = secrets.token_hex(32)
         opslaan(cfg)

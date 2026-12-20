@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.06.0"
+VERSIE = "2.07.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -898,7 +898,7 @@ def state():
         "tv": _adax_achtig("tv"),
         "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen", "max_laden", "max_ontladen")} | sturing.status
                        | {"max_net": (cfg["bronnen"].get("anker") or {}).get("max_net") or None, "max_net_aan": accusturing.max_net(cfg) > 0}
-                       | {"kan": bool((cfg["bronnen"].get("anker") or {}).get("modbus"))},
+                       | {"kan": bool((cfg["bronnen"].get("anker") or {}).get("modbus")), "pin": auth.wachtwoord_aan(cfg)},
         "nas": _adax_achtig("nas"),
         "scenes": _scenes_dashboard(),
         "automeldingen": [m for m in motor.meldingen if __import__("time").time() - m["tijd"] < 7200],
@@ -1430,7 +1430,9 @@ async def jaarverbruik(request: Request):
 
 @app.api_route("/api/accu/sturing", methods=["PUT", "POST"])
 async def accu_sturing(request: Request):
-    """Keuzes voor de thuisaccu vanaf het paneel: sturing aan/uit, laden (zon/goedkoop/beide), ontladen (altijd/duur/nooit)."""
+    """Keuzes voor de thuisaccu vanaf het paneel: sturing aan/uit, laden (zon/goedkoop/beide), ontladen (altijd/duur/nooit).
+    Met de pincode aan alleen na ontgrendelen (zelfde pincode en cookie als Instellingen)."""
+    eis_admin(request)
     body = await request.json()
     st = cfg.setdefault("accusturing", dict(accusturing.STANDAARD))
     if body.get("laden") in ("zon", "goedkoop", "beide"):
@@ -1744,7 +1746,7 @@ def gezicht_lezen(request: Request):
 @app.post("/api/admin/gezicht")
 async def gezicht_opslaan(request: Request):
     """{"aan"}, {"melding"}, {"nieuw": naam}, {"hernoem": pid, "naam"}, {"weg": pid}, {"foto_weg": [pid, fid]},
-    {"koppel": [pid, recent-id]} of {"kijk": true} (nu een paar seconden kijken)."""
+    {"koppel": [pid, recent-id]}, {"recent_weg": recent-id of "alle"} of {"kijk": true} (nu een paar seconden kijken)."""
     eis_admin(request)
     b = await request.json()
     g = cfg.setdefault("gezicht", {"aan": False, "melding": True})
@@ -1765,6 +1767,8 @@ async def gezicht_opslaan(request: Request):
             gezichten.foto_weg(*map(str, b["foto_weg"]))
         if isinstance(b.get("koppel"), list) and len(b["koppel"]) == 2:
             gezichten.van_recent(*map(str, b["koppel"]))
+        if b.get("recent_weg"):
+            gezichten.recent_weg(str(b["recent_weg"]))
         if b.get("kijk"):
             if not gezicht.beschikbaar():
                 raise ValueError("Gezichtsherkenning is op dit apparaat niet beschikbaar")

@@ -156,6 +156,11 @@ class Gezichten:
         self.recent.remove(r)
         self._recent_bewaren()
 
+    def recent_weg(self, rid):
+        """Laatst gezien gezicht nu al wissen (rid), of allemaal ("alle"); anders gaan ze na 7 dagen vanzelf weg."""
+        self.recent = [] if rid == "alle" else [r for r in self.recent if r["id"] != rid]
+        self._recent_bewaren()
+
     def van_foto(self, pid, data):
         """Een geüploade foto: het grootste gezicht erop gebruiken."""
         p = self.persoon(pid)

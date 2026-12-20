@@ -396,6 +396,11 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .eieren .ei-deur,.eieren .ei-kat{visibility:hidden}
 .eieren.kat .ei-deur{visibility:visible}
 .eieren .ei-deur .paneel{transform-origin:334px 270px}
+/* zelfde kleuren als de voordeur in de tekening (dag/nacht); achter de deur overdag een schemerige gang, 's avonds licht aan */
+.eieren .ei-deur .vlak{fill:#b98a55}.eieren .ei-deur .lijst{stroke:#9c6f3f}.eieren .ei-deur .ruitje{fill:#1d2a3a}.eieren .ei-deur .klink{fill:#e7e9ec}
+.eieren .ei-deur .gang{fill:#7a6650}.eieren .ei-deur .gangvloer{fill:#5f4f3d}
+.nacht .eieren .ei-deur .vlak{fill:#5a4126}.nacht .eieren .ei-deur .lijst{stroke:#47321d}.nacht .eieren .ei-deur .ruitje{fill:#ffc95a}.nacht .eieren .ei-deur .klink{fill:#8d939b}
+.nacht .eieren .ei-deur .gang{fill:#f0c062}.nacht .eieren .ei-deur .gangvloer{fill:#cf9c45}
 .eieren.kat .ei-deur .paneel{animation:deur 5.6s ease-in-out forwards}
 @keyframes deur{0%{transform:scaleX(1)}12%,72%{transform:scaleX(.15)}88%,100%{transform:scaleX(1)}}
 .eieren.kat .ei-kat{visibility:visible;animation:katren 6.2s linear forwards}
