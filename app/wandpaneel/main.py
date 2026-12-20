@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.01.0"
+VERSIE = "2.02.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -892,7 +892,7 @@ def state():
         "dhl": _adax_achtig("dhl"),
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
-        "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen")} | sturing.status
+        "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen", "max_laden", "max_ontladen")} | sturing.status
                        | {"max_net": (cfg["bronnen"].get("anker") or {}).get("max_net") or None, "max_net_aan": accusturing.max_net(cfg) > 0}
                        | {"kan": bool((cfg["bronnen"].get("anker") or {}).get("modbus"))},
         "nas": _adax_achtig("nas"),
@@ -1433,6 +1433,12 @@ async def accu_sturing(request: Request):
         st["laden"] = body["laden"]
     if body.get("ontladen") in ("altijd", "duur", "nooit"):
         st["ontladen"] = body["ontladen"]
+    for k in ("max_laden", "max_ontladen"):                # hoogste laad- en ontlaadvermogen (W, alle accu's samen)
+        if k in body:
+            try:
+                st[k] = max(100, min(10000, int(float(body[k]))))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Ongeldig vermogen")
     an = cfg["bronnen"].setdefault("anker", {})
     if "max_net" in body:                                   # grens voor het net tijdens laden (W)
         try:

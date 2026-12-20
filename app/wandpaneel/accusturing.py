@@ -3,6 +3,7 @@
 Laden:    "zon"      alleen met overschot van de zonnepanelen
           "goedkoop" alleen uit het net in de goedkoopste kwartieren (genoeg om de accu vol te krijgen)
           "beide"    zon én de goedkoopste kwartieren
+Max. laad- en ontlaadvermogen (max_laden, max_ontladen, W, voor alle accu's samen) zijn in te stellen op de pagina Energie.
 Ontladen: "altijd"   wanneer het huis stroom afneemt
           "duur"     alleen als de stroom duurder is dan het midden van de prijzen van vandaag
           "nooit"    accu vasthouden (reserve)
@@ -22,7 +23,7 @@ from .modbus import VERMOGEN, WERKMODUS
 
 log = logging.getLogger("wandpaneel.accu")
 TIK = 5
-STANDAARD = {"aan": False, "laden": "zon", "ontladen": "altijd", "max_laden": 2400, "vorige_modi": {}}
+STANDAARD = {"aan": False, "laden": "zon", "ontladen": "altijd", "max_laden": 2400, "max_ontladen": 2400, "vorige_modi": {}}
 
 
 def max_net(cfg):
@@ -102,7 +103,7 @@ class Sturing:
         nu = nu or time.time()
         soc = w.get("accu_soc") or 0
         laadbaar = max(0, w.get("laadbaar") or st.get("max_laden") or 2400)
-        ontlaadbaar = max(0, w.get("ontlaadbaar") or 2400)
+        ontlaadbaar = min(max(0, w.get("ontlaadbaar") or 2400), st.get("max_ontladen") or 2400)   # zelf in te stellen maximum
         p_laden = min(laadbaar, st.get("max_laden") or 2400)
         rest = [(t, v) for t, v in prijzen if t + 900 > nu]
         huidig = next((v for t, v in prijzen if t <= nu < t + 900), None)

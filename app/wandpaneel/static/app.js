@@ -1047,8 +1047,20 @@ function accuSturing(st) {
       <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button></div>
     <div class="accukeus${st.aan ? '' : ' uit'}"><span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
     <span class="sub">Ontladen</span>${seg('ontladen', [['altijd', 'Altijd'], ['duur', 'Bij dure stroom'], ['nooit', 'Nooit']], st.ontladen || 'altijd')}
+    <span class="sub">Max. laden</span>${stapHtml('max_laden', +st.max_laden || 2400)}
+    <span class="sub">Max. ontladen</span>${stapHtml('max_ontladen', +st.max_ontladen || 2400)}
     <span class="sub">Max. uit het net</span>${grensHtml('data-agrens="1"', st.max_net_aan, +st.max_net || 8000)}</div></div>`;
 }
+// laad- en ontlaadvermogen van de accu: − / + in stappen van 100 W
+function stapHtml(k, w) {
+  return `<div class="grens"><button type="button" class="stap" data-astap="${k}" data-w="${Math.max(100, w - 100)}" aria-label="100 W lager">−</button><b>${getal(w, 0)} W</b><button type="button" class="stap" data-astap="${k}" data-w="${Math.min(10000, w + 100)}" aria-label="100 W hoger">+</button></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-astap]'); if (!b || ORDENEN || DEMO) return;
+  const rij = b.closest('.grens'), w = +b.dataset.w, [min, plus] = rij.querySelectorAll('.stap');
+  rij.querySelector('b').textContent = getal(w, 0) + ' W'; min.dataset.w = Math.max(100, w - 100); plus.dataset.w = Math.min(10000, w + 100);
+  post('/api/accu/sturing', {[b.dataset.astap]: w});
+});
 // grens voor het net: aan/uit en − / + in stappen van 500 W (zonder typen, makkelijk op een tablet)
 function grensHtml(attr, aan, w) {
   return `<div class="grens${aan ? '' : ' uit'}"><button type="button" class="schakelaar klein${aan ? ' aan' : ''}" ${attr} data-g="aan" data-w="${aan ? 0 : 1}" aria-label="Grens aan of uit"><i></i></button>
