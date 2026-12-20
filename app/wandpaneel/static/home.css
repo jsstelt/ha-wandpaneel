@@ -548,11 +548,12 @@ body.tablet .nu-kop,body.tablet .ov-rij,body.tablet #inhoud > h2:not(.nu-kop),bo
 .ring-tekst b{font-size:clamp(26px,3.4vw,36px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--kl);letter-spacing:-.02em}
 .ring-tekst span{font-size:16px;font-weight:700;color:var(--kl);margin-top:4px}
 .ring-naam{font-size:13px;opacity:.75;margin-top:6px;text-align:center;white-space:pre-line;line-height:1.2}
-/* tablet: de ringen zo groot als de kaart toelaat (hoogte min ruimte voor een onderschrift van twee regels) */
-body.tablet .ov-links>.meterblok>.vmeter.ringen{container-type:size;min-height:150px;align-items:center}
-body.tablet .vmeter.ringen .ring svg,body.tablet .vmeter.ringen .ring-tekst{max-width:min(100%,calc(100cqh - 40px),170px)}
-body.tablet .vmeter.ringen .ring-tekst b{font-size:clamp(22px,calc((100cqh - 40px) * .27),44px)}
-body.tablet .vmeter.ringen .ring-tekst span{font-size:clamp(13px,calc((100cqh - 40px) * .12),18px)}
+/* tablet: de ringen zo groot als de kaart toelaat; de maat (--ring) rekent app.js uit (ringMaat), zonder container queries (Safari 17) */
+body.tablet .ov-links>.meterblok{min-height:0}
+body.tablet .ov-links>.meterblok>.vmeter.ringen{min-height:150px;align-items:center;overflow:hidden}
+body.tablet .vmeter.ringen .ring svg,body.tablet .vmeter.ringen .ring-tekst{max-width:var(--ring,92px)}
+body.tablet .vmeter.ringen .ring-tekst b{font-size:clamp(20px,calc(var(--ring,92px) * .27),44px)}
+body.tablet .vmeter.ringen .ring-tekst span{font-size:clamp(12px,calc(var(--ring,92px) * .12),18px)}
 .vmeter.lijnen{display:flex;flex-direction:column;gap:6px;padding:10px 14px}
 .vm-lijn .vm-kop{margin-bottom:3px}
 .vm-lijn .vm-w{font-size:18px}

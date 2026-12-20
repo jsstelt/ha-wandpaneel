@@ -881,6 +881,16 @@ function ovVullen() {
   const pg = ov.closest('.pagina'), onder = pg ? parseFloat(getComputedStyle(pg).paddingBottom) || 0 : 0;
   const h = Math.floor(innerHeight - (ov.getBoundingClientRect().top + scrollY) - onder) + 'px';
   if (ov.style.minHeight !== h) ov.style.minHeight = h;
+  ringMaat();
+}
+// tablet: maat van de verbruiksringen uit de ruimte in de kaart (hoogte per rij min twee regels onderschrift, en de kolombreedte)
+function ringMaat() {
+  const k = document.querySelector('body.tablet .vmeter.ringen'); if (!k) return;
+  const n = k.querySelectorAll('.ring').length; if (!n) return;
+  const cs = getComputedStyle(k), kol = cs.gridTemplateColumns.split(' ').map(parseFloat).filter(x => x > 0), rijen = Math.ceil(n / Math.max(1, kol.length));
+  const h = k.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (rijen - 1) * (parseFloat(cs.rowGap) || 0);
+  const m = Math.round(Math.max(56, Math.min(170, h / rijen - 40, kol[0] || 120))) + 'px';
+  if (k.style.getPropertyValue('--ring') !== m) k.style.setProperty('--ring', m);
 }
 addEventListener('resize', ovVullen); setInterval(ovVullen, 2000);
 // schermmaten naar de server (na 4 s, als alles staat, en opnieuw als de schermhoogte verandert): om de indeling op een iPad te kunnen nakijken
@@ -2651,6 +2661,7 @@ function meterTekenen(s) {
     r.querySelector('.ring-tekst b').textContent = waarde; r.querySelector('.ring-tekst span').textContent = eenheid;
     r.querySelector('.ring-naam').textContent = naam; r.title = id === 'zelf' ? zelfSinds : '';
   }
+  ringMaat();
 }
 
 // ?demo=1 (of ?demo=nacht): voorbeeldwaarden, handig om de opmaak te bekijken zonder bronnen
