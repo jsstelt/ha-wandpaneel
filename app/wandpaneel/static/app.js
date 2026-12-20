@@ -626,7 +626,7 @@ function grafiek(sl, kleur, fmt = watt, dag = null) {
   const bron = dag ? dag.bron : HIST, zon = sl === 'se' || sl.startsWith('se:'), accu = sl === 'accu', gas = sl === 'gas';   // SolarEdge: opwek
   let r = bron && bron.reeks[sl];
   if (gas && r) r = r.map((p, i) => [p[0], i && p[2] != null && r[i - 1][2] != null ? Math.max(0, p[2] - r[i - 1][2]) : 0, p[2]]);   // m³ per 10 minuten
-  const vul = sl === 'water' ? '#64d2ff' : sl === 'gas' ? '#ff9f0a' : null;      // water lichtblauw, gas oranje
+  const vul = sl === 'water' ? '#64d2ff' : sl === 'gas' ? '#ff453a' : null;      // water lichtblauw, gas rood
   if (!r || r.length < 2) return `<div class="graf"><div class="graf-leeg">De grafiek vult zich vanzelf: elke 10 minuten een streepje</div></div>`;
   // Instellingen → Uiterlijk: laatste 24 uur (standaard) of vandaag (van 0:00 tot 24:00, vult zich gedurende de dag)
   const vandaag = ((LAATST && LAATST.uiterlijk) || {}).grafiek === 'vandaag' || !!(dag && dag.van);
@@ -696,9 +696,13 @@ function perPeriode(st = PER) {
     const kort = x => x.toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
     return {van: d, tot: e, naam: st.stap === 0 ? 'Deze week' : st.stap === 1 ? 'Vorige week' : kort(d) + ' – ' + kort(z), max: 60};
   }
-  if (st.soort === 'jaar') {
-    d.setMonth(0, 1); d.setFullYear(d.getFullYear() - st.stap); const e = new Date(d); e.setFullYear(e.getFullYear() + 1);
-    return {van: d, tot: e, naam: st.stap === 0 ? 'Dit jaar' : String(d.getFullYear()), max: 2, jaar: true};
+  if (st.soort === 'jaar') {                         // (contract)jaar zoals bij Instellingen, bv. vanaf 1 november
+    const u = (LAATST && LAATST.uiterlijk) || {}, jm = Math.min(12, Math.max(1, +u.jaarstart || 1)), jd = Math.min(28, Math.max(1, +u.startdag || 1));
+    const b = new Date(d.getFullYear(), jm - 1, jd); if (b > d) b.setFullYear(b.getFullYear() - 1);
+    b.setFullYear(b.getFullYear() - st.stap); const e = new Date(b); e.setFullYear(e.getFullYear() + 1);
+    const z = new Date(e); z.setDate(z.getDate() - 1); const kort = x => x.toLocaleDateString('nl-NL', {month: 'short', year: 'numeric'}).replace('.', '');
+    const naam = jm === 1 && jd === 1 ? (st.stap === 0 ? 'Dit jaar' : String(b.getFullYear())) : kort(b) + ' – ' + kort(z);
+    return {van: b, tot: e, naam, max: 2, jaar: true};
   }
   d.setDate(1); d.setMonth(d.getMonth() - st.stap); const e = new Date(d); e.setMonth(e.getMonth() + 1);
   return {van: d, tot: e, naam: d.toLocaleDateString('nl-NL', {month: 'long', year: 'numeric'}), max: 14};
@@ -721,7 +725,8 @@ function somDagen(ds) {
 function perLijst(p, dagen) {
   const lijst = [];
   if (p.jaar) {
-    for (let i = 0; i < 12; i++) { const a = new Date(p.van); a.setMonth(i); const pre = isoDag(a).slice(0, 7), ds = dagen.filter(x => x.dag.startsWith(pre));
+    for (let i = 0; i < 12; i++) { const a = new Date(p.van); a.setMonth(a.getMonth() + i); const e = new Date(a); e.setMonth(e.getMonth() + 1);
+      const va = isoDag(a), te = isoDag(e), ds = dagen.filter(x => x.dag >= va && x.dag < te);
       lijst.push([a, ds.length ? somDagen(ds) : undefined]); }
     return lijst;
   }
@@ -745,7 +750,7 @@ function perGrafiek(sl, kleur, fmt = watt) {
   const waarde = x => !x ? null : sl === 'p1' ? x.imp : sl === 'se' ? x.zon : sl === 'gas' ? x.gas : sl === 'water' ? x.water : (x.m || {})[sl.slice(2)];
   const terug = x => sl === 'p1' && x ? x.exp : null;
   const eenh = sl === 'gas' ? v => getal(v, 2) + ' m³' : sl === 'water' ? v => getal(v * 1000, 0) + ' L' : kwh;
-  const kl = sl === 'se' ? '#30d158' : sl === 'water' ? '#64d2ff' : sl === 'gas' ? '#ff9f0a' : GRAFKLEUR;
+  const kl = sl === 'se' ? '#30d158' : sl === 'water' ? '#64d2ff' : sl === 'gas' ? '#ff453a' : GRAFKLEUR;
   const lijst = perLijst(p, d.dagen || []);
   if (!lijst.some(([, x]) => waarde(x) != null)) return kop + '<div class="graf"><div class="graf-leeg">Nog geen gegevens voor deze periode: het paneel houdt de standen per dag bij sinds december 2026.</div></div>';
   const max = Math.max(...lijst.map(([, x]) => waarde(x) || 0), 1e-6), min = -Math.max(0, ...lijst.map(([, x]) => terug(x) || 0));
@@ -1057,7 +1062,7 @@ function hwPagina(s) {
       const gv = vandaagKwh('gas');
       h += `<h2>Gas</h2><div class="kaart"><div class="stats">
         ${gv != null ? stat('Vandaag', getal(gv, 2) + ' m³') : ''}${stat('Stand', getal(p.total_gas_m3, 3) + ' m³')}</div>
-        ${perGrafiek('gas', '#ff9f0a', v => getal(v, 3) + ' m³')}</div>`;
+        ${perGrafiek('gas', '#ff453a', v => getal(v, 3) + ' m³')}</div>`;
     }
     if (water) {                                       // losse HomeWizard-watermeter of water via de P1-meter
       const wv = vandaagKwh('water');
@@ -1125,15 +1130,15 @@ function energiePagina(s) {
 function accuSturing(st) {
   if (!st || !st.kan) return '';
   const seg = (soort, opties, keuze) => `<div class="segment accuseg">${opties.map(([v, t]) => `<button type="button" class="${v === keuze ? 'actief' : ''}" data-accu="${soort}" data-w="${v}">${t}</button>`).join('')}</div>`;
-  // twee onzichtbare kolommen: links de tekst, rechts de knoppen (ook de aan/uit-schakelaar)
-  return `<div class="accusturing"><div class="accukeus${st.aan ? '' : ' uit'}"><b class="accukop">Paneel stuurt de accu</b>
-      <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button>
-      <div class="sub status">${esc(st.aan ? st.tekst || '' : 'Uit · de accu volgt de Anker-app')}${st.aan && st.actief && st.setpunt ? ' · ' + (st.setpunt < 0 ? 'laden ' : 'ontladen ') + watt(Math.abs(st.setpunt)) : ''}</div>
-    <span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
-    <span class="sub">Ontladen</span>${seg('ontladen', [['altijd', 'Altijd'], ['duur', 'Bij dure stroom'], ['nooit', 'Nooit']], st.ontladen || 'altijd')}
-    <span class="sub">Max. laden</span>${stapHtml('max_laden', +st.max_laden || 2400)}
+  // kop met de schakelaar direct achter de tekst; daaronder twee blokken naast elkaar: links wanneer, rechts hoeveel
+  return `<div class="accusturing"><div class="accukoprij"><b class="accukop">Paneel stuurt de accu</b>
+      <button type="button" class="schakelaar${st.aan ? ' aan' : ''}" data-accu="aan" data-w="${st.aan ? 0 : 1}" aria-label="Accusturing aan of uit"><i></i></button></div>
+    <div class="sub status">${esc(st.aan ? st.tekst || '' : 'Uit · de accu volgt de Anker-app')}${st.aan && st.actief && st.setpunt ? ' · ' + (st.setpunt < 0 ? 'laden ' : 'ontladen ') + watt(Math.abs(st.setpunt)) : ''}</div>
+    <div class="accukolommen${st.aan ? '' : ' uit'}"><div class="accukeus"><span class="sub">Laden</span>${seg('laden', [['zon', 'Zon'], ['goedkoop', 'Goedkope stroom'], ['beide', 'Beide']], st.laden || 'zon')}
+    <span class="sub">Ontladen</span>${seg('ontladen', [['altijd', 'Altijd'], ['duur', 'Bij dure stroom'], ['nooit', 'Nooit']], st.ontladen || 'altijd')}</div>
+    <div class="accukeus"><span class="sub">Max. laden</span>${stapHtml('max_laden', +st.max_laden || 2400)}
     <span class="sub">Max. ontladen</span>${stapHtml('max_ontladen', +st.max_ontladen || 2400)}
-    <span class="sub">Maximale netbelasting</span>${grensHtml('data-agrens="1"', st.max_net_aan, +st.max_net || 8000)}</div></div>`;
+    <span class="sub">Maximale netbelasting</span>${grensHtml('data-agrens="1"', st.max_net_aan, +st.max_net || 8000)}</div></div></div>`;
 }
 // laad- en ontlaadvermogen van de accu: − / + in stappen van 100 W
 function stapHtml(k, w) {
