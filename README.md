@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.09.0: knoppen Dag/Week/Maand/Jaar en "‹ Vandaag ›" op alle energiekaarten even groot als bij Zon, accu en net, met Vandaag rechts.
 - v2.08.0: DHL-pakketten die onderweg zijn krijgen een geel icoon; favorieten zonder afbeelding tonen een nette muziektegel.
 - v2.07.0: scènekop met veel apparaten blijft binnen beeld; laatst geziene gezichten wissen (los of alles); lengte-/breedtegraad en Hue-kamers alleen bij Geavanceerd; accusturing vraagt de pincode als die aan staat; kat om de deur opnieuw getekend, deur in dezelfde kleur als de tekening; camera als onderdeel in de lijst en de rechterkolom volgt de volgorde; back-upregel korter; plugins uitklapbaar; Software onder Netwerk met een teller bij een update.
 - v2.06.0: accusturing: schakelaar achter de kop, Laden/Ontladen en de max-instellingen als twee blokken naast elkaar; gas rood; Jaar volgt het contractjaar uit de instellingen.

@@ -906,7 +906,8 @@ body.licht .grens .stap{background:rgba(0,0,0,.08)}
 .pernav button:disabled{opacity:.3;cursor:default}
 .graf-uren.dagen span{transform:translateX(-50%)}
 .pertot{margin-top:12px}
-.perbalk.klein{margin:12px 0 0;gap:6px 10px}.perbalk.klein .perkeuze button{padding:4px 10px;font-size:13px}.perbalk.klein .pernav{gap:6px}.perbalk.klein .pernav b{min-width:0;font-size:13px;font-weight:600}.perbalk.klein .pernav button{width:28px;height:28px;font-size:17px}
+.perbalk .pernav{margin-left:auto}   /* ook als de balk omslaat staat "‹ Vandaag ›" rechts */
+.perbalk.klein{margin:12px 0 0}.perbalk.klein .pernav b{min-width:90px}   /* op de kaarten: zelfde formaat als bij Zon, accu en net */
 .perbalk.klein+.graf{margin-top:8px}
 .lamppop{display:contents}
 .hp-doos{text-align:left;gap:14px;width:min(380px,92vw)}
