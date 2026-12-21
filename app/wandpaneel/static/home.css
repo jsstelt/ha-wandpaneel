@@ -752,6 +752,8 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .favplaat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .favplaat img.logo{background:#fff;object-fit:contain;padding:10%;box-sizing:border-box}   /* klein zenderlogo met doorzichtige achtergrond (TuneIn) */
 .favplaat svg{width:30%;height:30%;opacity:.5}.favplaat img+svg{display:none}
+.favplaat.leeg{background:linear-gradient(135deg,#ff2d55,#ff9500)}   /* favoriet zonder plaatje: zelfde muziekvlak als bij de spelers */
+.favplaat.leeg svg{width:42%;height:42%;opacity:1;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .favtegel b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .favtegel small{display:block;font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .favtegel:active .favplaat{transform:scale(.96)}.favtegel.laadt .favplaat{outline:2px solid #30d158;outline-offset:2px}

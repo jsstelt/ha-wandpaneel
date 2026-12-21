@@ -1311,7 +1311,7 @@ function favHalen() {
 }
 const FAVSOORT = {radio: 'Radio', lijst: 'Afspeellijst', nummer: 'Nummer'};
 const favTegel = (f, sp) => `<button type="button" class="favtegel" data-fav="${esc(f.id)}"${sp ? ` data-sp="${esc(sp)}"` : ''} data-favnaam="${esc(f.naam)}" aria-label="${esc(f.naam)} afspelen">
-      <span class="favplaat">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.remove()" onload="if(this.naturalWidth<300)this.classList.add('logo')">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
+      <span class="favplaat${f.plaat ? '' : ' leeg'}">${f.plaat ? `<img src="/api/sonos-favorieten/plaat?id=${encodeURIComponent(f.id)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('leeg');this.remove()" onload="if(this.naturalWidth<300)this.classList.add('logo')">` : ''}${knop(f.soort === 'radio' ? 'noot' : 'speel')}</span>
       <b>${esc(f.naam)}</b><small>${esc(f.dienst || FAVSOORT[f.soort] || '')}</small></button>`;
 // Sonos-favorieten gelden voor elke Sonos: na aantikken kies je de speler. Een WiiM heeft eigen voorkeuzes en bronnen.
 function favorietenBlok() {
@@ -1817,7 +1817,7 @@ function dhlKaart(s) {
   const dag = t => { const d = new Date(t * 1000), v = new Date(), m = new Date(); m.setDate(v.getDate() + 1);
     return d.toDateString() === v.toDateString() ? 'vandaag' : d.toDateString() === m.toDateString() ? 'morgen' : d.toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {weekday: 'short', day: 'numeric', month: 'short'}); };
   const rij = (x, kl, sub) => `<div class="kaart"><div class="kaartrij">${icoon(KAARTICO, kl)}<div><b>${esc(x.afzender || 'Pakket')}</b><div class="sub">${esc(sub)}</div></div></div></div>`;
-  const kaarten = l.slice(0, 4).map(x => rij(x, x.stand === 'bezorger' ? '#ffcc00' : x.stand === 'afhalen' ? '#ff9f0a' : '#8e8e93',
+  const kaarten = l.slice(0, 4).map(x => rij(x, x.stand === 'afhalen' ? '#ff9f0a' : '#ffcc00',
     (DHL_STAND[x.stand] || 'Onderweg') + (x.stand === 'afhalen' && x.afhaalpunt ? ': ' + x.afhaalpunt : x.van ? ' · ' + dag(x.van) + ' ' + uur(x.van) + (x.tot ? '–' + uur(x.tot) : '') : '')))
     .concat(b.filter(x => Date.now() / 1000 - x.van < 86400).slice(0, 2).map(x => rij(x, '#30d158', 'Bezorgd' + (x.van ? ' om ' + uur(x.van) : ''))));
   if (!kaarten.length) return '<h2>DHL</h2><div class="kaarten">' + `<div class="kaart"><div class="kaartrij">${icoon(KAARTICO, '#8e8e93')}<div><b>Geen pakketten onderweg</b><div class="sub">DHL</div></div></div></div>` + '</div>';
