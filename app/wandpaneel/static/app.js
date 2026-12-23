@@ -102,9 +102,15 @@ const STROMEN = {
   },
 };
 
-// huis, auto en lijnen in de klassieke tekening vergroot (vanuit de grond onder het knooppunt); de achtergrond blijft gelijk
-const VOOR = 1.1, VOOR_T = `translate(440 332) scale(${VOOR}) translate(-440 -332)`;
+// huis, mast en lijnen in de klassieke tekening vergroot (vanuit de grond onder het knooppunt); de achtergrond blijft gelijk.
+// de auto met oprit en laadpaal heeft een eigen (kleinere) vergroting; de laadlijn ertussen wordt apart uitgerekend
+const VOOR = 1.21, VOOR_T = `translate(440 332) scale(${VOOR}) translate(-440 -332)`;
 const voorXY = (x, y) => [+(440 + (x - 440) * VOOR).toFixed(1), +(332 + (y - 332) * VOOR).toFixed(1)];
+const AUTOV = 1.1, AUTO_T = `translate(440 332) scale(${AUTOV}) translate(-440 -332)`;
+const autoXY = (x, y) => [+(440 + (x - 440) * AUTOV).toFixed(1), +(332 + (y - 332) * AUTOV).toFixed(1)];
+// laadlijn: van het knooppunt (huis) omlaag naar de grond (auto) en dan naar de laadpaal
+const laadPad = () => { const [kx, ky] = voorXY(440, 280), [, gy] = autoXY(440, 355), [lx, ly] = autoXY(252, 337), r = 12 * AUTOV;
+  return `M${kx} ${ky}V${(gy - r).toFixed(1)}Q${kx} ${gy} ${(kx - r).toFixed(1)} ${gy}H${lx}V${ly}`; };
 // auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is.
 // foto's (eigen afbeeldingen van de gebruiker, uitgeknipt): [lengte in px op dezelfde schaal, breedte/hoogte van de png]
 const AUTOFOTO = {enyaq: [145, 520 / 214], tiguan: [141, 520 / 233], transporter: [150, 520 / 194], idbuzz: [148, 520 / 239], crafter: [160, 520 / 230]};
@@ -115,13 +121,13 @@ function autoFoto(s) {
 }
 function autolaag(auto) {
   const soort = AUTOFOTO[auto && auto.type] ? auto.type : 'enyaq';
-  return `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true"><g transform="${VOOR_T}">
+  return `<svg class="autolaag" viewBox="0 0 800 450" aria-hidden="true">
+  <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
+  <path d="${laadPad()}" fill="none" stroke="#3a4049" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/><g transform="${AUTO_T}">
   <!-- oprit van klinkers -->
   <path d="M86 351L110 333H270L280 351Z" fill="#8e9196"/>
   <path d="M95 345H278M103 339H275M149 333L139 351M190 333L187 351M229 333L232 351" stroke="#a8abb0" stroke-width="1"/>
   <path d="M86 351L110 333M270 333L280 351" stroke="#6b6e73" stroke-width="2"/>${SNEEUW() ? sneeuwOprit() : ''}
-  <!-- vaste (gedimde) laadlijn van het knooppunt naar de laadpaal -->
-  <path d="M440 280V343Q440 355 428 355H252V337" fill="none" stroke="#3a4049" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- laadpaal -->
   <rect x="248" y="296" width="12" height="41" rx="3" fill="#eef1f4"/>
   <rect x="248" y="331" width="12" height="6" rx="1.5" fill="#c9ced6"/>
@@ -425,7 +431,7 @@ const SCENE = () => {
   <svg class="stromen" viewBox="0 0 800 450" aria-hidden="true">${(() => {
     const kl = SCENEKEUZE === 'klassiek', flow = (k, d, c) => `<g class="flow" data-f="${k}" style="--c:${c}"><path class="gloed" d="${d}"/><path class="stip" d="${d}"/></g>`;
     const wp = buitenUnit() === 'warmtepomp';     // warmtepomp is groter: midden en bovenkant anders
-    const rest = Object.entries(lijnen).filter(([k]) => !weg(k) && !(kl && k === 'zon'))
+    const rest = Object.entries(lijnen).filter(([k]) => !weg(k) && !(kl && (k === 'zon' || k === 'auto')))
       .map(([k, [d, c]]) => flow(k, kl && k === 'airco' && wp ? 'M424 264H401V298' : d, c)).join('');
     if (!kl) return rest;
     // zonlijn: begint bij de (niet vergrote) zon en eindigt op de vergrote panelen
@@ -434,7 +440,7 @@ const SCENE = () => {
     // straal eindigt recht boven de lijn naar het energielogo (zelfde x), op de lijn zon → panelen
     const ey = +(102 + (py - 102) * (ox - 200) / (px - 200)).toFixed(1);
     const oy2 = +(oy - (oy - ey) * .4).toFixed(1);   // lijn naar het logo begint iets hoger (over de onderrand van de panelen): langer
-    return flow('zon', `M200 102L${ox} ${ey}M${ox} ${oy2}V${+(ky - (hx - ox)).toFixed(1)}Q${ox} ${ky} ${hx} ${ky}H${kx}`, lijnen.zon[1]) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
+    return flow('zon', `M200 102L${ox} ${ey}M${ox} ${oy2}V${+(ky - (hx - ox)).toFixed(1)}Q${ox} ${ky} ${hx} ${ky}H${kx}`, lijnen.zon[1]) + (weg('auto') ? '' : flow('auto', laadPad(), lijnen.auto[1])) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
   })()}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
   <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
@@ -651,8 +657,8 @@ function grafiek(sl, kleur, fmt = watt, dag = null) {
   const x = t => (zon ? dagTijd(van, t) : t - van) / totDag * W, y = v => H - (v - min) / span * H, y0 = y(0);
   const staven = zicht.map(p => {
     const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), yy = y(p[1]);
-    const kl = accu ? (p[1] >= 0 ? '#30d158' : '#ff9f0a') : vul || (p[1] < 0 || zon ? '#30d158' : GRAFKLEUR);
-    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${kl}"/>`;   // afname paars; teruglevering en zonnepanelen groen; accu: laden groen, ontladen oranje
+    const kl = accu ? (p[1] >= 0 ? '#30d158' : '#0a84ff') : vul || (p[1] < 0 || zon ? '#30d158' : GRAFKLEUR);
+    return `<rect x="${a.toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${Math.max(.6, b - a - .4).toFixed(1)}" height="${Math.max(.6, Math.abs(y0 - yy)).toFixed(1)}" fill="${kl}"/>`;   // afname paars; teruglevering en zonnepanelen groen; accu: laden groen, ontladen blauw
   }).join('');
   // accu: lading (%) als lijn over de staafjes
   const socLijn = accu ? (() => { const pt = zicht.filter(p => p[2] != null).map(p => `${(x(p[0] + 300)).toFixed(1)},${(H - p[2] / 100 * H).toFixed(1)}`);
@@ -665,7 +671,7 @@ function grafiek(sl, kleur, fmt = watt, dag = null) {
   const tik = zicht.map(p => { const a = Math.max(0, x(p[0])), b = Math.min(W, x(p[0] + 600)), w = p[1];
     const regel = accu ? (w >= 0 ? 'laden ' : 'ontladen ') + fmt(Math.abs(w)) : sl === 'p1' && w < 0 ? 'terug ' + fmt(-w) : fmt(w);
     return [+a.toFixed(1), +b.toFixed(1), uurTekst(p[0]) + '–' + uurTekst(p[0] + 600), [regel, ...(accu && p[2] != null ? ['lading ' + Math.round(p[2]) + ' %'] : [])]]; });
-  const kop = accu ? `<span><i class="gl" style="background:#30d158"></i>laden <i class="gl" style="background:#ff9f0a"></i>ontladen <i class="gl lijn"></i>lading</span>`
+  const kop = accu ? `<span><i class="gl" style="background:#30d158"></i>laden <i class="gl" style="background:#0a84ff"></i>ontladen <i class="gl lijn"></i>lading</span>`
     : `<span>piek ${fmt(piek)}</span>`;
   return `<div class="graf"><div class="graf-kop"><span>${dag ? 'per 10 minuten' : vandaag ? 'Vandaag' : 'Laatste 24 uur'}</span>${kop}</div>
     <div class="tikwrap"><svg class="tikgraf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-w="${W}" data-tik="${esc(JSON.stringify(tik))}" aria-label="Tik op de grafiek voor de waarde">${uren.map(([ux]) => `<line x1="${ux.toFixed(1)}" x2="${ux.toFixed(1)}" y1="0" y2="${H}" class="uurlijn"/>`).join('')}
@@ -2338,7 +2344,7 @@ const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]
 const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}');
 // soort van een melding (voor de schuifjes) uit het begin van de id
 const meldingSoort = id => { const p = String(id).split(':')[0];
-  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', zm: 'kat', gezicht: 'gezicht', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu', 'picnic', 'dhl'].includes(p) ? p : 'automatisering'); };
+  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', gezicht: 'gezicht', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu', 'picnic', 'dhl'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null, MELDING_NAAR_LOG = [], MELDING_LOG_START = false;
@@ -2383,17 +2389,15 @@ function meldingenZoeken(s) {
       uit.push({t: BAMBU_KLAAR[sl], id: sl + ':' + BAMBU_KLAAR[sl], ico: 'printer', kleur: bb.code === 'FAILED' ? '#ff453a' : '#30d158',
         tekst: bb.code === 'FAILED' ? 'Print mislukt' : 'Print klaar', sub: (bb.bestand || '') + ' · om ' + klokTijd(BAMBU_KLAAR[sl])});
   }
-  // kat binnengekomen (een uur lang): ZeroMOUSE ziet elke passage (met foto); Sure Petcare geeft binnen/buiten door
-  const zmPas = (((s.zeromouse || {}).status !== 'uit' && (s.zeromouse || {}).passages) || []).filter(x => x.soort !== 'naar buiten' && nu / 1000 - x.tijd < 3600);
-  const dierNamen = ((s.surepet || {}).dieren || []).map(d => d.naam);
-  for (const x of (mag('kat') ? zmPas : [])) {
-    const naam = x.kat || (dierNamen.length === 1 ? dierNamen[0] : x.luik) || 'Kat';
-    uit.push({t: x.tijd * 1000, id: 'zm:' + x.id, ico: 'kat', kleur: '#ff9f0a', tekst: naam + (x.soort === 'prooi' ? ' is binnen met prooi!' : ' is binnen'),
-      sub: 'om ' + klokTijd(x.tijd * 1000) + (x.foto ? ' · tik voor foto' : ''), zm: {...x, kat: naam}});
+  // kat binnengekomen (een uur lang): Sure Petcare bepaalt of de kat binnen is (ZeroMOUSE ziet ook een kat die alleen voor het luik zit);
+  // heeft ZeroMOUSE rond dat moment een foto gemaakt, dan is die met een tik te zien
+  const zmPas = (((s.zeromouse || {}).status !== 'uit' && (s.zeromouse || {}).passages) || []).filter(x => x.foto && x.soort !== 'naar buiten');
+  for (const d of ((s.surepet || {}).dieren || [])) {
+    if (!mag('kat') || !d.binnen || !d.sinds || nu / 1000 - d.sinds >= 3600) continue;
+    const zm = zmPas.find(x => Math.abs(x.tijd - d.sinds) < 180);
+    uit.push({t: d.sinds * 1000, id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + (zm && zm.soort === 'prooi' ? ' is binnen met prooi!' : ' is binnen'),
+      sub: 'om ' + klokTijd(d.sinds * 1000) + (zm ? ' · tik voor foto' : ''), zm: zm ? {...zm, kat: d.naam} : null});
   }
-  for (const d of ((s.surepet || {}).dieren || []))
-    if (mag('kat') && d.binnen && d.sinds && nu / 1000 - d.sinds < 3600 && !zmPas.some(x => Math.abs(x.tijd - d.sinds) < 180))
-      uit.push({t: d.sinds * 1000, id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
   // aanbellen (EZVIZ): tik = foto van de camera bij de voordeur op het moment van aanbellen
   for (const b of (mag('deurbel') ? s.belmeldingen || [] : []))
     uit.push({t: b.tijd * 1000, id: 'bel:' + b.id, ico: 'bel', tekst: 'Er is aangebeld', sub: b.naam + (b.cam || b.ez ? ' · tik voor foto' : ''), bel: b});
@@ -2411,7 +2415,7 @@ function meldingenZoeken(s) {
     const items = MELDING_NAAR_LOG.splice(0).map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: [meldingSub(x).tijd, meldingSub(x).rest.replace(/ · tik voor foto$/, '')].filter(Boolean).join(' · '), soort: meldingSoort(x.id), ico: x.ico, ruw: x.sub || '', kleur: x.kleur || ''}));
     fetch('/api/meldingen', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items})}).catch(() => {});
   }
-  for (const [id, m] of Object.entries(MELDING_BEWAAR)) if (MELDING_WEG.has(id) || nu - (m.t || 0) > 7 * 86400000) delete MELDING_BEWAAR[id];
+  for (const [id, m] of Object.entries(MELDING_BEWAAR)) if (MELDING_WEG.has(id) || nu - (m.t || 0) > 7 * 86400000 || id.startsWith('zm:')) delete MELDING_BEWAAR[id];   // zm: kwam uit v2.15 (kat voor het luik is niet binnen)
   localStorage.setItem('meldingBewaar', JSON.stringify(MELDING_BEWAAR));
   // wat de server heeft (alle schermen hetzelfde), aangevuld met wat dit scherm net zelf zag en nog niet op de server staat
   const server = Array.isArray(s.meldingen) ? s.meldingen.map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: x.ruw || '', ico: x.ico || 'bel', kleur: x.kleur})) : null;
@@ -2436,15 +2440,19 @@ function meldingSub(m) {
 }
 const mldRij = m => { const o = meldingSub(m);
   return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; };
-// tik = melding weg (aanbellen / iemand bij de deur: tik = foto, ✕ = weg); geeft true als de melding weg is
+// tik op een melding met foto = de foto; alleen het ✕ haalt hem weg; geeft true als de melding weg is
 function mldKlik(r, ev) {
   ev.stopPropagation();
   const m = MELDINGEN.find(x => x.id === r.dataset.id) || MELDPOP.find(x => x.id === r.dataset.id);
   if (m && m.bel && (m.bel.cam || m.bel.ez) && !ev.target.closest('.mld-x')) { belFotoTonen(m.bel); return false; }
-  if (m && m.id.startsWith('zm:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // kat binnen: foto van ZeroMOUSE
-    belTonen({kat: m.zm || {id: m.id.slice(3), foto: true, kat: m.tekst.split(' ')[0]}, naam: 'Kattenluik', tijd: m.t / 1000}); return false; }
+  if (m && m.zm && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // kat binnen: foto van ZeroMOUSE van dat moment
+    belTonen({kat: m.zm, naam: 'Kattenluik', tijd: m.zm.tijd}); return false; }
   if (m && m.id.startsWith('lijn:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // iemand bij de voordeur: foto van dat moment
     belTonen({terug: {id: m.id.slice(5), foto: '/api/lijn/' + encodeURIComponent(m.id.slice(5)) + '/foto.jpg', titel: 'Iemand bij de voordeur'}, naam: String(m.sub).split(' · ')[0], tijd: m.t / 1000}); return false; }
+  if (m && m.id.startsWith('gezicht:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // bekend persoon: foto van dat moment
+    const t = m.id.split(':').pop();
+    belTonen({terug: {id: t, foto: '/api/gezicht/' + encodeURIComponent(t) + '/foto.jpg', titel: m.tekst}, naam: String(m.sub).split(' · ')[0], tijd: m.t / 1000}); return false; }
+  if (!ev.target.closest('.mld-x')) return false;          // alleen het kruisje haalt een melding weg
   MELDING_WEG.add(r.dataset.id);
   fetch('/api/meldingen/weg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: r.dataset.id})}).catch(() => {});   // ook op de andere schermen weg
   localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));

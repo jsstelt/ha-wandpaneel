@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.16.0: kat-melding weer alleen uit Sure Petcare (met ZeroMOUSE-foto als die er is); huis in de tekening 10% groter, auto gelijk; melding van een bekend persoon met foto; meldingen alleen weg met het kruisje; thuisaccu: ontladen blauw.
 - v2.15.0: melding "kat is binnen" ook bij elke ZeroMOUSE-passage (tik voor foto), niet meer maar één keer per 12 uur; meldingen van gezichtsherkenning volgen hun eigen schakelaar.
 - v2.14.0: accuplanning bij de energieprijzen: per kwartier wanneer de accu uit het net laadt en wanneer hij mag ontladen, met een samenvatting.
 - v2.13.0: nieuws (NU.nl) ook op het overzicht als er plaats is; optie om meldingen als popup te tonen; ringnamen vet en groter; periodeknoppen op de energiepagina groter en overal rechts bovenin; muziekknoppen groter.

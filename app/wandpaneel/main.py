@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.15.0"
+VERSIE = "2.16.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1670,13 +1670,19 @@ async def _gezicht_kijken(bron):
         if not url:
             jpg = await cams.beeld(verzamelaar.sessie, c["id"], 0)
         herkend = await asyncio.to_thread(gezichten.scan, url, jpg, bron)
-        _gezicht_melden(herkend, c.get("naam") or "Voordeur")
+        foto = jpg
+        if herkend and not foto:                  # foto van dat moment voor bij de melding (tik op de melding)
+            try:
+                foto = await cams.beeld(verzamelaar.sessie, c["id"], 0)
+            except Exception:                       # noqa: BLE001
+                foto = None
+        _gezicht_melden(herkend, c.get("naam") or "Voordeur", foto)
         return herkend
     finally:
         gezichten.bezig = False
 
 
-def _gezicht_melden(herkend, waar):
+def _gezicht_melden(herkend, waar, foto=None):
     import json
     import time as _t
     if not herkend or gezichten.cfg.get("melding", True) is False:
@@ -1685,9 +1691,18 @@ def _gezicht_melden(herkend, waar):
         return                                          # uitgezet bij Instellingen → Meldingen
     log_ = _meldinglog()
     nu = int(_t.time())
+    if foto:
+        try:
+            BELFOTO.mkdir(parents=True, exist_ok=True)
+            (BELFOTO / f"gezicht-{nu}.jpg").write_bytes(foto)
+            for f in BELFOTO.glob("gezicht-*.jpg"):     # na 7 dagen weg
+                if f.stat().st_mtime < _t.time() - 7 * 86400:
+                    f.unlink(missing_ok=True)
+        except Exception:                               # noqa: BLE001
+            foto = None
     for naam in herkend:
         log_.append({"id": f"gezicht:{naam}:{nu}", "t": nu * 1000, "tekst": f"{naam} bij de voordeur",
-                     "ruw": waar, "soort": "gezicht", "ico": "camera"})
+                     "ruw": waar + (" · tik voor foto" if foto else ""), "soort": "gezicht", "ico": "camera"})
     MELDINGLOG.write_text(json.dumps([x for x in log_ if x["t"] > (_t.time() - 30 * 86400) * 1000][-300:]))
 
 
@@ -1822,6 +1837,15 @@ def _meldingen_nu():
 def meldingen_lezen(request: Request):
     eis_admin(request)
     return {"meldingen": list(reversed(_meldinglog()))}
+
+
+@app.get("/api/gezicht/{t}/foto.jpg")
+def gezicht_foto(t: str):
+    """Momentopname van de voordeurcamera toen een bekend persoon werd herkend."""
+    f = BELFOTO / f"gezicht-{t}.jpg"
+    if not t.isdigit() or not f.is_file():
+        raise HTTPException(404, "Geen foto")
+    return Response(f.read_bytes(), media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
 
 
 @app.get("/api/lijn/{lid}/foto.jpg")
