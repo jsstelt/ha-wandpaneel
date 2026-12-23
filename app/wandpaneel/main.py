@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.17.0"
+VERSIE = "2.18.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -659,6 +659,16 @@ def _adax_achtig(naam):
     return {"status": "ok" if b.ok else "fout", "fout": b.fout, **b.waarden}
 
 
+def _deco():
+    """Deco voor het dashboard: zonder MAC-adressen; alleen de apparaten die nu iets doen (snelheid)."""
+    d = _adax_achtig("deco")
+    if d.get("apparaten") is not None:
+        bezig = sorted((a for a in d["apparaten"] if (a.get("down") or 0) + (a.get("up") or 0) > 0),
+                       key=lambda a: -((a.get("down") or 0) + (a.get("up") or 0)))[:5]
+        d = {**d, "apparaten": [{k: a[k] for k in ("naam", "soort", "down", "up")} for a in bezig]}
+    return d
+
+
 def _net(request):
     h = request.url.hostname or ""
     return ".".join(h.split(".")[:3]) if h.count(".") == 3 and h[0].isdigit() else "192.168.2"
@@ -897,6 +907,8 @@ def state():
         "nieuws": _adax_achtig("nieuws"),
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
+        "appletv": _adax_achtig("appletv"),
+        "deco": _deco(),
         "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen", "max_laden", "max_ontladen")} | sturing.status
                        | {"max_net": (cfg["bronnen"].get("anker") or {}).get("max_net") or None, "max_net_aan": accusturing.max_net(cfg) > 0}
                        | {"kan": bool((cfg["bronnen"].get("anker") or {}).get("modbus")), "pin": auth.wachtwoord_aan(cfg)},
@@ -1889,6 +1901,31 @@ def bambu_klaar_foto():
     return Response(b.klaar_foto, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
+@app.post("/api/appletv/{actie}")
+async def appletv_bedienen(actie: str, request: Request):
+    """Apple TV bedienen: aan, uit, toets (play_pause, next, previous, menu, home, volume_up, …) of app (bundle-id)."""
+    b = verzamelaar.bronnen.get("appletv")
+    if not b or actie not in ("aan", "uit", "toets", "app"):
+        raise HTTPException(404, "Onbekend")
+    waarde = (await request.json()).get("waarde") if actie in ("toets", "app") else None
+    try:
+        await b.bedienen(actie, waarde)
+    except KeyError:
+        raise HTTPException(404, "Onbekende toets")
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Apple TV: {e}")
+    return {"ok": True}
+
+
+@app.get("/api/appletv/hoes/{sleutel}.jpg")
+def appletv_hoes(sleutel: str):
+    b = verzamelaar.bronnen.get("appletv")
+    h = getattr(b, "hoes", None) if b else None
+    if not h or h[0] != sleutel or not h[1]:
+        raise HTTPException(404, "Geen hoes")
+    return Response(h[1], media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+
 @app.get("/api/zeromouse/{eid}/foto.jpg")
 async def zeromouse_foto(eid: str):
     """Foto van een passage door het kattenluik (ZeroMOUSE); de sleutels blijven op de server."""
@@ -2117,6 +2154,56 @@ async def hue_koppelen(request: Request):
     config.opslaan(cfg)
     await verzamelaar.starten(cfg)
     return {"ok": True}
+
+
+ATV_KOPPEL = {}
+
+
+@app.post("/api/admin/appletv/zoeken")
+async def appletv_zoeken(request: Request):
+    eis_admin(request)
+    from . import appletv
+    try:
+        return {"tvs": await appletv.zoeken()}
+    except Exception as e:                      # noqa: BLE001
+        raise HTTPException(502, f"Zoeken lukt niet: {e}")
+
+
+@app.post("/api/admin/appletv/koppel")
+async def appletv_koppel(request: Request):
+    """Koppelen in twee rondes (AirPlay, dan Companion). Body: {host, naam} = beginnen, {pin} = code van het tv-scherm."""
+    eis_admin(request)
+    from . import appletv
+    body = await request.json()
+    a = cfg["bronnen"].setdefault("appletv", {})
+    try:
+        if body.get("host"):
+            host = str(body["host"]).strip()
+            if not re.fullmatch(r"[\w.\-]+", host):
+                raise HTTPException(400, "Ongeldig adres")
+            a.update(host=host, naam=str(body.get("naam") or "")[:60], sleutels={})
+            ATV_KOPPEL.clear()
+            ATV_KOPPEL["k"] = appletv.Koppelen(host, "AirPlay")
+            await ATV_KOPPEL["k"].begin()
+            return {"stap": "pin", "ronde": 1}
+        k = ATV_KOPPEL.get("k")
+        if not k:
+            raise HTTPException(400, "Begin eerst met koppelen")
+        sleutel = await k.pin(body.get("pin", ""))
+        a.setdefault("sleutels", {})[k.protocol.lower()] = sleutel
+        config.opslaan(cfg)
+        if k.protocol == "AirPlay":
+            ATV_KOPPEL["k"] = appletv.Koppelen(k.host, "Companion")
+            await ATV_KOPPEL["k"].begin()
+            return {"stap": "pin", "ronde": 2}
+        ATV_KOPPEL.clear()
+        await verzamelaar.starten(cfg)
+        return {"stap": "ok"}
+    except HTTPException:
+        raise
+    except Exception as e:                      # noqa: BLE001
+        ATV_KOPPEL.clear()
+        raise HTTPException(502, f"Koppelen lukt niet: {e}")
 
 
 TV_KOPPEL = {}

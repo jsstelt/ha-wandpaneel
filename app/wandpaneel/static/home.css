@@ -992,3 +992,9 @@ body.licht .grens .stap{background:rgba(0,0,0,.08)}
 .accuplan i{display:inline-block;width:12px;height:7px;border-radius:2px;margin-right:8px;vertical-align:middle}
 .accuplan small{color:var(--sub)}
 .accuplan .sub{font-size:12px;margin-top:2px}
+/* Apple TV en Deco (Overig) */
+.atv-nu{display:flex;gap:12px;align-items:center;margin:12px 0 6px}.atv-nu img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none}.atv-nu b{display:block;line-height:1.25}.atv-nu .sub{display:block;margin-top:2px}
+.atv-knoppen button svg{width:18px;height:18px;display:block;margin:auto;fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.deco-pers{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.deco-p{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(127,127,127,.12)}.deco-p i{width:10px;height:10px;border-radius:50%;background:#8e8e93;flex:none}.deco-p.thuis i{background:#30d158;box-shadow:0 0 6px #30d158}.deco-p small{color:var(--sub);font-size:12px}
+.deco-mesh{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--sub)}.deco-mesh span{display:flex;align-items:center;gap:6px}.deco-mesh i{width:7px;height:7px;border-radius:50%;background:#30d158}.deco-mesh .mis i{background:#ff453a}
+.deco-apps{margin-top:12px}.deco-app{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(127,127,127,.15);font-size:14px}.deco-app span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.deco-app small{flex:none}

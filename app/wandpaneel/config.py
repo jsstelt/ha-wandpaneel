@@ -10,7 +10,7 @@ DATA = Path(os.environ.get("WANDPANEEL_DATA", "/data"))
 FILE = DATA / "config.json"
 
 # Velden die nooit naar de browser gaan (alleen "is ingevuld" of niet).
-GEHEIM = {"password", "token", "api_token", "api_key", "app_key", "sleutel", "pin", "sessie", "verificatiecode", "ical", "toegangscode", "backup_password"}
+GEHEIM = {"password", "token", "api_token", "api_key", "app_key", "sleutel", "pin", "sessie", "verificatiecode", "ical", "toegangscode", "backup_password", "sleutels"}
 
 STANDAARD = {
     "naam": "Thuis",
@@ -53,6 +53,10 @@ STANDAARD = {
         "nieuws": {"aan": False, "rubriek": "Algemeen"},
         # Bambu Lab-printer lokaal (MQTT, LAN): IP-adres, serienummer en toegangscode van het printerscherm
         "bambu": {"aan": False, "host": "", "serie": "", "toegangscode": ""},
+        # TP-Link Deco (mesh-wifi) lokaal: beheerwachtwoord; personen = {mac: naam} voor wie er thuis is
+        "deco": {"aan": False, "host": "192.168.2.1", "password": "", "personen": {}},
+        # Apple TV lokaal (pyatv): sleutels na koppelen met de code op het tv-scherm
+        "appletv": {"aan": False, "host": "", "naam": "", "sleutels": {}},
         "xsense": {"aan": False, "email": "", "password": "", "interval": 60},
         "surepet": {"aan": False, "email": "", "password": "", "token": "", "apparaat": "", "interval": 30},
         "ezviz": {"aan": False, "email": "", "password": "", "token": {}, "url": "apiieu.ezvizlife.com", "verificatiecode": "", "interval": 20, "camera": ""},

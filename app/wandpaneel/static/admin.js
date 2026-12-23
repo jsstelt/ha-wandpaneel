@@ -23,6 +23,8 @@ const PLUGINS = [
   ['ezviz', 'EZVIZ', 'Deurbel en camera\'s: aanbelmelding met foto · cloud'],
   ['zeromouse', 'ZeroMOUSE', 'Prooidetectie op het kattenluik: foto als de kat binnenkomt · cloud'],
   ['bambu', 'Bambu Lab', '3D-printer: voortgang, temperaturen en camera · lokaal'],
+  ['deco', 'TP-Link Deco', 'Wifi: wie is er thuis, internet en verbonden apparaten · lokaal'],
+  ['appletv', 'Apple TV', 'Wat er speelt, aan/uit en bediening · lokaal'],
   ['agenda', 'Google Agenda', 'Afspraken van vandaag op het dashboard, in plaats van het weer · iCal-adres'],
   ['xsense', 'X-Sense', 'Rook- en CO-melders: alarm, batterij en of ze bereikbaar zijn · cloud'],
   ['surepet', 'Sure Petcare', 'Kattenluik (SureFlap): wie is binnen of buiten · cloud'],
@@ -434,7 +436,7 @@ async function laden() {
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
-  spTekenen(d.bronnen.surepet); pcTekenen(d.bronnen.picnic); dhlTekenen(d.bronnen.dhl); nuTekenen(d.bronnen.nieuws); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
+  spTekenen(d.bronnen.surepet); pcTekenen(d.bronnen.picnic); dhlTekenen(d.bronnen.dhl); nuTekenen(d.bronnen.nieuws); decoTekenen(d.bronnen.deco); atvTekenen(d.bronnen.appletv); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -485,6 +487,8 @@ $('#opslaan').onclick = async () => {
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
       dhl: {aan: PLUGIN_AAN.dhl, email: $('#dhl-email').value.trim(), password: $('#dhl-pw').value || '__ingevuld__'},
       nieuws: {aan: PLUGIN_AAN.nieuws, rubriek: $('#nu-rubriek').value},
+      deco: {aan: PLUGIN_AAN.deco, host: $('#deco-host').value.trim() || '192.168.2.1', password: $('#deco-pw').value || '__ingevuld__', personen: decoPersonen()},
+      appletv: {aan: PLUGIN_AAN.appletv},
       picnic: {aan: PLUGIN_AAN.picnic, email: $('#pc-email').value.trim(), password: $('#pc-pw').value || '__ingevuld__'},
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
@@ -976,6 +980,53 @@ function nuTekenen(st) {
   $('#nu-rubriek').value = e.rubriek || 'Algemeen';
   $('#st-nu').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {rubriek: st.waarden.rubriek, berichten: (st.waarden.berichten || []).length + ', laatste: ' + ((st.waarden.berichten || [])[0] || {}).titel} : {}}) : '';
 }
+// ── TP-Link Deco: beheerwachtwoord; telefoons aan een naam koppelen voor wie er thuis is ──
+function decoTekenen(st) {
+  const e = cfg.bronnen.deco || {}, pers = e.personen || {};
+  $('#deco-host').value = e.host || '192.168.2.1'; $('#deco-pw').value = ''; $('#deco-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
+  const w = st && st.ok ? st.waarden : {};
+  $('#st-deco').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {internet: w.internet === false ? 'geen verbinding' : 'werkt', deco: (w.mesh || []).map(m => m.naam + (m.online ? '' : ' (offline)')), apparaten: w.aantal} : {}}) : '';
+  // apparaten: verbonden nu, plus de gekoppelde die er nu niet zijn
+  const lijst = [...(w.apparaten || []).filter(a => a.soort !== 'kabel')];
+  for (const [mac, naam] of Object.entries(pers)) if (naam && !lijst.some(a => a.mac === mac)) lijst.unshift({mac, naam: '(niet verbonden)', ip: ''});
+  lijst.sort((a, b) => (pers[b.mac] ? 1 : 0) - (pers[a.mac] ? 1 : 0));
+  $('#deco-pers').innerHTML = lijst.length ? lijst.map(a => `<div class="rij"><span>${esc(a.naam)}<br><small class="sub">${esc(a.ip || '')}</small></span><input type="text" data-mac="${esc(a.mac)}" value="${esc(pers[a.mac] || '')}" placeholder="naam (leeg = niet)" autocomplete="off"></div>`).join('')
+    : '<p class="sub">Zet de plugin aan, vul het wachtwoord in en druk op Bewaar; daarna staan hier de verbonden apparaten.</p>';
+}
+function decoPersonen() {
+  const uit = {...((cfg.bronnen.deco || {}).personen || {})};
+  document.querySelectorAll('#deco-pers input[data-mac]').forEach(i => { uit[i.dataset.mac] = i.value.trim(); });
+  return uit;
+}
+// ── Apple TV: zoeken en koppelen (twee codes op het tv-scherm: AirPlay en Companion) ──
+function atvTekenen(st) {
+  const e = cfg.bronnen.appletv || {};
+  $('#atv-gekoppeld').textContent = e.sleutels ? 'Gekoppeld' + (e.naam ? ' met ' + e.naam : '') + (e.host ? ' (' + e.host + ')' : '') : 'Nog niet gekoppeld';
+  $('#st-atv').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {stand: st.waarden.aan === false ? 'uit' : [st.waarden.app, st.waarden.titel].filter(Boolean).join(' · ') || 'aan'} : {}}) : '';
+}
+$('#atv-zoek').onclick = async e => {
+  e.target.disabled = true; melding('#atv-melding', 'Zoeken…', true);
+  try {
+    const d = await api('/api/admin/appletv/zoeken', {method: 'POST', body: '{}'});
+    $('#atv-keuze').innerHTML = (d.tvs || []).map(t => `<option value="${esc(t.host)}" data-naam="${esc(t.naam)}">${esc(t.naam)} · ${esc(t.model)} · ${esc(t.host)}</option>`).join('');
+    $('#atv-keuzerij').hidden = !(d.tvs || []).length;
+    melding('#atv-melding', (d.tvs || []).length ? 'Kies de Apple TV en tik op Koppelen. Zet de tv aan, de code verschijnt op het scherm.' : 'Geen Apple TV gevonden.', true);
+  } catch (err) { melding('#atv-melding', err.message, false); }
+  e.target.disabled = false;
+};
+async function atvStap(body, knop) {
+  knop.disabled = true; melding('#atv-melding', 'Bezig…', true);
+  try {
+    const d = await api('/api/admin/appletv/koppel', {method: 'POST', body: JSON.stringify(body)});
+    if (d.stap === 'pin') { $('#atv-pinrij').hidden = false; $('#atv-pin').value = ''; $('#atv-pin').focus();
+      melding('#atv-melding', d.ronde === 1 ? 'Stap 1 van 2: vul de code in die nu op de tv staat.' : 'Stap 2 van 2: er staat een nieuwe code op de tv; vul die in.', true); }
+    else if (d.stap === 'ok') { $('#atv-pinrij').hidden = true; melding('#atv-melding', 'Gekoppeld. Hij staat bij Overig.', true);
+      cfg.bronnen.appletv = {...(cfg.bronnen.appletv || {}), sleutels: '__ingevuld__'}; atvTekenen(null); }
+  } catch (err) { melding('#atv-melding', err.message, false); $('#atv-pinrij').hidden = true; }
+  knop.disabled = false;
+}
+$('#atv-koppel').onclick = e => { const o = $('#atv-keuze').selectedOptions[0]; if (o) { cfg.bronnen.appletv = {...(cfg.bronnen.appletv || {}), host: o.value, naam: o.dataset.naam}; atvStap({host: o.value, naam: o.dataset.naam}, e.target); } };
+$('#atv-pinknop').onclick = e => atvStap({pin: $('#atv-pin').value.trim()}, e.target);
 function dhlTekenen(st) {
   const e = cfg.bronnen.dhl || {};
   $('#dhl-email').value = e.email || ''; $('#dhl-pw').value = ''; $('#dhl-pw').placeholder = e.password ? 'ingevuld' : 'vereist';

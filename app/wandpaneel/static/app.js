@@ -6,6 +6,7 @@ const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augus
 
 // eigen lijn-iconen (24×24)
 const ICO = {
+  wifi: '<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',
   poort: '<path d="M3 21V5M21 21V5"/><path d="M3 9h18M3 17h18"/><path d="M7 9v8M11 9v8M15 9v8M19 9v8"/>',
   zon:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   huis: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
@@ -109,7 +110,8 @@ const voorXY = (x, y) => [+(440 + (x - 440) * VOOR).toFixed(1), +(332 + (y - 332
 const AUTOV = 1.1, AUTO_T = `translate(440 332) scale(${AUTOV}) translate(-440 -332)`;
 const autoXY = (x, y) => [+(440 + (x - 440) * AUTOV).toFixed(1), +(332 + (y - 332) * AUTOV).toFixed(1)];
 // laadlijn: van het knooppunt (huis) omlaag naar de grond (auto) en dan naar de laadpaal
-const laadPad = () => { const [kx, ky] = voorXY(440, 280), [, gy] = autoXY(440, 355), [lx, ly] = autoXY(252, 337), r = 12 * AUTOV;
+// (de horizontale lijn ligt op dezelfde hoogte als de netlijn van het vergrote huis, dan omhoog de laadpaal in)
+const laadPad = () => { const [kx, ky] = voorXY(440, 280), [, gy] = voorXY(440, 355), [lx, ly] = autoXY(252, 337), r = 12 * VOOR;
   return `M${kx} ${ky}V${(gy - r).toFixed(1)}Q${kx} ${gy} ${(kx - r).toFixed(1)} ${gy}H${lx}V${ly}`; };
 // auto op een oprit met laadpaal: alleen in beeld als er een meter van de soort "auto" (laadpaal) is.
 // foto's (eigen afbeeldingen van de gebruiker, uitgeknipt): [lengte in px op dezelfde schaal, breedte/hoogte van de png]
@@ -1832,7 +1834,7 @@ function overigPagina(s) {
   const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
   // blokken; met de knop Volgorde te verschuiven (lijst "overig", opgeslagen op de server)
   const blokken = volgordeToepassen('overig', [
-    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'nas', h: nasKaart(s)}, {id: 'picnic', h: picnicKaart(s)}, {id: 'dhl', h: dhlKaart(s)}, {id: 'nieuws', h: nieuwsKaart(s)},
+    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'appletv', h: appleTvKaart(s)}, {id: 'deco', h: decoKaart(s)}, {id: 'nas', h: nasKaart(s)}, {id: 'picnic', h: picnicKaart(s)}, {id: 'dhl', h: dhlKaart(s)}, {id: 'nieuws', h: nieuwsKaart(s)},
     {id: 'stofzuigers', h: rr ? '<h2>Stofzuigers</h2>' + stofzuigerPagina(s) : '', breed: true}].filter(b => b.h));
   const h = blokken.map(b => `<section class="ov-blok${b.breed ? ' breed' : ''}" data-vk="${b.id}">${b.h}</section>`).join('');
   if (h) return `<div class="ov-raster" data-vl="overig">${h}</div>`;
@@ -2005,6 +2007,34 @@ function nasKaart(s) {
     ${bk ? `<div class="nas-bks"><div class="sub">Back-ups</div>${bk}</div>` : ''}
     ${n.update ? `<div class="sub nas-upd">DSM-update beschikbaar: ${esc(n.update)}</div>` : ''}</div></div>`;
 }
+// Apple TV: wat er speelt (met hoes), aan/uit, play/pauze, vorige/volgende, menu en volume
+function appleTvKaart(s) {
+  const t = s.appletv; if (!t || t.status === 'uit') return '';
+  if (t.status === 'fout' && t.aan == null && !t.titel) return '<h2>Apple TV</h2>' + leeg('Apple TV: ' + esc(t.fout));
+  const kl = t.aan ? '#0a84ff' : '#8e8e93', speelt = !!(t.titel && t.stand);
+  const wat = t.serie ? t.serie + (t.seizoen ? ' · S' + t.seizoen + (t.aflevering ? 'E' + t.aflevering : '') : '') : t.artiest || t.album || '';
+  const k = (a, w, inh, label, kl2) => `<button type="button" class=`` data-atv="${a}"${w ? ` data-w="${w}"` : ''} aria-label="${label}">${inh}</button>`;
+  const sv = n => `<svg viewBox="0 0 24 24" fill="currentColor">${KNOP[n]}</svg>`;
+  const voortgang = speelt && t.duur ? `<div class="balk"><i style="width:${Math.min(100, (t.positie || 0) / t.duur * 100).toFixed(1)}%"></i></div>` : '';
+  return `<h2>Apple TV</h2><div class="kaarten"><div class="kaart atvkaart"><div class="kaartrij">${icoon('tv', kl)}<div><b>${esc(t.naam || 'Apple TV')}</b><div class="sub">${t.aan === false ? 'Uit' : esc([t.app, t.stand === 'gepauzeerd' ? 'gepauzeerd' : ''].filter(Boolean).join(' · ') || 'Aan')}</div></div></div>
+    ${speelt ? `<div class="atv-nu">${t.hoes ? `<img src="/api/appletv/hoes/${t.hoes}.jpg" alt="" onerror="this.remove()">` : ''}<div><b>${esc(t.titel)}</b>${wat ? `<span class="sub">${esc(wat)}</span>` : ''}</div></div>${voortgang}` : ''}
+    ${t.status === 'ok' ? `<div class="jbknoppen atv-knoppen">${t.aan === false ? k('aan', '', 'Aan', 'Aanzetten')
+      : k('toets', 'previous', sv('vorige'), 'Vorige') + k('toets', 'play_pause', sv(t.stand === 'speelt' ? 'pauze' : 'speel'), 'Afspelen of pauzeren') + k('toets', 'next', sv('volgende'), 'Volgende')
+        + k('toets', 'menu', 'Terug', 'Terug') + k('toets', 'home', 'Home', 'Home')
+        + (t.companion ? k('toets', 'volume_down', 'Vol −', 'Zachter') + k('toets', 'volume_up', 'Vol +', 'Harder') + k('uit', '', 'Uit', 'Uitzetten') : '')}</div>` : ''}</div></div>`;
+}
+// Deco (wifi): wie is er thuis, internet, de Deco's en wie er nu het meest gebruikt
+function decoKaart(s) {
+  const d = s.deco; if (!d || d.status === 'uit') return '';
+  if (d.status === 'fout' && d.aantal == null) return '<h2>Wifi</h2>' + leeg('Deco: ' + esc(d.fout));
+  const snel = b => { b = (+b || 0) * 8; return b >= 1e6 ? getal(b / 1e6, 1) + ' Mbit/s' : b >= 1e3 ? Math.round(b / 1e3) + ' kbit/s' : Math.round(b) + ' bit/s'; };
+  const pers = (d.personen || []).map(p => `<span class="deco-p${p.thuis ? ' thuis' : ''}"><i></i><b>${esc(p.naam)}</b><small>${p.thuis ? (p.sinds && Date.now() / 1000 - p.sinds < 86400 ? 'thuis sinds ' + klokTijd(p.sinds * 1000) : 'thuis') : p.gezien ? 'weg sinds ' + klokTijd(p.gezien * 1000) : 'weg'}</small></span>`).join('');
+  const inet = d.internet === false ? ['#ff453a', 'Geen internet'] : ['#30d158', 'Internet werkt'];
+  const mesh = (d.mesh || []).length ? `<div class="deco-mesh">${d.mesh.map(m => `<span class="${m.online ? '' : 'mis'}"><i></i>${esc(m.naam)}</span>`).join('')}</div>` : '';
+  const bezig = (d.apparaten || []).map(a => `<div class="deco-app"><span>${esc(a.naam)}</span><small class="sub">↓ ${snel(a.down)} · ↑ ${snel(a.up)}</small></div>`).join('');
+  return `<h2>Wifi</h2><div class="kaarten"><div class="kaart decokaart"><div class="kaartrij">${icoon('wifi', inet[0])}<div><b>${inet[1]}</b><div class="sub">${d.aantal ?? '–'} apparaten verbonden${d.gasten ? ' · ' + d.gasten + ' op het gastnetwerk' : ''}</div></div></div>
+    ${pers ? `<div class="deco-pers">${pers}</div>` : ''}${mesh}${bezig ? `<div class="deco-apps"><div class="sub">Nu actief</div>${bezig}</div>` : ''}</div></div>`;
+}
 // bediening: aan/uit, volume, zender, home/terug en een app openen
 function tvKnoppen(t) {
   const k = (a, w, tekst, label) => `<button type="button" class="jbknop" data-tv="${a}"${w ? ` data-w="${w}"` : ''} aria-label="${label || tekst}">${tekst}</button>`;
@@ -2159,6 +2189,7 @@ $('#inhoud').addEventListener('click', e => {
   else if (b.dataset.ax) adaxKlik(b);
   else if (b.dataset.rr) { b.classList.add('actief'); post(`/api/roborock/${encodeURIComponent(b.dataset.rr)}`, {actie: b.dataset.ra}); }
   else if (b.dataset.tv) post(`/api/tv/${b.dataset.tv}`, {waarde: b.dataset.w || null});
+  else if (b.dataset.atv) post(`/api/appletv/${b.dataset.atv}`, {waarde: b.dataset.w || null});
   else if (b.dataset.ja) { if (b.dataset.st === 'DISARM') codeKlavier(b.dataset.ja); else post(`/api/jablotron/${encodeURIComponent(b.dataset.ja)}`, {stand: b.dataset.st}); }
   else if (b.dataset.jb) { b.classList.toggle('aan'); post(`/api/jablotron/${encodeURIComponent(b.dataset.jb)}`, {aan: b.classList.contains('aan')}); }
   else if (b.dataset.hw) { b.classList.toggle('aan'); post(`/api/hw/${encodeURIComponent(b.dataset.hw)}/schakel`, {aan: b.classList.contains('aan')}); }

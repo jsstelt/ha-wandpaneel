@@ -433,6 +433,12 @@ def _maak(naam, bcfg, cfg):
     if naam == "bambu":
         from .bambu import Bambu
         return Bambu(bcfg)
+    if naam == "deco":
+        from .deco import Deco
+        return Deco(bcfg)
+    if naam == "appletv":
+        from .appletv import AppleTV
+        return AppleTV(bcfg)
     if naam == "agenda":
         from .agenda import Agenda
         return Agenda(bcfg)
