@@ -2338,7 +2338,7 @@ const MELDING_WEG = new Set(JSON.parse(localStorage.getItem('meldingWeg') || '[]
 const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}');
 // soort van een melding (voor de schuifjes) uit het begin van de id
 const meldingSoort = id => { const p = String(id).split(':')[0];
-  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu', 'picnic', 'dhl'].includes(p) ? p : 'automatisering'); };
+  return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', zm: 'kat', gezicht: 'gezicht', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu', 'picnic', 'dhl'].includes(p) ? p : 'automatisering'); };
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null, MELDING_NAAR_LOG = [], MELDING_LOG_START = false;
@@ -2383,9 +2383,16 @@ function meldingenZoeken(s) {
       uit.push({t: BAMBU_KLAAR[sl], id: sl + ':' + BAMBU_KLAAR[sl], ico: 'printer', kleur: bb.code === 'FAILED' ? '#ff453a' : '#30d158',
         tekst: bb.code === 'FAILED' ? 'Print mislukt' : 'Print klaar', sub: (bb.bestand || '') + ' · om ' + klokTijd(BAMBU_KLAAR[sl])});
   }
-  // kat (Sure Petcare) net binnengekomen: een uur lang
+  // kat binnengekomen (een uur lang): ZeroMOUSE ziet elke passage (met foto); Sure Petcare geeft binnen/buiten door
+  const zmPas = (((s.zeromouse || {}).status !== 'uit' && (s.zeromouse || {}).passages) || []).filter(x => x.soort !== 'naar buiten' && nu / 1000 - x.tijd < 3600);
+  const dierNamen = ((s.surepet || {}).dieren || []).map(d => d.naam);
+  for (const x of (mag('kat') ? zmPas : [])) {
+    const naam = x.kat || (dierNamen.length === 1 ? dierNamen[0] : x.luik) || 'Kat';
+    uit.push({t: x.tijd * 1000, id: 'zm:' + x.id, ico: 'kat', kleur: '#ff9f0a', tekst: naam + (x.soort === 'prooi' ? ' is binnen met prooi!' : ' is binnen'),
+      sub: 'om ' + klokTijd(x.tijd * 1000) + (x.foto ? ' · tik voor foto' : ''), zm: {...x, kat: naam}});
+  }
   for (const d of ((s.surepet || {}).dieren || []))
-    if (mag('kat') && d.binnen && d.sinds && nu / 1000 - d.sinds < 3600)
+    if (mag('kat') && d.binnen && d.sinds && nu / 1000 - d.sinds < 3600 && !zmPas.some(x => Math.abs(x.tijd - d.sinds) < 180))
       uit.push({t: d.sinds * 1000, id: 'dier:' + d.id + ':' + d.sinds, ico: 'kat', kleur: '#ff9f0a', tekst: d.naam + ' is binnen', sub: 'om ' + klokTijd(d.sinds * 1000)});
   // aanbellen (EZVIZ): tik = foto van de camera bij de voordeur op het moment van aanbellen
   for (const b of (mag('deurbel') ? s.belmeldingen || [] : []))
@@ -2394,7 +2401,8 @@ function meldingenZoeken(s) {
   for (const m of uit) {
     if (MELDING_BEWAAR[m.id] && m.bel) MELDING_BEWAAR[m.id] = {...MELDING_BEWAAR[m.id], bel: m.bel, sub: m.sub};   // foto komt net later
     if (MELDING_BEWAAR[m.id] || MELDING_WEG.has(m.id)) continue;
-    const dubbel = Object.values(MELDING_BEWAAR).some(x => x.tekst === m.tekst && Math.abs((x.t || 0) - (m.t || 0)) < 12 * 3600000);
+    const venster = m.ico === 'kat' ? 600000 : 12 * 3600000;   // de kat komt vaker per dag binnen: alleen dubbel binnen 10 minuten
+    const dubbel = Object.values(MELDING_BEWAAR).some(x => x.tekst === m.tekst && Math.abs((x.t || 0) - (m.t || 0)) < venster);
     if (!dubbel) { MELDING_BEWAAR[m.id] = {...m, t: m.t || nu}; MELDING_NAAR_LOG.push(MELDING_BEWAAR[m.id]); }
   }
   // naar het logboek op de server (Instellingen → Meldingen); de eerste keer ook wat er al stond
@@ -2408,7 +2416,7 @@ function meldingenZoeken(s) {
   // wat de server heeft (alle schermen hetzelfde), aangevuld met wat dit scherm net zelf zag en nog niet op de server staat
   const server = Array.isArray(s.meldingen) ? s.meldingen.map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: x.ruw || '', ico: x.ico || 'bel', kleur: x.kleur})) : null;
   let lijst = Object.values(MELDING_BEWAAR);
-  if (server) lijst = server.concat(lijst.filter(m => !server.some(x => x.id === m.id || (x.tekst === m.tekst && Math.abs(x.t - m.t) < 12 * 3600000))));
+  if (server) lijst = server.concat(lijst.filter(m => !server.some(x => x.id === m.id || (x.tekst === m.tekst && Math.abs(x.t - m.t) < (m.ico === 'kat' ? 600000 : 12 * 3600000)))));
   const bels = s.belmeldingen || [];
   lijst = lijst.map(m => m.id.startsWith('bel:') ? {...m, bel: bels.find(b => 'bel:' + b.id === m.id) || m.bel} : m);
   return lijst.filter(m => mag(meldingSoort(m.id)) && !MELDING_WEG.has(m.id)).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
@@ -2433,6 +2441,8 @@ function mldKlik(r, ev) {
   ev.stopPropagation();
   const m = MELDINGEN.find(x => x.id === r.dataset.id) || MELDPOP.find(x => x.id === r.dataset.id);
   if (m && m.bel && (m.bel.cam || m.bel.ez) && !ev.target.closest('.mld-x')) { belFotoTonen(m.bel); return false; }
+  if (m && m.id.startsWith('zm:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // kat binnen: foto van ZeroMOUSE
+    belTonen({kat: m.zm || {id: m.id.slice(3), foto: true, kat: m.tekst.split(' ')[0]}, naam: 'Kattenluik', tijd: m.t / 1000}); return false; }
   if (m && m.id.startsWith('lijn:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // iemand bij de voordeur: foto van dat moment
     belTonen({terug: {id: m.id.slice(5), foto: '/api/lijn/' + encodeURIComponent(m.id.slice(5)) + '/foto.jpg', titel: 'Iemand bij de voordeur'}, naam: String(m.sub).split(' · ')[0], tijd: m.t / 1000}); return false; }
   MELDING_WEG.add(r.dataset.id);
