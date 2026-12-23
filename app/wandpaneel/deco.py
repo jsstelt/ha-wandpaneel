@@ -21,7 +21,7 @@ class Deco(Bron):
     def __init__(self, cfg):
         super().__init__()
         self.cfg = cfg
-        self.interval = 60
+        self.interval = 300                                # rustig: de Deco-webserver is gevoelig
         self.client = None
         self.gezien = {}                                   # mac → laatste keer verbonden
         self.thuis = {}                                    # mac → sinds wanneer thuis (epoch)
@@ -31,25 +31,29 @@ class Deco(Bron):
         if self.client is None:
             host = (self.cfg.get("host") or "192.168.2.1").strip()
             self.client = TPLinkDecoClient(host if host.startswith("http") else "http://" + host,
-                                           self.cfg["password"], timeout=30)
+                                           self.cfg["password"], timeout=30, verify_ssl=False)   # eigen certificaat van de Deco
             self.client.authorize()
         return self.client
 
     def _lees(self):
         try:
-            c = self._client()
-            return c.get_status(), c.get_mesh_nodes()
+            # alleen de lijst met Deco's: de apparatenlijst (client_list) laat de webserver van de X50 vastlopen
+            # (Bad Gateway, en daarna was de hoofd-Deco even onbereikbaar), die vragen we dus niet op
+            return None, self._client().get_mesh_nodes()
         except Exception:
             self.client = None                             # volgende keer opnieuw inloggen
             raise
 
     async def ophalen(self, sessie):
+        # stilgezet (23-12-2026): de webserver van de X50 liep vast op onze verzoeken en de hoofd-Deco viel weg
+        # (heel het internet even uit). Tot de gebruiker zegt dat het weer mag, spreekt het paneel de Deco niet aan.
+        raise RuntimeError("tijdelijk uitgeschakeld: het paneel spreekt de Deco niet aan")
         if not self.cfg.get("password"):
             raise RuntimeError("vul het beheerwachtwoord van de Deco in")
         st, nodes = await asyncio.to_thread(self._lees)
         nu = time.time()
         apparaten = []
-        for d in st.devices or []:
+        for d in (st.devices if st else []) or []:
             mac = str(d.macaddr).upper().replace("-", ":")
             self.gezien[mac] = nu
             soort = getattr(d.type, "name", str(d.type)).lower()
@@ -76,10 +80,8 @@ class Deco(Bron):
         internet = str(getattr(hoofd, "internet_status", "") or "").lower()
         return {
             "internet": None if not internet else internet in ("online", "connected"),
-            "wan_ip": str(getattr(st, "_wan_ipv4_addr", None) or ""),
-            "mesh": mesh, "apparaten": apparaten, "aantal": st.clients_total,
-            "wifi": st.wifi_clients_total, "kabel": st.wired_total, "gasten": st.guest_clients_total,
-            "gast_aan": bool(st.guest_2g_enable or st.guest_5g_enable),
+            "mesh": mesh, "apparaten": apparaten, "aantal": st.clients_total if st else None,
+            "gasten": st.guest_clients_total if st else 0,
             "personen": personen,
         }
 

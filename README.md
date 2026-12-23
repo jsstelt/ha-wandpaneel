@@ -19,6 +19,8 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.20.0: Deco-koppeling tijdelijk stilgezet (het paneel spreekt de Deco niet aan).
+- v2.19.0: Deco vraagt de apparatenlijst niet meer op (liet de webserver van de X50 vastlopen); alleen Deco's en internet, elke 5 minuten.
 - v2.18.0: nieuwe plugins TP-Link Deco (wie is er thuis, internet, apparaten) en Apple TV (wat speelt er, bediening), allebei bij Overig.
 - v2.17.0: melding 'Print klaar' met camerabeeld van de printer (tik op de melding).
 - v2.16.0: kat-melding weer alleen uit Sure Petcare (met ZeroMOUSE-foto als die er is); huis in de tekening 10% groter, auto gelijk; melding van een bekend persoon met foto; meldingen alleen weg met het kruisje; thuisaccu: ontladen blauw.
