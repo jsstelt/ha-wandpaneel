@@ -49,7 +49,7 @@ def adressen(cfg):
     for naam, b in (cfg.get("bronnen") or {}).items():
         if not isinstance(b, dict) or not b.get("aan"):
             continue
-        for veld in ("host", "water"):
+        for veld in ("host", "water", "modbus"):        # modbus: thuisaccu (Anker) via Modbus TCP
             waarde = b.get(veld)
             if not isinstance(waarde, str):
                 continue
@@ -93,12 +93,14 @@ async def veeg(eigen_ip=None):
     await asyncio.gather(*(raak(ip, p) for ip in net.hosts() for p in VEEG_POORTEN))
 
 
-def _bron_ok(verzamelaar, naam, sleutel):
+def _bron_ok(verzamelaar, naam, sleutel, ip=None):
     b = verzamelaar.bronnen.get(naam)
     if not b or not b.ok:
         return False
     if naam == "meters":                              # per meter: alleen een meter die zelf antwoordt
         return bool((b.waarden.get(sleutel.split(".", 1)[1]) or {}).get("ok"))
+    if sleutel.startswith("anker.modbus"):            # alleen als deze accu nu zelf via Modbus antwoordt
+        return b.waarden.get("via") == "modbus" and any(e.get("host") == ip for e in b.waarden.get("eenheden") or [])
     return True
 
 
@@ -107,7 +109,7 @@ def leren(cfg, verzamelaar, arp):
     macs = cfg.setdefault("netwerk", {}).setdefault("macs", {})
     nieuw = False
     for sleutel, naam, ip, _ in adressen(cfg):
-        if sleutel not in macs and ip in arp and _bron_ok(verzamelaar, naam, sleutel):
+        if sleutel not in macs and ip in arp and _bron_ok(verzamelaar, naam, sleutel, ip):
             macs[sleutel] = arp[ip]
             nieuw = True
             log.info("MAC onthouden: %s = %s (%s)", sleutel, arp[ip], ip)

@@ -2023,19 +2023,24 @@ function appleTvKaart(s) {
         + k('toets', 'menu', 'Terug', 'Terug') + k('toets', 'home', 'Home', 'Home')
         + (t.companion ? k('toets', 'volume_down', 'Vol −', 'Zachter') + k('toets', 'volume_up', 'Vol +', 'Harder') + k('uit', '', 'Uit', 'Uitzetten') : '')}</div>` : ''}</div></div>`;
 }
-// Deco (wifi): wie is er thuis, internet, de Deco's en wie er nu het meest gebruikt
+// Deco (wifi): de Deco's als boom (wie hangt aan wie, kabel of draadloos), internet, extern IP en een schatting van het aantal apparaten
 function decoKaart(s) {
   const d = s.deco; if (!d || d.status === 'uit') return '';
-  if (d.status === 'fout' && d.aantal == null) return '<h2>Wifi</h2>' + leeg('Deco: ' + esc(d.fout));
-  const snel = b => { b = (+b || 0) * 8; return b >= 1e6 ? getal(b / 1e6, 1) + ' Mbit/s' : b >= 1e3 ? Math.round(b / 1e3) + ' kbit/s' : Math.round(b) + ' bit/s'; };
-  const pers = (d.personen || []).map(p => `<span class="deco-p${p.thuis ? ' thuis' : ''}"><i></i><b>${esc(p.naam)}</b><small>${p.thuis ? (p.sinds && Date.now() / 1000 - p.sinds < 86400 ? 'thuis sinds ' + klokTijd(p.sinds * 1000) : 'thuis') : p.gezien ? 'weg sinds ' + klokTijd(p.gezien * 1000) : 'weg'}</small></span>`).join('');
-  const inet = d.internet === false ? ['#ff453a', 'Geen internet'] : ['#30d158', 'Internet werkt'];
-  const mesh = (d.mesh || []).length ? `<div class="deco-mesh">${d.mesh.map(m => `<span class="${m.online ? '' : 'mis'}"><i></i>${esc(m.naam)}</span>`).join('')}</div>` : '';
-  const bezig = (d.apparaten || []).map(a => `<div class="deco-app"><span>${esc(a.naam)}</span><small class="sub">↓ ${snel(a.down)} · ↑ ${snel(a.up)}</small></div>`).join('');
-  return `<h2>Wifi</h2><div class="kaarten"><div class="kaart decokaart"><div class="kaartrij">${icoon('wifi', inet[0])}<div><b>${inet[1]}</b><div class="sub">${d.aantal ?? '–'} apparaten verbonden${d.gasten ? ' · ' + d.gasten + ' op het gastnetwerk' : ''}</div></div></div>
-    ${pers ? `<div class="deco-pers">${pers}</div>` : ''}${mesh}${bezig ? `<div class="deco-apps"><div class="sub">Nu actief</div>${bezig}</div>` : ''}</div></div>`;
-}
-// bediening: aan/uit, volume, zender, home/terug en een app openen
+  if (d.status === 'fout' && !(d.decos || []).length) return '<h2>Wifi</h2>' + leeg('Deco: ' + esc(d.fout));
+  const decos = d.decos || [], uit = decos.filter(x => !x.online).length;
+  const kl = d.internet === false ? '#ff453a' : uit ? '#ff9f0a' : '#30d158';
+  const kop = d.internet === false ? 'Geen internet' : uit ? uit + (uit === 1 ? ' Deco offline' : " Deco's offline") : "Internet werkt · alle Deco's online";
+  const snel = v => v ? (v >= 1000 ? getal(v / 1000, v % 1000 ? 1 : 0) + ' Gbit' : v + ' Mbit') : '';
+  const balkjes = n => `<span class="deco-sig">${[1, 2, 3].map(i => `<i class="${i <= n ? 'aan' : ''}"></i>`).join('')}</span>`;
+  const knoop = (x, diepte) => `<div class="deco-n${x.online ? '' : ' mis'}" style="--d:${diepte}"><i class="stip"></i><div><b>${esc(x.naam)}</b>${x.hoofd ? ' <small class="deco-hoofd">hoofd</small>' : ''}
+      <small class="sub">${esc([x.model, x.ip].filter(Boolean).join(' · '))}</small></div>
+      <span class="deco-via">${x.hoofd ? '' : x.verbinding === 'kabel' ? 'kabel' + (x.snelheid ? ' · ' + snel(x.snelheid) : '') : x.verbinding === 'draadloos' ? 'draadloos ' + (x.signaal != null ? balkjes(x.signaal) : '') : ''}</span></div>`
+    + decos.filter(k => k.ouder === x.id && k !== x).map(k => knoop(k, diepte + 1)).join('');
+  const wortels = decos.filter(x => !x.ouder || !decos.some(o => o.id === x.ouder));
+  return `<h2>Wifi</h2><div class="kaarten"><div class="kaart decokaart"><div class="kaartrij">${icoon('wifi', kl)}<div><b>${kop}</b><div class="sub">${d.aantal != null ? '± ' + d.aantal + ' apparaten in het netwerk' : ''}</div></div></div>
+    <div class="stats">${d.extern_ip ? stat('Extern IP', esc(d.extern_ip)).replace('class="stat"', 'class="stat breed"') : ''}${d.wan_ip && d.wan_ip !== d.extern_ip ? stat('WAN-adres Deco', esc(d.wan_ip)).replace('class="stat"', 'class="stat breed"') : ''}${stat("Deco's", decos.length - uit + ' / ' + decos.length, 'online')}</div>
+    <div class="deco-boom">${wortels.map(x => knoop(x, 0)).join('')}</div></div></div>`;
+}// bediening: aan/uit, volume, zender, home/terug en een app openen
 function tvKnoppen(t) {
   const k = (a, w, tekst, label) => `<button type="button" class="jbknop" data-tv="${a}"${w ? ` data-w="${w}"` : ''} aria-label="${label || tekst}">${tekst}</button>`;
   if (!t.aan) return '';                          // alleen bediening als hij aan staat: uit en volume

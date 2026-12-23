@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.20.0"
+VERSIE = "2.22.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -660,13 +660,7 @@ def _adax_achtig(naam):
 
 
 def _deco():
-    """Deco voor het dashboard: zonder MAC-adressen; alleen de apparaten die nu iets doen (snelheid)."""
-    d = _adax_achtig("deco")
-    if d.get("apparaten") is not None:
-        bezig = sorted((a for a in d["apparaten"] if (a.get("down") or 0) + (a.get("up") or 0) > 0),
-                       key=lambda a: -((a.get("down") or 0) + (a.get("up") or 0)))[:5]
-        d = {**d, "apparaten": [{k: a[k] for k in ("naam", "soort", "down", "up")} for a in bezig]}
-    return d
+    return _adax_achtig("deco")
 
 
 def _net(request):

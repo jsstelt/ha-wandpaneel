@@ -19,6 +19,8 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.22.0: MAC-adres van de thuisaccu (Modbus) wordt bewaard, zodat een nieuw IP-adres na een storing vanzelf gevonden wordt; Deco-kaart: extern IP over twee kolommen.
+- v2.21.0: Deco weer aan met alleen lichte gegevens: Deco's, online, topologie (kabel/draadloos), extern IP en een schatting van het aantal apparaten.
 - v2.20.0: Deco-koppeling tijdelijk stilgezet (het paneel spreekt de Deco niet aan).
 - v2.19.0: Deco vraagt de apparatenlijst niet meer op (liet de webserver van de X50 vastlopen); alleen Deco's en internet, elke 5 minuten.
 - v2.18.0: nieuwe plugins TP-Link Deco (wie is er thuis, internet, apparaten) en Apple TV (wat speelt er, bediening), allebei bij Overig.

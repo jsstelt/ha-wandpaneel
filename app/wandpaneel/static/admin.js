@@ -487,7 +487,7 @@ $('#opslaan').onclick = async () => {
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
       dhl: {aan: PLUGIN_AAN.dhl, email: $('#dhl-email').value.trim(), password: $('#dhl-pw').value || '__ingevuld__'},
       nieuws: {aan: PLUGIN_AAN.nieuws, rubriek: $('#nu-rubriek').value},
-      deco: {aan: PLUGIN_AAN.deco, host: $('#deco-host').value.trim() || '192.168.2.1', password: $('#deco-pw').value || '__ingevuld__', personen: decoPersonen()},
+      deco: {aan: PLUGIN_AAN.deco, host: $('#deco-host').value.trim() || '192.168.2.1', password: $('#deco-pw').value || '__ingevuld__'},
       appletv: {aan: PLUGIN_AAN.appletv},
       picnic: {aan: PLUGIN_AAN.picnic, email: $('#pc-email').value.trim(), password: $('#pc-pw').value || '__ingevuld__'},
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
@@ -980,25 +980,13 @@ function nuTekenen(st) {
   $('#nu-rubriek').value = e.rubriek || 'Algemeen';
   $('#st-nu').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {rubriek: st.waarden.rubriek, berichten: (st.waarden.berichten || []).length + ', laatste: ' + ((st.waarden.berichten || [])[0] || {}).titel} : {}}) : '';
 }
-// ── TP-Link Deco: beheerwachtwoord; telefoons aan een naam koppelen voor wie er thuis is ──
+// ── TP-Link Deco: beheerwachtwoord (alleen lezen: Deco's, topologie, extern IP) ──
 function decoTekenen(st) {
-  const e = cfg.bronnen.deco || {}, pers = e.personen || {};
+  const e = cfg.bronnen.deco || {};
   $('#deco-host').value = e.host || '192.168.2.1'; $('#deco-pw').value = ''; $('#deco-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
   const w = st && st.ok ? st.waarden : {};
-  $('#st-deco').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {internet: w.internet === false ? 'geen verbinding' : 'werkt', deco: (w.mesh || []).map(m => m.naam + (m.online ? '' : ' (offline)')), apparaten: w.aantal} : {}}) : '';
-  // apparaten: verbonden nu, plus de gekoppelde die er nu niet zijn
-  const lijst = [...(w.apparaten || []).filter(a => a.soort !== 'kabel')];
-  for (const [mac, naam] of Object.entries(pers)) if (naam && !lijst.some(a => a.mac === mac)) lijst.unshift({mac, naam: '(niet verbonden)', ip: ''});
-  lijst.sort((a, b) => (pers[b.mac] ? 1 : 0) - (pers[a.mac] ? 1 : 0));
-  $('#deco-pers').innerHTML = lijst.length ? lijst.map(a => `<div class="rij"><span>${esc(a.naam)}<br><small class="sub">${esc(a.ip || '')}</small></span><input type="text" data-mac="${esc(a.mac)}" value="${esc(pers[a.mac] || '')}" placeholder="naam (leeg = niet)" autocomplete="off"></div>`).join('')
-    : '<p class="sub">Zet de plugin aan, vul het wachtwoord in en druk op Bewaar; daarna staan hier de verbonden apparaten.</p>';
-}
-function decoPersonen() {
-  const uit = {...((cfg.bronnen.deco || {}).personen || {})};
-  document.querySelectorAll('#deco-pers input[data-mac]').forEach(i => { uit[i.dataset.mac] = i.value.trim(); });
-  return uit;
-}
-// ── Apple TV: zoeken en koppelen (twee codes op het tv-scherm: AirPlay en Companion) ──
+  $('#st-deco').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {internet: w.internet === false ? 'geen verbinding' : 'werkt', deco: (w.decos || []).map(m => m.naam + (m.online ? '' : ' (offline)')), 'extern IP': w.extern_ip || '–'} : {}}) : '';
+}// ── Apple TV: zoeken en koppelen (twee codes op het tv-scherm: AirPlay en Companion) ──
 function atvTekenen(st) {
   const e = cfg.bronnen.appletv || {};
   $('#atv-gekoppeld').textContent = e.sleutels ? 'Gekoppeld' + (e.naam ? ' met ' + e.naam : '') + (e.host ? ' (' + e.host + ')' : '') : 'Nog niet gekoppeld';

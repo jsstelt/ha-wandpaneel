@@ -53,8 +53,8 @@ STANDAARD = {
         "nieuws": {"aan": False, "rubriek": "Algemeen"},
         # Bambu Lab-printer lokaal (MQTT, LAN): IP-adres, serienummer en toegangscode van het printerscherm
         "bambu": {"aan": False, "host": "", "serie": "", "toegangscode": ""},
-        # TP-Link Deco (mesh-wifi) lokaal: beheerwachtwoord; personen = {mac: naam} voor wie er thuis is
-        "deco": {"aan": False, "host": "192.168.2.1", "password": "", "personen": {}},
+        # TP-Link Deco (mesh-wifi) lokaal: beheerwachtwoord; alleen lichte gegevens (Deco's, topologie, extern IP)
+        "deco": {"aan": False, "host": "192.168.2.1", "password": ""},
         # Apple TV lokaal (pyatv): sleutels na koppelen met de code op het tv-scherm
         "appletv": {"aan": False, "host": "", "naam": "", "sleutels": {}},
         "xsense": {"aan": False, "email": "", "password": "", "interval": 60},
