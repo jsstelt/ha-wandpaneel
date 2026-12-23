@@ -104,6 +104,7 @@ class Deco(Bron):
             vorige = _mac(d.get("previous"))
             lijst.append({
                 "id": _mac(d.get("mac")), "naam": d.get("nickname") or d.get("device_model") or "Deco",
+                "eigen": bool(d.get("custom_nickname")),             # zelf gekozen naam (anders een standaardnaam uit de app)
                 "model": d.get("device_model") or "", "ip": d.get("device_ip") or "",
                 "hoofd": d.get("role") == "master", "online": d.get("group_status") == "connected",
                 "internet": d.get("inet_status") == "online",

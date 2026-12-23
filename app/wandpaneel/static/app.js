@@ -2023,11 +2023,17 @@ function appleTvKaart(s) {
         + k('toets', 'menu', 'Terug', 'Terug') + k('toets', 'home', 'Home', 'Home')
         + (t.companion ? k('toets', 'volume_down', 'Vol −', 'Zachter') + k('toets', 'volume_up', 'Vol +', 'Harder') + k('uit', '', 'Uit', 'Uitzetten') : '')}</div>` : ''}</div></div>`;
 }
+// standaardnamen van de Deco-app (Engels) in het Nederlands; een eigen naam blijft zoals hij is
+const DECONAMEN = {'living room': 'Woonkamer', bedroom: 'Slaapkamer', 'master bedroom': 'Grote slaapkamer', 'guest room': 'Logeerkamer', 'kids room': 'Kinderkamer',
+  kitchen: 'Keuken', office: 'Kantoor', study: 'Studeerkamer', 'dining room': 'Eetkamer', hallway: 'Gang', hall: 'Hal', entrance: 'Entree', garage: 'Garage',
+  basement: 'Kelder', attic: 'Zolder', garden: 'Tuin', backyard: 'Achtertuin', balcony: 'Balkon', patio: 'Terras', bathroom: 'Badkamer', laundry: 'Washok',
+  'laundry room': 'Washok', den: 'Hobbykamer', 'family room': 'Huiskamer', upstairs: 'Boven', downstairs: 'Beneden', 'game room': 'Speelkamer', library: 'Bibliotheek', main: 'Hoofd'};
+const decoNaam = n => { if (I18N.taal === 'en') return String(n).replace(/^./, c => c.toUpperCase()); const v = DECONAMEN[String(n).trim().toLowerCase()]; return v || n; };
 // Deco (wifi): de Deco's als boom (wie hangt aan wie, kabel of draadloos), internet, extern IP en een schatting van het aantal apparaten
 function decoKaart(s) {
   const d = s.deco; if (!d || d.status === 'uit') return '';
   if (d.status === 'fout' && !(d.decos || []).length) return '<h2>Wifi</h2>' + leeg('Deco: ' + esc(d.fout));
-  const decos = d.decos || [], uit = decos.filter(x => !x.online).length;
+  const decos = (d.decos || []).map(x => ({...x, naam: x.eigen ? x.naam : decoNaam(x.naam)})), uit = decos.filter(x => !x.online).length;
   const kl = d.internet === false ? '#ff453a' : uit ? '#ff9f0a' : '#30d158';
   const kop = d.internet === false ? 'Geen internet' : uit ? uit + (uit === 1 ? ' Deco offline' : " Deco's offline") : "Internet werkt · alle Deco's online";
   const snel = v => v ? (v >= 1000 ? getal(v / 1000, v % 1000 ? 1 : 0) + ' Gbit' : v + ' Mbit') : '';
@@ -2059,7 +2065,7 @@ function bambuKaarten(s) {
     ${bezig && b.procent != null ? `<div class="grootgetal">${pct(b.procent)}</div><div class="balk"><i style="width:${b.procent}%"></i></div>` : ''}
     <div class="stats">${rest ? stat('Nog', rest, 'klaar om ' + klaarOm) : ''}${bezig && b.lagen ? stat('Laag', (b.laag || 0) + ' / ' + b.lagen) : ''}${stat('Spuitkop', temp(b.spuitkop, b.spuitkop_doel))}${stat('Bed', temp(b.bed, b.bed_doel))}</div>
     ${(b.ams || []).length ? `<div class="bb-ams">${b.ams.map(a => `<span class="${a.actief ? 'actief' : ''}" title="${esc(a.soort)}"><i style="background:${esc(a.kleur)}"></i>${esc(a.soort)}${a.rest != null ? ' · ' + a.rest + '%' : ''}</span>`).join('')}</div>` : ''}
-    <img class="bb-cam" src="/api/bambu/beeld?t=${Math.floor(Date.now() / 15000)}" alt="Camera van de printer" onerror="this.style.display='none'"></div></div>`;
+    <img class="bb-cam" data-live src="/api/bambu/beeld" alt="Camera van de printer" onerror="this.style.display='none'"></div></div>`;
 }
 function stofzuigerPagina(s) {
   const r = s.roborock || {status: 'uit'}, lijst = volgordeToepassen('stofzuigers', r.stofzuigers || []);
@@ -2154,15 +2160,48 @@ function ovMetselen(el) {
   let wacht = 0; const plan = () => { cancelAnimationFrame(wacht); wacht = requestAnimationFrame(zetten); };
   OV_WAKER = new ResizeObserver(plan); r.querySelectorAll(':scope > .ov-blok > *').forEach(c => OV_WAKER.observe(c)); OV_WAKER.observe(r); plan();
 }
+// pagina bijwerken zonder hem opnieuw op te bouwen: alleen wat echt anders is wordt aangepast,
+// zodat foto's niet opnieuw laden en de pagina niet knippert. Een <img data-live> houdt zijn eigen src (ververst zichzelf).
+function morph(el, html) {
+  const t = document.createElement('div'); t.innerHTML = html;
+  morphKids(el, t);
+}
+function morphKids(a, b) {
+  const an = [...a.childNodes], bn = [...b.childNodes];
+  bn.forEach((y, i) => {
+    const x = an[i];
+    if (!x) { a.appendChild(y); return; }
+    const sleutel = n => n.nodeType === 1 ? n.nodeName + '|' + (n.id || '') + '|' + (n.dataset.vk || '') : n.nodeType + n.nodeName;
+    if (sleutel(x) !== sleutel(y)) { a.replaceChild(y, x); return; }
+    if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; return; }
+    const live = x.hasAttribute('data-live');
+    for (const at of [...x.attributes]) if (!y.hasAttribute(at.name) && !(live && at.name === 'src')) x.removeAttribute(at.name);
+    for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value && !(live && at.name === 'src')) x.setAttribute(at.name, at.value);
+    if (x.nodeName === 'INPUT') {                         // de getoonde waarde volgt het attribuut niet vanzelf
+      if (y.hasAttribute('value') && x.value !== y.getAttribute('value')) x.value = y.getAttribute('value');
+      x.checked = y.hasAttribute('checked');
+    }
+    if (x.nodeName === 'IFRAME') return;
+    morphKids(x, y);
+  });
+  for (let i = an.length - 1; i >= bn.length; i--) an[i].remove();
+}
+// camerabeeld van de printer elke 15 s vernieuwen (eerst laden, dan wisselen: geen knipperen)
+setInterval(() => {
+  const i = document.querySelector('img.bb-cam[data-live]'); if (!i || document.hidden) return;
+  const n = new Image(); n.onload = () => { i.src = n.src; i.style.display = ''; }; n.src = '/api/bambu/beeld?t=' + Date.now();
+}, 15000);
 function paginaTekenen(s) {
   const el = $('#pg'); if (!el || !PAGINAHTML[PAGINA]) return;
   if (druk || Date.now() - bezig < 2500) return;          // niet verversen terwijl iemand een schuif bedient
   let html = blokkenOrdenen(PAGINA, PAGINAHTML[PAGINA](s));
   if (html.includes('data-vl=') && (!html.includes('class="huebalk') || html.includes('pg-blokken'))) html = `<div class="ordenbalk"><button type="button" id="ordenknop" class="${ORDENEN ? 'actief' : ''}">${ORDENEN ? 'Klaar' : 'Volgorde'}</button></div>` + html;
   if (html !== pgHtml) {
-    const oud = {}; el.querySelectorAll('iframe').forEach(f => oud[f.getAttribute('src')] = f);   // kaartjes niet opnieuw laden
-    pgHtml = html; el.innerHTML = html;
-    el.querySelectorAll('iframe').forEach(f => { const o = oud[f.getAttribute('src')]; if (o) f.replaceWith(o); });
+    if (PAGINA === 'beveiliging') {                          // camera's verversen zichzelf: daar wel opnieuw opbouwen
+      const oud = {}; el.querySelectorAll('iframe').forEach(f => oud[f.getAttribute('src')] = f);   // kaartjes niet opnieuw laden
+      pgHtml = html; el.innerHTML = html;
+      el.querySelectorAll('iframe').forEach(f => { const o = oud[f.getAttribute('src')]; if (o) f.replaceWith(o); });
+    } else { pgHtml = html; morph(el, html); }
     ovMetselen(el); ordenPijlen(el); if (PAGINA === 'beveiliging') { camIndelen(); if (!DEMO) el.querySelectorAll('img[data-cam]').forEach(i => { i._t = Date.now(); camVernieuw(i, i.dataset.cam); }); } }
 }
 async function post(url, body) {
