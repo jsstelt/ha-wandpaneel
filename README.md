@@ -19,6 +19,8 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.14.0: accuplanning bij de energieprijzen: per kwartier wanneer de accu uit het net laadt en wanneer hij mag ontladen, met een samenvatting.
+- v2.13.0: nieuws (NU.nl) ook op het overzicht als er plaats is; optie om meldingen als popup te tonen; ringnamen vet en groter; periodeknoppen op de energiepagina groter en overal rechts bovenin; muziekknoppen groter.
 - v2.12.0: nieuwe plugin NU.nl: het laatste nieuws (openbare RSS-feed, rubriek te kiezen) bij Overig; tik voor foto en samenvatting.
 - v2.11.0: overzicht: ringenvak zo hoog als de ringen met grotere en kortere namen (Gas, Water, Zelfvoorzienend), de tekening krijgt de rest van de hoogte; aparte meldingsinstelling voor bekende personen bij de voordeur.
 - v2.10.0: overzicht: muziekvak altijd even groot, de agenda (hooguit 5 afspraken) krijgt de overgebleven hoogte en de meldingen krimpen bij veel afspraken; tekening niet meer bijgesneden, ringenvak lager.

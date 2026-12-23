@@ -385,7 +385,7 @@ async function laden() {
   $('#vaag').checked = !!cfg.uiterlijk.vaag;
   $('#tablet').checked = !!cfg.uiterlijk.tablet; $('#hw-energie').checked = !!cfg.uiterlijk.hw_energie;
   $('#neerslag').checked = cfg.uiterlijk.neerslag !== false;
-  meldingKeuzeTekenen();
+  meldingKeuzeTekenen(); $('#melding-popup').checked = cfg.uiterlijk.melding_popup === true;
   $('#grafiek').value = cfg.uiterlijk.grafiek === 'vandaag' ? 'vandaag' : '24u';
   $('#jaarstart').value = String(cfg.uiterlijk.jaarstart || 1); $('#startdag').value = cfg.uiterlijk.startdag || 1;
   $('#stroomstijl').value = cfg.uiterlijk.stroomstijl === 'lijntjes' ? 'lijntjes' : 'bolletjes';
@@ -476,7 +476,7 @@ $('#opslaan').onclick = async () => {
   const nieuw = {
     naam: $('#naam').value.trim() || 'Thuis',
     locatie: {plaats: $('#plaats').value.trim(), lat: parseFloat($('#lat').value), lon: parseFloat($('#lon').value)},
-    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, hw_energie: $('#hw-energie').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, weerplek: $('#weerplek').value, klokplek: $('#klokplek').value, agendavolgorde: $('#agendavolgorde').value, jaarstart: +$('#jaarstart').value || 1, startdag: Math.min(28, Math.max(1, Math.round(+$('#startdag').value || 1))), tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: cfg.tegels.some(t => t.id === 'camera' && t.aan), scene: 'klassiek', auto: autoKeuze()},
+    uiterlijk: {meter: meterKeuze(), taal: cfg.uiterlijk.taal || 'nl', thema: cfg.uiterlijk.thema, achtergrond: cfg.uiterlijk.achtergrond, vaag: $('#vaag').checked, tablet: $('#tablet').checked, hw_energie: $('#hw-energie').checked, neerslag: $('#neerslag').checked, meldingen: meldingKeuze(), melding_popup: $('#melding-popup').checked, grafiek: $('#grafiek').value, stroomstijl: $('#stroomstijl').value, weerplek: $('#weerplek').value, klokplek: $('#klokplek').value, agendavolgorde: $('#agendavolgorde').value, jaarstart: +$('#jaarstart').value || 1, startdag: Math.min(28, Math.max(1, Math.round(+$('#startdag').value || 1))), tekening: {auto: $('#tk-auto').value, accu: $('#tk-accu').value, buiten: $('#tk-buiten').value}, hue_kamers: {woon: $('#hk-woon').value, slaap: $('#hk-slaap').value, was: $('#hk-was').value, buiten: $('#hk-buiten').value}, camera_hoofd: $('#hoofdcam').value, camera_hoofd_aan: cfg.tegels.some(t => t.id === 'camera' && t.aan), scene: 'klassiek', auto: autoKeuze()},
     bronnen: {
       zeromouse: {aan: PLUGIN_AAN.zeromouse, email: $('#zm-email').value.trim(), password: $('#zm-pw').value || '__ingevuld__'},
       bambu: {aan: PLUGIN_AAN.bambu, host: $('#bb-host').value.trim(), serie: $('#bb-serie').value.trim(), toegangscode: $('#bb-code').value.trim() || '__ingevuld__'},

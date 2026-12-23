@@ -127,6 +127,38 @@ class Sturing:
         delen = (["laadt met zon"] if lo < 0 else ["laadt niet met zon"]) + (["levert aan huis"] if hi > 0 else [])
         return None, lo, hi, (", ".join(delen) + (f" ({waarom})" if waarom else "")).capitalize()
 
+    def vooruit(self, st, w, prijzen, cap_kwh, nu=None):
+        """Planning voor de komende 24 uur, per kwartier met een bekende prijs (zelfde regels als plan()):
+        L = laden uit het net (goedkoopste kwartieren), O = ontladen mag, - = vasthouden.
+        Elke 5 s opnieuw gerekend: met de prijzen van morgen (± 14 uur bekend) en de lading van nu."""
+        nu = nu or time.time()
+        alle = sorted((t, v) for t, v in prijzen if t + 900 > nu)
+        komend = [(t, v) for t, v in alle if t < nu + 24 * 3600]
+        if not komend:
+            return None
+        soc = w.get("accu_soc") or 0
+        p_laden = min(max(0, w.get("laadbaar") or st.get("max_laden") or 2400), st.get("max_laden") or 2400)
+        drempel = None
+        if st.get("laden") in ("goedkoop", "beide") and soc < (w.get("laadgrens") or 100) and p_laden > 0:
+            nodig_kwh = (min(100, w.get("laadgrens") or 100) - soc) / 100 * cap_kwh
+            n = max(1, math.ceil(nodig_kwh / (p_laden / 1000 * 0.25)))
+            drempel = sorted(v for _, v in alle)[:n][-1]
+        ontl = st.get("ontladen", "altijd")
+        midden = {}
+        for t, v in prijzen:
+            midden.setdefault(time.localtime(t).tm_yday, []).append(v)
+        midden = {d: sorted(l)[len(l) // 2] for d, l in midden.items()}
+        tekens = []
+        for t, v in komend:
+            if drempel is not None and v <= drempel:
+                tekens.append("L")
+            elif ontl == "altijd" or (ontl == "duur" and v >= midden.get(time.localtime(t).tm_yday, v)):
+                tekens.append("O")
+            else:
+                tekens.append("-")
+        return {"van": komend[0][0], "a": "".join(tekens), "zon": st.get("laden") in ("zon", "beide"),
+                "laden": st.get("laden"), "ontladen": ontl}
+
     async def tik(self, verzamelaar, cfg):
         st = cfg.setdefault("accusturing", dict(STANDAARD))
         if not st.get("aan"):
@@ -173,7 +205,8 @@ class Sturing:
                 tekst += f" · begrensd: max {int(grens)} W uit het net"
         doel = round(self.setpunt / 10) * 10
         await self._zet(a, 3, doel)
-        self.status = {"actief": True, "tekst": tekst, "setpunt": doel}
+        self.status = {"actief": True, "tekst": tekst, "setpunt": doel,
+                       "planning": self.vooruit(st, w, self._prijzen(verzamelaar), cap)}
 
 
 async def lus(sturing, verzamelaar, cfg):

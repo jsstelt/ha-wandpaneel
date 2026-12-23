@@ -499,6 +499,8 @@ const RECHTS = {
   weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div class="wisselvak"><div id="weer"><div class="sub">Laden…</div></div>${KLOK_TEK ? '' : '<div id="meldingen"></div>'}</div></div>`,
   // klok in de tekening: de meldingen krijgen een eigen vak dat altijd in beeld is (verborgen zolang er geen zijn)
   meldvak: () => `<div class="kaart meldvak" hidden><div class="kaartkop">Meldingen</div><div id="meldingen"></div></div>`,
+  // nieuws (NU.nl): alleen als er plaats is (geen meldingen in beeld, of geen agenda)
+  nieuwsvak: () => `<div class="kaart nieuwsvak" hidden><div class="kaartkop">Nieuws · NU.nl</div><div id="nieuwsvak"></div></div>`,
   sonos: () => `<div class="kaart sonos"><div class="kaartkop">Muziek</div><div class="kamers" id="kamers"></div>
       <div class="media"><div class="hoes" id="hoes">${knop('noot')}</div>
         <div class="titels"><b id="s-titel">–</b><span id="s-artiest"></span></div></div>
@@ -536,6 +538,7 @@ const GROEPEN = {
 };
 
 let V = '0';   // versie: nieuwe tekeningen na een update niet uit de cache
+let NIEUWS_AAN = false, MELD_POPUP = false;
 let opbouw = '', HOOFDCAM = null, WEER_AAN = true, WEERPLEK = 'auto', KLOKPLEK = 'vak', KLOK_TEK = false;   // HOOFDCAM: camera op het hoofdscherm (Instellingen → Uiterlijk)
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
@@ -545,6 +548,7 @@ function opbouwen(tegels) {
   const rechts = tegels.filter(t => ['klok', 'weer', 'sonos', 'camera'].includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'weer' || WEER_AAN) && !(t === 'klok' && KLOK_TEK) && (t !== 'camera' || HOOFDCAM));
   if (KLOK_TEK && rechts.includes('weer')) rechts.splice(rechts.indexOf('weer') + 1, 0, 'meldvak');
   if (rechts.includes('weer') && agendaAan() && WEERPLEK === 'vak') rechts.splice(rechts.indexOf('weer') + 1, 0, 'weerweek');   // agenda + weer met de week: twee vakken
+  if (NIEUWS_AAN && rechts.length) rechts.includes('sonos') ? rechts.splice(rechts.indexOf('sonos'), 0, 'nieuwsvak') : rechts.push('nieuwsvak');
   const links = tegels.includes('scene');
   const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
       ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t]()).join('')}</div>` : ''}</div>` : '';
@@ -967,7 +971,7 @@ function ovVullen() {
   const pg = ov.closest('.pagina'), onder = pg ? parseFloat(getComputedStyle(pg).paddingBottom) || 0 : 0;
   const h = Math.floor(innerHeight - (ov.getBoundingClientRect().top + scrollY) - onder) + 'px';
   if (ov.style.minHeight !== h) ov.style.minHeight = h;
-  ringMaat();
+  ringMaat(); nieuwsPassen();
 }
 // tablet: maat van de verbruiksringen uit de ruimte in de kaart (hoogte per rij min twee regels onderschrift, en de kolombreedte)
 function ringMaat() {
@@ -1234,14 +1238,19 @@ function prijsKaart(p) {
     const gem = (r[i][1] + r[i + 1][1] + r[i + 2][1] + r[i + 3][1]) / 4;
     if (!best || gem < best[1]) best = [r[i][0], gem];
   }
-  const W = 960, H = 186, top = 26, onder = 22, bw = W / r.length, bodem = min < 0 ? min : Math.max(0, min - (max - min) * .5), schaal = v => (v - bodem) / ((max - bodem) || 1);
+  // accuplanning (sturing aan): per kwartier L = laden uit het net, O = ontladen mag, - = vasthouden
+  const pl = ((LAATST || {}).accusturing || {}).planning, PLAN = {};
+  if (pl && pl.a) [...pl.a].forEach((c, i) => { PLAN[pl.van + i * 900] = c; });
+  const heeftPlan = Object.keys(PLAN).length > 0;
+  const W = 960, H = heeftPlan ? 198 : 186, top = 26, onder = heeftPlan ? 34 : 22, bw = W / r.length, bodem = min < 0 ? min : Math.max(0, min - (max - min) * .5), schaal = v => (v - bodem) / ((max - bodem) || 1);
   const morgen = new Date(); morgen.setHours(24, 0, 0, 0);
   const tMorgen = morgen.getTime() / 1000;
   const staven = r.map(([t, v], i) => {
     const h = Math.max(1.5, schaal(v) * (H - top - onder)), x = i * bw, nuIs = t <= nu && nu < t + 900;
     return `<rect x="${(x + .4).toFixed(1)}" y="${(H - onder - h).toFixed(1)}" width="${Math.max(.8, bw - .8).toFixed(1)}" height="${h.toFixed(1)}" rx="1"
       fill="${kleur(v)}" opacity="${t + 900 < nu ? .35 : 1}"${nuIs ? ' stroke="#fff" stroke-width="1.5"' : ''}><title>${uurTekst(t)} · ${euro(v)}</title></rect>`;
-  }).join('');
+  }).join('') + (!heeftPlan ? '' : r.map(([t], i) => { const c = PLAN[t]; if (!c || c === '-') return '';
+    return `<rect class="planstrook" x="${(i * bw).toFixed(1)}" y="${H - onder + 3}" width="${(bw + .2).toFixed(1)}" height="7" fill="${c === 'L' ? '#0a84ff' : '#34c759'}" opacity="${c === 'L' ? 1 : .55}"/>`; }).join(''));
   const labels = r.map(([t], i) => { const u = new Date(t * 1000); return u.getMinutes() === 0 && u.getHours() % 3 === 0
     ? `<text x="${(i * bw).toFixed(1)}" y="${H - 6}" font-size="11" fill="currentColor" opacity=".6">${String(u.getHours()).padStart(2, '0') + ':00'}</text>` : ''; }).join('');
   // scheiding tussen vandaag en morgen: lijn om middernacht en boven elk deel de dag
@@ -1263,15 +1272,30 @@ function prijsKaart(p) {
       ${best ? stat('Goedkoopste uur', uurTekst(best[0]) + '–' + uurTekst(best[0] + 3600), euro(best[1])) : ''}
       ${p.gas != null ? stat('Gas vandaag', euro(p.gas, 2) + ' /m³', p.gas_morgen != null ? 'morgen ' + euro(p.gas_morgen, 2) : '') : ''}</div>
     <div class="prijswrap"><svg class="prijsgrafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stroomprijs per kwartier, tik op een balkje voor de prijs"
-      data-prijzen="${r.map(([t, v]) => t + ':' + v).join(',')}">${vlak}${staven}${scheiding}${nuLijn}${labels}</svg><div class="prijsbel" hidden></div></div></div>`;
+      data-prijzen="${r.map(([t, v]) => t + ':' + v + ':' + (PLAN[t] || '')).join(',')}">${vlak}${staven}${scheiding}${nuLijn}${labels}</svg><div class="prijsbel" hidden></div></div>
+    ${heeftPlan ? accuPlanTekst(pl, r) : ''}</div>`;
+}
+// onder de prijsgrafiek: wanneer de accu uit het net laadt en wanneer hij mag ontladen
+function accuPlanTekst(pl, r) {
+  const blokken = []; let b = null;
+  [...pl.a].forEach((c, i) => { const t = pl.van + i * 900;
+    if (c === 'L') { if (b && b.tot === t) { b.tot = t + 900; b.p.push(i); } else blokken.push(b = {van: t, tot: t + 900, p: [i]}); } });
+  const prijs = Object.fromEntries(r.map(([t, v]) => [t, v]));
+  const dag = t => new Date(t * 1000).toDateString() === new Date().toDateString() ? '' : 'morgen ';
+  const laden = blokken.map(x => { const v = x.p.map(i => prijs[pl.van + i * 900]).filter(v => v != null), g = v.reduce((a, c) => a + c, 0) / (v.length || 1);
+    return `${dag(x.van)}${uurTekst(x.van)}–${uurTekst(x.tot)} <small>(gem. ${euro(g)})</small>`; });
+  const ontl = {altijd: 'als het huis stroom vraagt', duur: 'bij dure stroom (boven het midden van de dag)', nooit: 'niet (accu vasthouden)'}[pl.ontladen] || '';
+  return `<div class="accuplan"><div><i style="background:#0a84ff"></i><b>Laden uit het net:</b> ${laden.length ? laden.join(', ') : (pl.laden === 'zon' ? 'niet gepland, alleen met zon' : 'niet nodig (accu vol genoeg)')}</div>
+    <div><i style="background:#34c759;opacity:.55"></i><b>Ontladen:</b> ${ontl}${pl.zon ? ' · laden met zonne-overschot kan altijd' : ''}</div>
+    <div class="sub">Planning van de accusturing, elke 5 seconden opnieuw berekend met de lading van nu en de bekende prijzen.</div></div>`;
 }
 // prijsgrafiek: tik op een balkje (of veeg erover) → tijd en prijs van dat kwartier
 function prijsTonen(e) {
   const svg = e.target.closest && e.target.closest('.prijsgrafiek'); if (!svg) return;
-  const r = svg.dataset.prijzen.split(',').map(x => x.split(':').map(Number)), b = svg.getBoundingClientRect();
-  const i = Math.max(0, Math.min(r.length - 1, Math.floor((e.clientX - b.left) / b.width * r.length))), [t, v] = r[i];
+  const r = svg.dataset.prijzen.split(',').map(x => x.split(':')), b = svg.getBoundingClientRect();
+  const i = Math.max(0, Math.min(r.length - 1, Math.floor((e.clientX - b.left) / b.width * r.length))), t = +r[i][0], v = +r[i][1], pc = r[i][2];
   const bel = svg.parentElement.querySelector('.prijsbel'), dag = new Date(t * 1000).toDateString() === new Date().toDateString() ? '' : 'morgen ';
-  bel.innerHTML = `<small>${dag}${uurTekst(t)}–${uurTekst(t + 900)}</small><b>${euro(v)}</b>`;
+  bel.innerHTML = `<small>${dag}${uurTekst(t)}–${uurTekst(t + 900)}</small><b>${euro(v)}</b>${pc ? `<small>${{L: 'Accu laadt uit het net', O: 'Accu mag ontladen', '-': 'Accu wacht'}[pc] || ''}</small>` : ''}`;
   bel.hidden = false;
   bel.style.left = Math.max(0, Math.min(b.width - bel.offsetWidth, (i + .5) / r.length * b.width - bel.offsetWidth / 2)) + 'px';
   svg.querySelectorAll('rect.gekozen').forEach(x => x.classList.remove('gekozen'));
@@ -1822,6 +1846,28 @@ function nieuwsKaart(s) {
   return `<h2>Nieuws <small class="nu-bron">NU.nl${p.rubriek && p.rubriek !== 'Algemeen' ? ' · ' + esc(p.rubriek) : ''}</small></h2><div class="kaart nu-lijst">${l.slice(0, 6).map((x, i) =>
     `<button type="button" class="nu-rij" data-nieuws="${i}">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
       <span><b>${esc(x.titel)}</b><small>${esc([nuRubriek(x.rubriek), nuGeleden(x.tijd)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`;
+}
+// nieuwsvak op het overzicht: alleen als er plaats is; zoveel berichten als er passen
+function nieuwsVakTekenen(s) {
+  const vak = document.querySelector('.nieuwsvak'); if (!vak) return;
+  const l = ((s.nieuws || {}).berichten) || [];
+  const meld = document.querySelector('.meldvak:not([hidden])'), agenda = document.querySelector('.ov-rechts .weer.agenda');
+  vak.hidden = !l.length || !!(meld && agenda);
+  if (vak.hidden) return;
+  NIEUWS = l;
+  const h = l.slice(0, 6).map((x, i) => `<button type="button" class="nu-rij" data-nieuws="${i}">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+      <span><b>${esc(x.titel)}</b><small>${esc(nuGeleden(x.tijd))}</small></span></button>`).join('');
+  const el = $('#nieuwsvak');
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+  if (!nieuwsPassen()) vak.hidden = true;               // past er geen enkel bericht in: dan niet tonen
+}
+function nieuwsPassen() {
+  const el = $('#nieuwsvak'); if (!el || el.closest('[hidden]')) return 0;
+  const rijen = [...el.children]; rijen.forEach(r => { r.style.display = ''; });
+  const onder = el.getBoundingClientRect().bottom;
+  let n = 0;
+  rijen.forEach(r => { if (r.getBoundingClientRect().bottom > onder + 1) r.style.display = 'none'; else n++; });
+  return n;
 }
 function nieuwsTonen(x) {
   document.getElementById('nulaag')?.remove();
@@ -2380,28 +2426,50 @@ function meldingSub(m) {
   else if (d.toDateString() !== new Date().toDateString()) tijd = (I18N.taal === 'en' ? KORTEDAG_EN : KORTEDAG)[d.getDay()] + ' ' + tijd;
   return {tijd, rest};
 }
+const mldRij = m => { const o = meldingSub(m);
+  return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; };
+// tik = melding weg (aanbellen / iemand bij de deur: tik = foto, ✕ = weg); geeft true als de melding weg is
+function mldKlik(r, ev) {
+  ev.stopPropagation();
+  const m = MELDINGEN.find(x => x.id === r.dataset.id) || MELDPOP.find(x => x.id === r.dataset.id);
+  if (m && m.bel && (m.bel.cam || m.bel.ez) && !ev.target.closest('.mld-x')) { belFotoTonen(m.bel); return false; }
+  if (m && m.id.startsWith('lijn:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // iemand bij de voordeur: foto van dat moment
+    belTonen({terug: {id: m.id.slice(5), foto: '/api/lijn/' + encodeURIComponent(m.id.slice(5)) + '/foto.jpg', titel: 'Iemand bij de voordeur'}, naam: String(m.sub).split(' · ')[0], tijd: m.t / 1000}); return false; }
+  MELDING_WEG.add(r.dataset.id);
+  fetch('/api/meldingen/weg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: r.dataset.id})}).catch(() => {});   // ook op de andere schermen weg
+  localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));
+  return true;
+}
+// meldingen als popup (Instellingen → Meldingen): een nieuwe melding verschijnt midden in beeld, 30 s; de lijst op het dashboard blijft leeg
+let MELDPOP = [], MELDPOP_GEZIEN = null, MELDPOP_TIMER = null;
+function meldPopup(nieuw) {
+  if (MELDPOP_GEZIEN === null) { MELDPOP_GEZIEN = new Set(MELDINGEN.map(m => m.id)); return; }   // bij het laden: wat er al was niet opnieuw tonen
+  const vers = nieuw.filter(m => !MELDPOP_GEZIEN.has(m.id)); vers.forEach(m => MELDPOP_GEZIEN.add(m.id));
+  MELDPOP = MELDPOP.filter(m => MELDINGEN.some(x => x.id === m.id));
+  if (vers.length) MELDPOP = vers.concat(MELDPOP).slice(0, 4);
+  let el = document.getElementById('meldpop');
+  if (!MELDPOP.length) { el?.remove(); return; }
+  if (!vers.length && el) return;
+  if (!el) { el = document.createElement('div'); el.id = 'meldpop'; el.onclick = e => { if (e.target === el) { MELDPOP = []; el.remove(); } }; document.body.appendChild(el); }
+  el.innerHTML = `<div class="kaart meldvak meldpop"><div class="kaartkop">${esc(I18N.t ? I18N.t('Meldingen') : 'Meldingen')}</div>${MELDPOP.map(mldRij).join('')}</div>`;
+  el.querySelectorAll('.mld').forEach(r => r.onclick = ev => { if (mldKlik(r, ev)) { MELDPOP = MELDPOP.filter(x => x.id !== r.dataset.id); r.remove(); if (!MELDPOP.length) el.remove(); } });
+  clearTimeout(MELDPOP_TIMER); MELDPOP_TIMER = setTimeout(() => { MELDPOP = []; document.getElementById('meldpop')?.remove(); }, 30000);
+}
 function meldingenTekenen(s) {
   MELDINGEN = meldingenZoeken(s);
-  const el = $('#meldingen'); if (!el) return;
+  if (MELD_POPUP) meldPopup(MELDINGEN); else { MELDPOP_GEZIEN = null; document.getElementById('meldpop')?.remove(); }
+  const toon = MELD_POPUP ? [] : MELDINGEN;
+  const el = $('#meldingen'); if (!el) { nieuwsVakTekenen(s); return; }
   const vak = el.closest('.meldvak');                 // eigen vak (klok in de tekening): altijd zichtbaar, niet wisselen
-  if (vak) vak.hidden = !MELDINGEN.length;
-  el.innerHTML = MELDINGEN.slice(0, 5).map(m => { const o = meldingSub(m);
-    return `<div class="mld" data-id="${esc(m.id)}">${icoon(m.ico, MELDING_KLEUR[meldingSoort(m.id)] || m.kleur)}<div class="mld-t"><b>${esc(I18N.t ? I18N.t(m.tekst) : m.tekst)}</b><div class="sub">${o.tijd ? `<span class="mld-tijd">${esc(o.tijd)}</span>` : ''}${esc(o.rest)}</div></div><span class="mld-x">✕</span></div>`; }).join('');
-  el.querySelectorAll('.mld').forEach(r => r.onclick = ev => {            // tik = melding weg (aanbellen: tik = foto, ✕ = weg)
-    ev.stopPropagation();
-    const m = MELDINGEN.find(x => x.id === r.dataset.id);
-    if (m && m.bel && (m.bel.cam || m.bel.ez) && !ev.target.closest('.mld-x')) { belFotoTonen(m.bel); return; }
-    if (m && m.id.startsWith('lijn:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // iemand bij de voordeur: foto van dat moment
-      belTonen({terug: {id: m.id.slice(5), foto: '/api/lijn/' + encodeURIComponent(m.id.slice(5)) + '/foto.jpg', titel: 'Iemand bij de voordeur'}, naam: String(m.sub).split(' · ')[0], tijd: m.t / 1000}); return; }
-    MELDING_WEG.add(r.dataset.id);
-    fetch('/api/meldingen/weg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: r.dataset.id})}).catch(() => {});   // ook op de andere schermen weg
-    localStorage.setItem('meldingWeg', JSON.stringify([...MELDING_WEG].slice(-60)));
-    meldingenTekenen(LAATST || {});
-  });
+  if (vak) vak.hidden = !toon.length;
+  el.innerHTML = toon.slice(0, 5).map(mldRij).join('');
+  el.querySelectorAll('.mld').forEach(r => r.onclick = ev => { if (mldKlik(r, ev)) meldingenTekenen(LAATST || {}); });
+  nieuwsVakTekenen(s);
   if (vak) { clearInterval(MELDING_TIMER); MELDING_TIMER = null; MELDING_STAND = false; return; }
-  if (!MELDINGEN.length && MELDING_STAND) meldingWissel(false);
+  if (!toon.length && MELDING_STAND) meldingWissel(false);
   if (!MELDING_STAND) kopZetten(false);
-  if (MELDINGEN.length && !MELDING_TIMER) MELDING_TIMER = setInterval(() => meldingWissel(!MELDING_STAND), 10000);
+  if (!toon.length) { clearInterval(MELDING_TIMER); MELDING_TIMER = null; return; }
+  if (toon.length && !MELDING_TIMER) MELDING_TIMER = setInterval(() => meldingWissel(!MELDING_STAND), 10000);
   if (!MELDINGEN.length) { clearInterval(MELDING_TIMER); MELDING_TIMER = null; }
 }
 function meldingWissel(aan) {
@@ -2417,7 +2485,7 @@ function kopZetten(meld) {
   kop.innerHTML = meld ? esc(I18N.t ? I18N.t('Meldingen') : 'Meldingen') : esc(weerKop());
 }
 document.addEventListener('click', e => {
-  const k = e.target.closest && e.target.closest('.kaart.weer'); if (!k || !k.querySelector('#meldingen') || e.target.closest('.mld') || !MELDINGEN.length) return;
+  const k = e.target.closest && e.target.closest('.kaart.weer'); if (!k || !k.querySelector('#meldingen') || e.target.closest('.mld') || !MELDINGEN.length || MELD_POPUP) return;
   meldingWissel(!MELDING_STAND);
   clearInterval(MELDING_TIMER); MELDING_TIMER = setInterval(() => meldingWissel(!MELDING_STAND), 10000);   // opnieuw 10 s vanaf de tik
 });
@@ -2639,7 +2707,8 @@ function bijwerken(s) {
   KLOKPLEK = ((s.uiterlijk || {}).klokplek) || 'vak';
   LAATST = s;
   tabsTekenen(s);
-  const sleutel = PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + SNEEUW() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + WEERPLEK + KLOKPLEK + agendaAan() + ((s.uiterlijk || {}).agendavolgorde || '') + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
+  NIEUWS_AAN = !!(s.nieuws && s.nieuws.status !== 'uit'); MELD_POPUP = (s.uiterlijk || {}).melding_popup === true;
+  const sleutel = NIEUWS_AAN + PAGINA + s.tegels.join(',') + V + SCENEKEUZE + JSON.stringify(AUTO) + JSON.stringify(TEK) + JSON.stringify(((s.uiterlijk || {}).meter || {}).kleuren || {}) + heeftAccu() + SNEEUW() + METERS.map(m => m.id + m.naam + m.soort).join(',') + SPELERS.length + WEER_AAN + WEERPLEK + KLOKPLEK + agendaAan() + ((s.uiterlijk || {}).agendavolgorde || '') + (HOOFDCAM ? HOOFDCAM.id + HOOFDCAM.naam : '');
   if (sleutel !== opbouw) { opbouw = sleutel; opbouwen(s.tegels); }
   weerTekenen(s.weer); sonosTekenen(); klokTekenen();
 
