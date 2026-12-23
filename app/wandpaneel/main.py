@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.16.0"
+VERSIE = "2.17.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1878,6 +1878,15 @@ async def bambu_beeld():
     except Exception as e:                      # noqa: BLE001
         raise HTTPException(502, f"Printer: {e}")
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/bambu/klaar.jpg")
+def bambu_klaar_foto():
+    """Camerabeeld van de printer van kort nadat de laatste print klaar (of mislukt) was."""
+    b = verzamelaar.bronnen.get("bambu")
+    if not b or not getattr(b, "klaar_foto", None):
+        raise HTTPException(404, "Geen foto")
+    return Response(b.klaar_foto, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/zeromouse/{eid}/foto.jpg")

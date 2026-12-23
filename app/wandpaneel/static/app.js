@@ -2387,7 +2387,7 @@ function meldingenZoeken(s) {
     BAMBU_KLAAR[sl] = bb.klaar_tijd * 1000;
     if (nu - BAMBU_KLAAR[sl] < 2 * 3600000)
       uit.push({t: BAMBU_KLAAR[sl], id: sl + ':' + BAMBU_KLAAR[sl], ico: 'printer', kleur: bb.code === 'FAILED' ? '#ff453a' : '#30d158',
-        tekst: bb.code === 'FAILED' ? 'Print mislukt' : 'Print klaar', sub: (bb.bestand || '') + ' · om ' + klokTijd(BAMBU_KLAAR[sl])});
+        tekst: bb.code === 'FAILED' ? 'Print mislukt' : 'Print klaar', sub: (bb.bestand || '') + ' · om ' + klokTijd(BAMBU_KLAAR[sl]) + (bb.klaar_foto ? ' · tik voor foto' : '')});
   }
   // kat binnengekomen (een uur lang): Sure Petcare bepaalt of de kat binnen is (ZeroMOUSE ziet ook een kat die alleen voor het luik zit);
   // heeft ZeroMOUSE rond dat moment een foto gemaakt, dan is die met een tik te zien
@@ -2452,6 +2452,8 @@ function mldKlik(r, ev) {
   if (m && m.id.startsWith('gezicht:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // bekend persoon: foto van dat moment
     const t = m.id.split(':').pop();
     belTonen({terug: {id: t, foto: '/api/gezicht/' + encodeURIComponent(t) + '/foto.jpg', titel: m.tekst}, naam: String(m.sub).split(' · ')[0], tijd: m.t / 1000}); return false; }
+  if (m && m.id.startsWith('bambu:') && /tik voor foto/.test(m.sub || '') && !ev.target.closest('.mld-x')) {   // printer klaar: camerabeeld van dat moment
+    belTonen({terug: {id: 'bambu', foto: '/api/bambu/klaar.jpg?t=' + m.t, titel: m.tekst}, naam: (LAATST && LAATST.bambu && LAATST.bambu.naam) || '3D-printer', tijd: m.t / 1000}); return false; }
   if (!ev.target.closest('.mld-x')) return false;          // alleen het kruisje haalt een melding weg
   MELDING_WEG.add(r.dataset.id);
   fetch('/api/meldingen/weg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: r.dataset.id})}).catch(() => {});   // ook op de andere schermen weg

@@ -68,6 +68,7 @@ class Bambu(Bron):
         self.naam_printer = None
         self.vorige_code = None                            # om het moment van klaar/mislukt zelf te zien
         self.klaar_tijd = None                             # epoch waarop een print (die we zagen lopen) klaar of mislukt was
+        self.klaar_foto = None                             # camerabeeld kort na klaar/mislukt (voor bij de melding)
 
     async def _vinden(self):
         if self.cfg.get("host") and self.cfg.get("serie"):
@@ -131,6 +132,8 @@ class Bambu(Bron):
         # alleen een melding als de printer hier van printen naar klaar/mislukt ging (niet als hij al uren op klaar staat)
         if code in ("FINISH", "FAILED") and self.vorige_code in ("RUNNING", "PAUSE", "PREPARE", "SLICING"):
             self.klaar_tijd = int(time.time())
+            self.klaar_foto = None
+            asyncio.create_task(self._klaar_foto(self.klaar_tijd))
         elif code not in ("FINISH", "FAILED"):
             self.klaar_tijd = None
         if code:
@@ -149,9 +152,21 @@ class Bambu(Bron):
             "laag": s.get("layer_num"), "lagen": s.get("total_layer_num"),
             "spuitkop": s.get("nozzle_temper"), "spuitkop_doel": s.get("nozzle_target_temper"),
             "bed": s.get("bed_temper"), "bed_doel": s.get("bed_target_temper"),
-            "printfout": s.get("print_error") or 0, "klaar_tijd": self.klaar_tijd,
+            "printfout": s.get("print_error") or 0, "klaar_tijd": self.klaar_tijd, "klaar_foto": bool(self.klaar_foto),
             "ams": trays, "bijgewerkt": int(self.laatst), "verbonden": time.time() - self.laatst < 300,
         }
+
+    async def _klaar_foto(self, t):
+        """Kort na het einde van een print een camerabeeld bewaren (de spuitkop is dan weg van het werkstuk)."""
+        for wacht in (20, 40, 60):
+            await asyncio.sleep(wacht)
+            if self.klaar_tijd != t:
+                return
+            try:
+                self.klaar_foto = await self.beeld()
+                return
+            except Exception as e:                       # noqa: BLE001 – nog een keer proberen
+                log.info("geen beeld na print: %s", e)
 
     async def beeld(self):
         """Eén camerabeeld (JPEG) via poort 6000 (P1/A1): aanmelden met bblp + toegangscode, eerste frame lezen."""
