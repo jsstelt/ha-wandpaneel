@@ -157,7 +157,7 @@ h2::after{border-color:rgba(255,255,255,.75)}
   /* liggende tablet met scèneknoppen eronder: lucht bovenin de tekening wegsnijden en de ringen kleiner, zodat alles past */
   @media (max-height:900px){
   body:has(#scenebalk .sceneknop) .scenekader{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--rand)}
-  body:has(#scenebalk .sceneknop) .scenekader>.scene{margin-top:-5.5%;border:0;border-radius:0}
+  body:has(#scenebalk .sceneknop) .scenekader>.scene{border:0;border-radius:0}
   body:has(#scenebalk .sceneknop) .vmeter.ringen{padding:8px 12px;gap:6px}
   body:not(.tablet):has(#scenebalk .sceneknop) .ring svg,body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst{max-width:92px}
   body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst b{font-size:clamp(22px,2.6vw,28px)}
@@ -814,11 +814,12 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 .meldvak #meldingen{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;scrollbar-width:none}
 .meldvak #meldingen::-webkit-scrollbar{display:none}
 @media (min-width:900px){
-  /* agenda zo groot als de afspraken (hooguit 4), de meldingen krijgen de rest */
-  .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda{flex:0 0 auto;min-height:0}
+  /* muziek altijd even groot; de agenda (hooguit 5 afspraken) krijgt de ruimte die overblijft;
+     bij veel afspraken krimpen de meldingen (en scrollen) */
+  .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda{flex:1 0 auto;min-height:0}
   .ov-rechts:has(.meldvak:not([hidden])) .weer.agenda .wisselvak{flex:none;max-height:none}
-  .ov-rechts .meldvak{flex:0 0 auto;min-height:0;display:flex;flex-direction:column}
-  .ov-rechts:has(.meldvak:not([hidden])) .sonos{flex:1 1 auto;min-height:0}
+  .ov-rechts .meldvak{flex:0 1 auto;min-height:96px;display:flex;flex-direction:column}
+  .ov-rechts:has(.meldvak:not([hidden])) .sonos{flex:none}
   .ov-rechts .meldvak #meldingen{gap:4px}
   .ov-rechts .meldvak #meldingen{max-height:none;flex:1 1 auto;min-height:0}
 }

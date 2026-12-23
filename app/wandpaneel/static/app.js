@@ -2243,7 +2243,7 @@ function agendaTekenen(a) {
   AGENDA_KOP = 'Agenda' + (dagnaam ? ' · ' + (I18N.t ? I18N.t(dagnaam) : dagnaam) : '');
   if (!a.items) { el.innerHTML = `<div class="sub">${a.status === 'fout' ? esc(a.fout || 'Agenda niet bereikbaar') : 'Agenda laden…'}</div>`; return; }
   if (!k) { el.innerHTML = '<div class="sub">Geen afspraken de komende tijd</div>'; return; }
-  const nu = Date.now() / 1000, max = KLOK_TEK ? 3 : 4;   // klok in de tekening: 3 afspraken, de rest is voor de meldingen
+  const nu = Date.now() / 1000, max = 5;   // hooguit 5 afspraken; de meldingen eronder krimpen dan
   // volgorde (Instellingen → Uiterlijk): standaard de laatste bovenaan, of de eerstvolgende bovenaan
   const eerst = ((LAATST && LAATST.uiterlijk) || {}).agendavolgorde === 'eerst';
   const lijst = k.lijst.slice().sort((a, b) => (eerst ? a.begin - b.begin : b.begin - a.begin) || a.hele_dag - b.hele_dag);
