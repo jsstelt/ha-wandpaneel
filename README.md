@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.11.0: overzicht: ringenvak zo hoog als de ringen met grotere en kortere namen (Gas, Water, Zelfvoorzienend), de tekening krijgt de rest van de hoogte; aparte meldingsinstelling voor bekende personen bij de voordeur.
 - v2.10.0: overzicht: muziekvak altijd even groot, de agenda (hooguit 5 afspraken) krijgt de overgebleven hoogte en de meldingen krimpen bij veel afspraken; tekening niet meer bijgesneden, ringenvak lager.
 - v2.09.0: knoppen Dag/Week/Maand/Jaar en "‹ Vandaag ›" op alle energiekaarten even groot als bij Zon, accu en net, met Vandaag rechts.
 - v2.08.0: DHL-pakketten die onderweg zijn krijgen een geel icoon; favorieten zonder afbeelding tonen een nette muziektegel.

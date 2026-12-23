@@ -975,7 +975,9 @@ function ringMaat() {
   const n = k.querySelectorAll('.ring').length; if (!n) return;
   const cs = getComputedStyle(k), kol = cs.gridTemplateColumns.split(' ').map(parseFloat).filter(x => x > 0), rijen = Math.ceil(n / Math.max(1, kol.length));
   const h = k.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (rijen - 1) * (parseFloat(cs.rowGap) || 0);
-  const m = Math.round(Math.max(56, Math.min(170, h / rijen - 40, kol[0] || 120))) + 'px';
+  // liggend (tekening links): het ringenvak is zo hoog als de ringen, dus de maat alleen uit de kolombreedte
+  const m = Math.round(matchMedia('(min-width:900px)').matches && k.closest('.ov-links') ? Math.max(56, Math.min(130, kol[0] || 120))
+    : Math.max(56, Math.min(170, h / rijen - 40, kol[0] || 120))) + 'px';
   if (k.style.getPropertyValue('--ring') !== m) k.style.setProperty('--ring', m);
 }
 addEventListener('resize', ovVullen); setInterval(ovVullen, 2000);
@@ -2788,9 +2790,9 @@ function meterTekenen(s) {
     c.net && net != null && ['net', terug ? 'Teruglevering' : 'Verbruik', terug ? K('terug') : K('net'), Math.abs(net) / max,
       ...(Math.abs(net) >= 1000 ? [getal(Math.abs(net) / 1000, 1), 'kW'] : [Math.round(Math.abs(net)), 'W'])],
     c.accu && w.accu_soc != null && ['accu', 'Accu', K('accu'), w.accu_soc / 100, Math.round(w.accu_soc), '%'],
-    zelfW != null && ['zelf', zelfNaam.replace(' · ', '\n'), K('zelf'), zelfW / 100, zelfW, '%'],
-    c.gas && w.gas != null && ['gas', 'Gas vandaag', K('gas'), (gasV || 0) / (+c.gas_max || 5), gasV == null ? '–' : getal(gasV, 2), 'm³'],
-    c.water && water && ['water', 'Water vandaag', K('water'), ((waterV || 0) * 1000) / (+c.water_max || 500), waterV == null ? '–' : Math.round(waterV * 1000), 'L'],
+    zelfW != null && ['zelf', 'Zelfvoorzienend', K('zelf'), zelfW / 100, zelfW, '%'],
+    c.gas && w.gas != null && ['gas', 'Gas', K('gas'), (gasV || 0) / (+c.gas_max || 5), gasV == null ? '–' : getal(gasV, 2), 'm³'],
+    c.water && water && ['water', 'Water', K('water'), ((waterV || 0) * 1000) / (+c.water_max || 500), waterV == null ? '–' : Math.round(waterV * 1000), 'L'],
   ].filter(Boolean);
   const sl = 'c:' + ringen.map(r => r[0]).join(',') + zp;
   if (el.dataset.sl !== sl) {
@@ -2804,7 +2806,7 @@ function meterTekenen(s) {
     r.style.setProperty('--kl', kleur);
     r.querySelector('.boog').style.strokeDashoffset = (RING_C * (1 - Math.max(0, Math.min(1, frac || 0)))).toFixed(1);
     r.querySelector('.ring-tekst b').textContent = waarde; r.querySelector('.ring-tekst span').textContent = eenheid;
-    r.querySelector('.ring-naam').textContent = naam; r.title = id === 'zelf' ? zelfSinds : '';
+    r.querySelector('.ring-naam').textContent = naam; r.title = id === 'zelf' ? [zelfNaam, zelfSinds].filter(Boolean).join(' · ') : id === 'gas' || id === 'water' ? naam + ' vandaag' : '';
   }
   ringMaat();
 }

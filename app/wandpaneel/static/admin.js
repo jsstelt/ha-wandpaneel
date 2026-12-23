@@ -1143,6 +1143,7 @@ for (const [id, wissen] of [['au-thuis', false], ['au-thuis-weg', true]]) {
 const MELDINGSOORTEN = [
   ['deurbel', 'Aangebeld', 'EZVIZ: tik op de melding voor de foto van de camera bij de voordeur'],
   ['lijn', 'Iemand bij de voordeur', 'Camera Voordeur: iemand loopt over de lijn (lijndetectie op de camera); tik voor de foto'],
+  ['gezicht', 'Bekende persoon bij de voordeur', 'Gezichtsherkenning: iemand die je hebt ingeleerd, met naam (bijv. Joost bij de voordeur)'],
   ['nas', 'NAS', 'Synology: volume bijna vol, schijf of opslag niet in orde, back-up mislukt, te warm'],
   ['kat', 'Kat binnen', 'Sure Petcare: een huisdier komt binnen'],
   ['roborock', 'Stofzuiger klaar', 'Roborock is klaar met zuigen'],

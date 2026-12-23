@@ -162,7 +162,7 @@ h2::after{border-color:rgba(255,255,255,.75)}
   body:not(.tablet):has(#scenebalk .sceneknop) .ring svg,body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst{max-width:92px}
   body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst b{font-size:clamp(22px,2.6vw,28px)}
   body:not(.tablet):has(#scenebalk .sceneknop) .ring-tekst span{font-size:13px;margin-top:2px}
-  body:has(#scenebalk .sceneknop) .ring-naam{font-size:12px;margin-top:4px}
+  body:not(.tablet):has(#scenebalk .sceneknop) .ring-naam{font-size:12px;margin-top:4px}
   }
   /* rechterkolom nooit hoger dan de tekening links (iPad liggend): de agenda/meldingen krimpen en scrollen */
   .overzicht:has(.ov-links .scene)>.ov-rechts{height:0;min-height:100%}
@@ -559,6 +559,14 @@ body.tablet .ov-links>.meterblok>.vmeter.ringen{min-height:150px;align-items:cen
 body.tablet .vmeter.ringen .ring svg,body.tablet .vmeter.ringen .ring-tekst{max-width:var(--ring,92px)}
 body.tablet .vmeter.ringen .ring-tekst b{font-size:clamp(20px,calc(var(--ring,92px) * .27),44px)}
 body.tablet .vmeter.ringen .ring-tekst span{font-size:clamp(12px,calc(var(--ring,92px) * .12),18px)}
+/* tablet liggend: de tekening hoger (zijkanten hooguit ± 6 % bijgesneden, zodat Zon en Net leesbaar blijven), het ringenvak lager */
+@media (min-width:900px){
+  body.tablet .ov-links{container-type:inline-size}
+  body.tablet .ov-links>.meterblok>.vmeter.ringen{min-height:0;padding:12px}
+  body.tablet .vmeter.ringen .ring-naam{font-size:15px;opacity:.85}
+  body.tablet .ov-links>.scenekader{flex:none;height:max(56.25cqw,min(63cqw,100vh - 340px));overflow:hidden;border-radius:22px}
+  body.tablet .ov-links>.scenekader>.scene{height:100%;width:auto;max-width:none;aspect-ratio:16/9;left:50%;transform:translateX(-50%)}
+}
 .vmeter.lijnen{display:flex;flex-direction:column;gap:6px;padding:10px 14px}
 .vm-lijn .vm-kop{margin-bottom:3px}
 .vm-lijn .vm-w{font-size:18px}

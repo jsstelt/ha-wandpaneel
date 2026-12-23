@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.10.0"
+VERSIE = "2.11.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1680,6 +1680,8 @@ def _gezicht_melden(herkend, waar):
     import time as _t
     if not herkend or gezichten.cfg.get("melding", True) is False:
         return
+    if ((cfg.get("uiterlijk") or {}).get("meldingen") or {}).get("gezicht") is False:
+        return                                          # uitgezet bij Instellingen → Meldingen
     log_ = _meldinglog()
     nu = int(_t.time())
     for naam in herkend:
