@@ -1802,12 +1802,41 @@ function overigPagina(s) {
   const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
   // blokken; met de knop Volgorde te verschuiven (lijst "overig", opgeslagen op de server)
   const blokken = volgordeToepassen('overig', [
-    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'nas', h: nasKaart(s)}, {id: 'picnic', h: picnicKaart(s)}, {id: 'dhl', h: dhlKaart(s)},
+    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'nas', h: nasKaart(s)}, {id: 'picnic', h: picnicKaart(s)}, {id: 'dhl', h: dhlKaart(s)}, {id: 'nieuws', h: nieuwsKaart(s)},
     {id: 'stofzuigers', h: rr ? '<h2>Stofzuigers</h2>' + stofzuigerPagina(s) : '', breed: true}].filter(b => b.h));
   const h = blokken.map(b => `<section class="ov-blok${b.breed ? ' breed' : ''}" data-vk="${b.id}">${b.h}</section>`).join('');
   if (h) return `<div class="ov-raster" data-vl="overig">${h}</div>`;
   return h || leeg('Nog geen gegevens van de auto.');
 }
+// Nieuws (NU.nl): de laatste berichten; tik voor de foto en de samenvatting
+let NIEUWS = [];
+const nuGeleden = t => { if (!t) return ''; const m = Math.round((Date.now() / 1000 - t) / 60);
+  return m < 1 ? 'zojuist' : m < 60 ? m + ' min geleden' : m < 24 * 60 ? Math.floor(m / 60) + ' uur geleden' : klokTijd(t * 1000); };
+const nuRubriek = r => { r = String(r || '').replace(/-/g, ' '); return r.charAt(0).toUpperCase() + r.slice(1); };
+const nuFoto = (u, maat) => String(u || '').replace('_sqr256/', '_' + maat + '/');
+function nieuwsKaart(s) {
+  const p = s.nieuws; if (!p || p.status === 'uit') return '';
+  const l = p.berichten || [];
+  if (!l.length) return '<h2>Nieuws</h2>' + leeg(p.status === 'fout' ? 'NU.nl: ' + esc(p.fout) : 'Nieuws laden…');
+  NIEUWS = l;
+  return `<h2>Nieuws <small class="nu-bron">NU.nl${p.rubriek && p.rubriek !== 'Algemeen' ? ' · ' + esc(p.rubriek) : ''}</small></h2><div class="kaart nu-lijst">${l.slice(0, 6).map((x, i) =>
+    `<button type="button" class="nu-rij" data-nieuws="${i}">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+      <span><b>${esc(x.titel)}</b><small>${esc([nuRubriek(x.rubriek), nuGeleden(x.tijd)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`;
+}
+function nieuwsTonen(x) {
+  document.getElementById('nulaag')?.remove();
+  const el = document.createElement('div'); el.id = 'nulaag';
+  el.innerHTML = `<div class="nu-venster">${x.foto ? `<img src="${esc(nuFoto(x.foto, 'sqr512'))}" alt="">` : ''}<div class="nu-inhoud">
+    <small>${esc(['NU.nl', nuRubriek(x.rubriek), nuGeleden(x.tijd)].filter(Boolean).join(' · '))}</small><h3>${esc(x.titel)}</h3><p>${esc(x.tekst)}</p>
+    <span class="sub">Tik om te sluiten</span></div></div>`;
+  el.onclick = () => el.remove();
+  document.body.appendChild(el);
+  setTimeout(() => el.isConnected && el.remove(), 120000);
+}
+document.addEventListener('click', e => {
+  const k = e.target.closest && e.target.closest('[data-nieuws]'); if (!k) return;
+  const x = NIEUWS[+k.dataset.nieuws]; if (x) nieuwsTonen(x);
+});
 // DHL: pakketten die onderweg zijn (Mijn DHL)
 const DHL_STAND = {bezorger: 'Bij de bezorger', onderweg: 'Onderweg', aangemeld: 'Aangemeld', afhalen: 'Ligt klaar om af te halen', bezorgd: 'Bezorgd'};
 function dhlKaart(s) {

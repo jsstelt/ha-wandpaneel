@@ -28,6 +28,7 @@ const PLUGINS = [
   ['surepet', 'Sure Petcare', 'Kattenluik (SureFlap): wie is binnen of buiten · cloud'],
   ['picnic', 'Picnic', 'Boodschappen: volgende bezorging en wanneer de bezorger er bijna is · cloud'],
   ['dhl', 'DHL', 'Pakketten die onderweg zijn (Mijn DHL) · cloud'],
+  ['nieuws', 'NU.nl', 'Het laatste nieuws, met foto en korte samenvatting · zonder account'],
   ['roborock', 'Roborock', 'Robotstofzuigers · lokaal of cloud'],
   ['auto', 'Skoda en Volkswagen', 'Accu en bereik van de auto · cloud'],
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
@@ -433,7 +434,7 @@ async function laden() {
   roborockTekenen(d.bronnen.roborock);
   autoKoppelingTekenen(d.bronnen.auto);
   ezvizTekenen(d.bronnen.ezviz);
-  spTekenen(d.bronnen.surepet); pcTekenen(d.bronnen.picnic); dhlTekenen(d.bronnen.dhl); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
+  spTekenen(d.bronnen.surepet); pcTekenen(d.bronnen.picnic); dhlTekenen(d.bronnen.dhl); nuTekenen(d.bronnen.nieuws); xsTekenen(d.bronnen.xsense); agTekenen(d.bronnen.agenda); zmTekenen(d.bronnen.zeromouse); bbTekenen(d.bronnen.bambu);
   camTekenen(d.bronnen.cameras);
   meterStatus = (d.bronnen.meters && d.bronnen.meters.waarden) || {};
   meters = (cfg.bronnen.meters && cfg.bronnen.meters.lijst || []).map(m => ({...m}));
@@ -483,6 +484,7 @@ $('#opslaan').onclick = async () => {
       xsense: {aan: PLUGIN_AAN.xsense, email: $('#xs-email').value.trim(), password: $('#xs-pw').value || '__ingevuld__'},
       surepet: {aan: PLUGIN_AAN.surepet, email: $('#sp-email').value.trim(), password: $('#sp-pw').value || '__ingevuld__'},
       dhl: {aan: PLUGIN_AAN.dhl, email: $('#dhl-email').value.trim(), password: $('#dhl-pw').value || '__ingevuld__'},
+      nieuws: {aan: PLUGIN_AAN.nieuws, rubriek: $('#nu-rubriek').value},
       picnic: {aan: PLUGIN_AAN.picnic, email: $('#pc-email').value.trim(), password: $('#pc-pw').value || '__ingevuld__'},
       ezviz: {aan: PLUGIN_AAN.ezviz, email: $('#ez-email').value.trim(), verificatiecode: $('#ez-vcode').value || '__ingevuld__', camera: $('#ez-camera').value},
       auto: {aan: PLUGIN_AAN.auto, api_key: $('#au-key').value || '__ingevuld__', vins: $('#au-vin').value.trim().toUpperCase(),
@@ -968,6 +970,11 @@ function spTekenen(st) {
   const e = cfg.bronnen.surepet || {};
   $('#sp-email').value = e.email || ''; $('#sp-pw').value = ''; $('#sp-pw').placeholder = e.password ? 'ingevuld' : 'vereist';
   $('#st-sp').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {huisdieren: (st.waarden.dieren || []).map(p => p.naam + (p.binnen === true ? ' (binnen)' : p.binnen === false ? ' (buiten)' : '')), apparaten: (st.waarden.luiken || []).map(l => l.naam + (l.accu != null ? ' · accu ' + l.accu + ' %' : ''))} : {}}) : '';
+}
+function nuTekenen(st) {
+  const e = cfg.bronnen.nieuws || {};
+  $('#nu-rubriek').value = e.rubriek || 'Algemeen';
+  $('#st-nu').innerHTML = st ? statusHtml({...st, waarden: st.ok ? {rubriek: st.waarden.rubriek, berichten: (st.waarden.berichten || []).length + ', laatste: ' + ((st.waarden.berichten || [])[0] || {}).titel} : {}}) : '';
 }
 function dhlTekenen(st) {
   const e = cfg.bronnen.dhl || {};

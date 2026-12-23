@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=2.11.0">
-<link rel="stylesheet" href="/static/style.css?v=2.11.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=2.12.0">
+<link rel="stylesheet" href="/static/style.css?v=2.12.0">
 </head>
 <body>
 <div class="admin">
@@ -369,6 +369,17 @@
     <p class="voet">Pakketten die naar je onderweg zijn, via je account op Mijn DHL (my.dhlecommerce.nl); alleen lezen. Vul je account in en tik op <b>Bewaar</b>. Het paneel kijkt elke 45 minuten, elk kwartier als er een pakket bij de bezorger is, en 's nachts niet. Is een pakket bij de bezorger of bezorgd, dan komt er een melding op het dashboard. DHL heeft hier geen officiële koppeling voor, dus dit kan stoppen als zij hun site veranderen.</p>
     </section>
 
+    <section data-plugin="nieuws">
+    <h2>NU.nl</h2>
+    <div class="card">
+      <div class="rij"><label for="nu-rubriek">Rubriek</label><select id="nu-rubriek">
+        <option>Algemeen</option><option>Binnenland</option><option>Buitenland</option><option>Politiek</option><option>Economie</option><option>Sport</option><option>Tech</option><option>Wetenschap</option><option>Gezondheid</option><option>Klimaat</option><option>Opmerkelijk</option><option>Entertainment</option><option>Achterklap</option>
+      </select></div>
+      <div id="st-nu"></div>
+    </div>
+    <p class="voet">Het laatste nieuws van NU.nl via hun openbare RSS-feed; geen account nodig. Het paneel haalt elke 10 minuten de nieuwste berichten op. Ze staan bij <b>Overig</b>; tik op een bericht voor de foto en de korte samenvatting.</p>
+    </section>
+
     <section data-plugin="xsense">
     <h2>X-Sense</h2>
     <div class="card">
@@ -520,8 +531,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=2.11.0"></script>
-<script src="/static/admin.js?v=2.11.0"></script>
-<script src="/static/automatisering.js?v=2.11.0"></script>
+<script src="/static/i18n.js?v=2.12.0"></script>
+<script src="/static/admin.js?v=2.12.0"></script>
+<script src="/static/automatisering.js?v=2.12.0"></script>
 </body>
 </html>

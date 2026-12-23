@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.11.0"
+VERSIE = "2.12.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -894,6 +894,7 @@ def state():
         "zeromouse": _adax_achtig("zeromouse"),
         "picnic": _adax_achtig("picnic"),
         "dhl": _adax_achtig("dhl"),
+        "nieuws": _adax_achtig("nieuws"),
         "bambu": _adax_achtig("bambu"),
         "tv": _adax_achtig("tv"),
         "accusturing": {k: (cfg.get("accusturing") or {}).get(k) for k in ("aan", "laden", "ontladen", "max_laden", "max_ontladen")} | sturing.status

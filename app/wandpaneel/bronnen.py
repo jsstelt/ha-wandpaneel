@@ -417,6 +417,9 @@ def _maak(naam, bcfg, cfg):
     if naam == "dhl":
         from .dhl import DHL
         return DHL(bcfg)
+    if naam == "nieuws":
+        from .nieuws import Nieuws
+        return Nieuws(bcfg)
     if naam == "picnic":
         from . import config
         from .picnic import Picnic
