@@ -589,11 +589,45 @@ function tabsTekenen(s) {
   const html = zicht.map(p => `<button type="button" data-p="${p.id}" class="${p.id === PAGINA ? 'actief' : ''}">${icoon(p.ico, p.kleur)}<b>${p.naam}</b></button>`).join('');
   if (tabsHtml !== html) $('#tabs').innerHTML = tabsHtml = html;
 }
-$('#tabs').onclick = e => {
-  const b = e.target.closest('[data-p]'); if (!b || b.dataset.p === PAGINA) return;
-  PAGINA = b.dataset.p; localStorage.setItem('pagina', PAGINA); history.replaceState(null, '', '#' + PAGINA);
+function naarPagina(id) {
+  if (id === PAGINA) return;
+  PAGINA = id; localStorage.setItem('pagina', PAGINA); history.replaceState(null, '', '#' + PAGINA);
   opbouw = ''; if (LAATST) bijwerken(LAATST);
-};
+  const balk = $('#tabs'), b = balk.querySelector('.actief');      // gekozen tab in beeld schuiven (smal scherm)
+  if (b) balk.scrollLeft = b.offsetLeft - (balk.clientWidth - b.offsetWidth) / 2;
+}
+$('#tabs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) naarPagina(b.dataset.p); };
+// naar links of rechts vegen = volgende of vorige pagina. Niet op schuifjes, grafieken, kaartjes en rijen die zelf
+// opzij schuiven, en niet vanaf de rand van het scherm (daar veegt Safari zelf terug)
+let VEEG = null;
+const POPUP = '#camgroot,#codeklavier,#favkeuze,#nulaag';
+$('#inhoud').addEventListener('touchstart', e => {
+  VEEG = null;
+  const t = e.touches[0];
+  if (e.touches.length !== 1 || ORDENEN || HUE_EDIT || t.clientX < 24 || t.clientX > innerWidth - 24) return;
+  if (e.target.closest('input,select,textarea,iframe,.tikgraf,.prijsgrafiek')) return;
+  for (let n = e.target; n && n.id !== 'inhoud'; n = n.parentElement)
+    if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;
+  VEEG = {x: t.clientX, y: t.clientY, t: Date.now()};
+}, {passive: true});
+$('#inhoud').addEventListener('touchcancel', () => { VEEG = null; });
+$('#inhoud').addEventListener('touchend', e => {
+  const v = VEEG; VEEG = null; if (!v || document.querySelector(POPUP)) return;
+  const t = e.changedTouches[0], dx = t.clientX - v.x, dy = t.clientY - v.y;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - v.t > 800) return;
+  const ids = [...document.querySelectorAll('#tabs [data-p]')].map(b => b.dataset.p), i = ids.indexOf(PAGINA) + (dx < 0 ? 1 : -1);
+  if (ids[i]) { if (e.cancelable) e.preventDefault(); naarPagina(ids[i]); scrollTo(0, 0); }
+});
+// vanzelf terug naar het overzicht na een tijd niets doen (Instellingen → Uiterlijk; 0 = uit)
+let AANGERAAKT = Date.now();
+for (const n of ['pointerdown', 'touchmove', 'wheel', 'scroll', 'keydown', 'input'])
+  addEventListener(n, () => { AANGERAAKT = Date.now(); }, {passive: true, capture: true});
+setInterval(() => {
+  const na = +((LAATST && LAATST.uiterlijk) || {}).terug_na || 0;
+  if (!na || PAGINA === 'overzicht') return;
+  if (ORDENEN || HUE_EDIT || document.querySelector(POPUP)) { AANGERAAKT = Date.now(); return; }   // bv. camera groot in beeld
+  if (Date.now() - AANGERAAKT >= na * 1000) { naarPagina('overzicht'); scrollTo(0, 0); }
+}, 1000);
 
 const kwh = v => v == null ? '–' : getal(v, 1) + ' kWh';
 const stat = (lab, val, sub = '') => `<div class="stat"><span>${lab}</span><b>${val}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
@@ -1529,13 +1563,25 @@ function huePagina(s) {
         ${pijl('lamp', l.id, -1, 'Eerder', li === 0)}${pijl('lamp', l.id, 1, 'Later', li === k.lampen.length - 1)}</div>`; }).join('');
     return `<div class="kaart huekaart">${kop}${schuif}<div class="lamplijst">${lampen}</div></div>`; }).join('')}</div>`;   // schakelaars: bij Instellingen → Automatisering → Hue-schakelaars
 }
-// Hue-schakelaars: laatst ingedrukte knop en batterij (gebruik ze bij Instellingen → Automatisering)
+// Hue-schakelaars: wat elke knop doet (uit de Hue-app; "paneel" = Instellingen → Automatisering), laatst gebruikt en batterij
+const hueModel = m => { const n = m === "ZGPSWITCH" ? "Tap" : m === "RDM002" ? "Tap dial" : m === "ROM001" ? "Smart button" : /^RWL/.test(m) ? "Dimmer" : /^RDM/.test(m) ? "Wandschakelaar" : ""; return n ? n + " · " : ""; };
+function hueKnoppen(x) {
+  const f = x.functies || {knoppen: {}}, dim = /^RWL/.test(x.model), namen = {1: 'Aan', 2: 'Feller', 3: 'Zwakker', 4: 'Uit'};
+  const rijen = [];
+  for (let n = 1; n <= (x.knoppen || 1); n++) {
+    const k = f.knoppen[n] || {}, p = (x.paneel || []).some(q => q.knop === '*' || q.knop === String(n));
+    if (n > 1 && !k.kort && !k.lang && !p && x.knoppen === 2) continue;       // wandmodule met maar één aangesloten knop
+    rijen.push(`<div class="hk-rij"><i>${n}</i><div>${dim ? `<small class="sub">${namen[n]}</small>` : ''}${k.kort ? `<span>${esc(k.kort)}</span>` : ''}${k.lang && k.lang !== k.kort ? `<span><small class="sub">Lang:</small> ${esc(k.lang)}</span>` : ''}${p ? '<span class="hk-paneel">Ingesteld in het paneel</span>' : ''}${!k.kort && !k.lang && !p ? '<span class="sub">Geen functie</span>' : ''}</div></div>`);
+  }
+  if (f.draaien) rijen.push(`<div class="hk-rij"><i>↻</i><div><span>${esc(f.draaien)}</span></div></div>`);
+  return `<div class="hk">${rijen.join('')}</div>`;
+}
 function hueSchakelaars(h) {
   const sw = h.schakelaars || []; if (!sw.length) return '';
   const wanneer = t => { if (!t) return 'nog niet gebruikt'; const d = new Date(t + 'Z');
     return (Date.now() - d < 86400000 ? klokTijd(d) : d.toLocaleDateString(I18N.taal === 'en' ? 'en-GB' : 'nl-NL', {day: 'numeric', month: 'short'}) + ' ' + klokTijd(d)); };
-  return `<h2>Schakelaars</h2><div class="kaarten">${sw.map(x => `<div class="kaart"><div class="kaartrij">${icoon('schakel', x.bereikbaar === false ? '#8e8e93' : '#ff9f0a')}
-    <div><b>${esc(x.naam)}</b><div class="sub">${x.knop && x.tijd ? `knop ${x.knop}${x.druk === 'lang' ? ' (lang)' : ''} · ` : ''}${wanneer(x.tijd)}${x.accu != null ? ` · batterij ${x.accu}%` : ''}</div></div></div></div>`).join('')}</div>`;
+  return `<h2>Hue-schakelaars</h2><div class="kaarten">${sw.map(x => `<div class="kaart"><div class="kaartrij">${icoon('schakel', x.bereikbaar === false ? '#8e8e93' : '#ff9f0a')}
+    <div><b>${esc(x.naam)}</b><div class="sub">${hueModel(x.model)}${x.knop && x.tijd ? `knop ${x.knop}${x.druk === 'lang' ? ' (lang)' : ''} · ` : ''}${wanneer(x.tijd)}${x.accu != null ? ` · batterij ${x.accu}%` : ''}</div></div></div>${hueKnoppen(x)}</div>`).join('')}</div>`;
 }
 
 
@@ -2088,7 +2134,7 @@ function stofzuigerPagina(s) {
 // verlichting: Hue-lampen plus de schakelaars van Jablotron
 function verlichtingPagina(s) {
   const hue = s.hue && s.hue.status !== 'uit', jb = jbSchakelaarsHtml(s) + tapoStekkersHtml(s);
-  return (hue || !jb ? huePagina(s) : '') + jb;
+  return (hue || !jb ? huePagina(s) : '') + jb + (hue && !HUE_EDIT ? hueSchakelaars(s.hue) : '');
 }
 // Tapo-stekkers (meestal lampen of de kerstboom) ook bij Verlichting; dezelfde knop als bij HomeWizard → Stekkers
 const tapoStekkers = s => (s.meters || []).filter(m => m.merk === 'tapo');
@@ -2223,6 +2269,7 @@ $('#inhoud').addEventListener('change', e => {
   post('/api/tv/app', {waarde: e.target.value}); e.target.value = '';
 });
 addEventListener('pointerup', () => { druk = false; });
+addEventListener('pointercancel', () => { druk = false; });   // schuif aangeraakt maar het werd scrollen
 $('#inhoud').addEventListener('click', e => {
   const pp = e.target.closest('[data-hue-pop],[data-hue-popg]');
   if (pp && !HUE_EDIT && !DEMO) { e.stopPropagation(); return pp.dataset.huePopg ? huePopup(pp.dataset.huePopg, true) : huePopup(pp.dataset.huePop); }

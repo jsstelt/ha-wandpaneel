@@ -4,11 +4,14 @@ Koppelen: druk op de knop op de bridge en klik binnen 30 s op "Koppelen" in de i
 de bridge geeft dan een sleutel die alleen op de server bewaard wordt.
 """
 import asyncio
+import logging
+import time
 
 import aiohttp
 
 from .bronnen import Bron
 
+log = logging.getLogger("wandpaneel.hue")
 T = aiohttp.ClientTimeout(total=5)
 
 
@@ -65,6 +68,79 @@ def _aantal_knoppen(typ, model):
     if model.startswith("RDM"):
         return 2
     return 1                                             # Smart button (ROM001) en onbekend
+
+
+def _actietekst(c, waar, scenes):
+    """Eén druk op een knop (configuratie uit de Hue-app) als leesbare tekst, of None als er niets gebeurt."""
+    kamers = " (" + ", ".join(waar) + ")" if waar else ""
+    vast = {"all_off": "Uit", "all_on": "Aan", "last_on": "Aan (laatste stand)", "dim_up": "Feller", "dim_down": "Zwakker"}
+
+    def acties(lijst):
+        per_scene, los = {}, []                          # scène → kamers, zodat "Nachtlampje (Keuken, Eetkamer)" één keer staat
+        for a in lijst or []:
+            a = a.get("action") if isinstance(a, dict) else a
+            if isinstance(a, dict) and a.get("recall"):
+                naam, kamer = scenes.get(a["recall"].get("rid"), ("onbekende scène", ""))
+                per_scene.setdefault(naam, []).append(kamer)
+            elif a in vast:
+                los.append(vast[a] + kamers)
+        return " + ".join([n + (f" ({', '.join(k for k in ks if k)})" if any(ks) else "") for n, ks in per_scene.items()] + los)
+
+    if not isinstance(c, dict) or c.get("action") == "do_nothing":
+        return None
+    if isinstance(c.get("action"), str):
+        return vast.get(c["action"], c["action"]) + kamers
+    for sleutel in ("recall_single_extended", "recall_single"):
+        if c.get(sleutel):
+            x = c[sleutel]
+            x = x if isinstance(x, dict) else {"actions": x}
+            return acties(x.get("actions")) + (", nog een keer = uit" if (x.get("with_off") or {}).get("enabled") else "")
+    for sleutel in ("scene_cycle_extended", "scene_cycle"):
+        if c.get(sleutel):
+            x = c[sleutel]
+            x = x if isinstance(x, dict) else {"slots": x}
+            return "Om de beurt: " + " → ".join([acties(s) for s in x.get("slots") or []]
+                                                + (["Uit"] if (x.get("with_off") or {}).get("enabled") else []))
+    for sleutel in ("time_based_extended", "time_based"):
+        if c.get(sleutel):
+            x = c[sleutel]
+            x = x if isinstance(x, dict) else {"slots": x}
+            delen = []
+            for s in x.get("slots") or []:
+                t = s.get("start_time") or {}
+                t = t.get("time") or t
+                delen.append((f"{t.get('hour', 0):02d}:{t.get('minute', 0):02d}", acties(s.get("actions") or s.get("recall_single"))))
+            tekst = delen[0][1] if len({w for _, w in delen}) == 1 else " · ".join(f"vanaf {t}: {w}" for t, w in delen)
+            return tekst + (", nog een keer = uit" if (x.get("with_off") or {}).get("enabled") else "")
+    return "Ingesteld in de Hue-app"
+
+
+def knopfuncties(d):
+    """Instellingen van de schakelaars uit de Hue-app: {sensor-id (v1): {"knoppen": {...}, "draaien": tekst}}."""
+    groepen = {x["id"]: x["metadata"]["name"] for x in d["room"] + d["zone"]}
+    scenes = {x["id"]: (x["metadata"]["name"], groepen.get((x.get("group") or {}).get("rid"), "")) for x in d["scene"]}
+    nummer = {x["id"]: str((x.get("metadata") or {}).get("control_id") or "") for x in d["button"]}
+    sensor = {x["id"]: (x.get("id_v1") or "").split("/")[-1] for x in d["device"]}
+    for b in d["button"]:                                  # de knop zelf verwijst het zekerst naar de sensor van API v1
+        if (b.get("id_v1") or "").startswith("/sensors/"):
+            sensor[(b.get("owner") or {}).get("rid")] = b["id_v1"].split("/")[-1]
+    uit = {}
+    for x in d["behavior_instance"]:
+        c = x.get("configuration") or {}
+        sid = sensor.get((c.get("device") or {}).get("rid"))
+        if not sid or not x.get("enabled") or not (c.get("buttons") or c.get("rotaries")):
+            continue
+
+        def waar(k):
+            return [groepen[g["group"]["rid"]] for g in k.get("where") or [] if (g.get("group") or {}).get("rid") in groepen]
+        f = uit.setdefault(sid, {"knoppen": {}, "draaien": None})
+        for bid, k in (c.get("buttons") or {}).items():
+            kort = _actietekst(k.get("on_short_release"), waar(k), scenes)
+            lang = _actietekst(k.get("on_long_press") or k.get("on_repeat"), waar(k), scenes)
+            f["knoppen"][nummer.get(bid) or "?"] = {"kort": kort, "lang": lang}
+        for k in (c.get("rotaries") or {}).values():
+            f["draaien"] = "Dimmen" + (" (" + ", ".join(waar(k)) + ")" if waar(k) else "")
+    return uit
 
 
 class Hue(Bron):
@@ -191,6 +267,28 @@ class Hue(Bron):
         if fout:
             raise RuntimeError(fout[0])
 
+    # ── wat elke knop doet volgens de Hue-app (API v2, behavior_instance), elke 5 minuten; alleen lezen ──
+    functies = None
+    functies_tijd = 0.0
+
+    async def _functies(self, sessie):
+        """{sensor-id (v1): {"knoppen": {"1": {"kort": tekst, "lang": tekst}}, "draaien": tekst}}"""
+        if self.functies is not None and time.time() - self.functies_tijd < 300:
+            return self.functies
+        self.functies_tijd = time.time()
+        try:
+            d = {}
+            for soort in ("behavior_instance", "button", "device", "room", "zone", "scene"):
+                async with sessie.get(f"https://{self.host}/clip/v2/resource/{soort}", ssl=False, timeout=T,
+                                      headers={"hue-application-key": self.sleutel}) as r:
+                    r.raise_for_status()
+                    d[soort] = (await r.json(content_type=None)).get("data") or []
+            self.functies = knopfuncties(d)
+        except Exception as e:                             # noqa: BLE001 – lampen gaan voor
+            log.info("Hue: functies van de schakelaars niet gelezen: %s", e)
+            self.functies = self.functies or {}
+        return self.functies
+
     # ── schakelaars (dimmer, Smart button, Tap, Tap dial, wandmodule): elke druk telt op, voor Automatisering ──
     tellers = None
     vorige = None
@@ -205,7 +303,7 @@ class Hue(Bron):
             return self.waarden.get("schakelaars", [])
         if not isinstance(sensoren, dict):
             return []
-        uit = []
+        uit, functies = [], await self._functies(sessie)
         for sid, s in sensoren.items():
             typ, st = s.get("type") or "", s.get("state") or {}
             if typ not in ("ZLLSwitch", "ZGPSwitch") or "buttonevent" not in st:
@@ -214,7 +312,7 @@ class Hue(Bron):
             tijd = st.get("lastupdated")
             item = {"id": sid, "naam": s.get("name") or sid, "model": s.get("modelid") or "",
                     "knoppen": _aantal_knoppen(typ, s.get("modelid") or ""), "knop": knop, "druk": druk,
-                    "tijd": tijd if tijd and tijd != "none" else None,
+                    "tijd": tijd if tijd and tijd != "none" else None, "functies": functies.get(sid),
                     "accu": (s.get("config") or {}).get("battery"), "bereikbaar": (s.get("config") or {}).get("reachable", True)}
             if sid in self.vorige and tijd and tijd != self.vorige[sid] and knop and druk:
                 for k in (f"{sid}:{knop}:{druk}", f"{sid}:*:{druk}", f"{sid}:{knop}:*", f"{sid}:*:*"):

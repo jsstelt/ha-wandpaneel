@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.24.0: Hue-schakelaars bij Verlichting met wat elke knop doet; opzij vegen tussen de pagina's; instelling om vanzelf terug te gaan naar het dashboard.
 - v2.23.0: pagina's worden in plaats bijgewerkt (geen herbouw, foto's laden niet steeds opnieuw); printercamera ververst zichzelf; Deco-namen in het Nederlands.
 - v2.22.0: MAC-adres van de thuisaccu (Modbus) wordt bewaard, zodat een nieuw IP-adres na een storing vanzelf gevonden wordt; Deco-kaart: extern IP over twee kolommen.
 - v2.21.0: Deco weer aan met alleen lichte gegevens: Deco's, online, topologie (kabel/draadloos), extern IP en een schatting van het aantal apparaten.

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Instellingen – Wandpaneel</title>
-<link rel="stylesheet" href="/static/achtergronden.css?v=2.23.0">
-<link rel="stylesheet" href="/static/style.css?v=2.23.0">
+<link rel="stylesheet" href="/static/achtergronden.css?v=2.24.0">
+<link rel="stylesheet" href="/static/style.css?v=2.24.0">
 </head>
 <body>
 <div class="admin">
@@ -77,6 +77,7 @@
       <div class="stalen" id="stalen"></div>
       <div class="rij" id="vaag-rij"><span>Foto vervagen</span><input type="checkbox" class="schakel" id="vaag"></div>
       <div class="rij"><span>Regen en sneeuw op de tekening<br><small class="sub">Als het nu regent of sneeuwt (Buienradar)</small></span><input type="checkbox" class="schakel" id="neerslag"></div>
+      <div class="rij"><label for="terug-na">Terug naar het dashboard<br><small class="sub">Vanzelf, als je een andere pagina niet meer aanraakt</small></label><select id="terug-na"><option value="0">Nooit</option><option value="30">Na 30 seconden</option><option value="60">Na 60 seconden</option><option value="120">Na 2 minuten</option><option value="300">Na 5 minuten</option></select></div>
       <div class="rij"><label for="stroomstijl">Stroom in de tekening</label><select id="stroomstijl"><option value="bolletjes">Bolletjes</option><option value="lijntjes">Lijntjes (lengte naar vermogen)</option></select></div>
       <div class="rij"><label for="agendavolgorde">Volgorde agenda</label><select id="agendavolgorde"><option value="laatst">Laatste afspraak bovenaan</option><option value="eerst">Eerstvolgende bovenaan</option></select></div>
       <div class="rij"><label for="klokplek">Klok op het dashboard<br><small class="sub">In de tekening: agenda en meldingen elk in een eigen vak</small></label><select id="klokplek"><option value="vak">In een vak</option><option value="tekening">Rechts in de tekening</option><option value="links">Links in de tekening</option></select></div>
@@ -507,7 +508,7 @@
     <h2>Meldingen op het dashboard</h2>
     <div class="card"><div class="rij"><span>Meldingen als popup<br><small class="sub">Een nieuwe melding verschijnt 30 seconden midden in beeld, in plaats van in de lijst rechts. De ruimte gaat dan naar het nieuws (als NU.nl aan staat) of de agenda.</small></span><input type="checkbox" class="schakel" id="melding-popup"></div></div>
     <div class="card" id="meldingen-keuze"></div>
-    <p class="voet">Meldingen staan op het dashboard in de kaart van het weer (of de agenda) en wisselen daarmee af. Tik op een melding om hem weg te halen.</p>
+    <p class="voet">Meldingen staan op het dashboard in de kaart van het weer (of de agenda) en wisselen daarmee af. Tik op het kruisje om een melding weg te halen.</p>
 
     <h2>Alle meldingen</h2>
     <div class="card" id="meldingen-log"><div class="sub">Laden…</div></div>
@@ -554,8 +555,8 @@
     </div>
   </form>
 </div>
-<script src="/static/i18n.js?v=2.23.0"></script>
-<script src="/static/admin.js?v=2.23.0"></script>
-<script src="/static/automatisering.js?v=2.23.0"></script>
+<script src="/static/i18n.js?v=2.24.0"></script>
+<script src="/static/admin.js?v=2.24.0"></script>
+<script src="/static/automatisering.js?v=2.24.0"></script>
 </body>
 </html>

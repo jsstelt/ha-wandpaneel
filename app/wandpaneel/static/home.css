@@ -1001,3 +1001,8 @@ body.licht .grens .stap{background:rgba(0,0,0,.08)}
 .deco-hoofd{font-size:11px;padding:1px 6px;border-radius:6px;background:rgba(10,132,255,.18);color:#0a84ff;font-weight:600}
 .deco-via{font-size:12px;color:var(--sub);white-space:nowrap;display:flex;align-items:center;gap:6px}.deco-sig{display:inline-flex;align-items:flex-end;gap:2px;height:12px}.deco-sig i{width:3px;background:rgba(127,127,127,.35);border-radius:1px}.deco-sig i:nth-child(1){height:5px}.deco-sig i:nth-child(2){height:8px}.deco-sig i:nth-child(3){height:12px}.deco-sig i.aan{background:#30d158}
 .decokaart .stat b{font-size:17px;white-space:nowrap}.decokaart .stat.breed{grid-column:span 2}
+
+/* Hue-schakelaars: wat elke knop doet */
+.hk{margin-top:10px}.hk-rij{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid rgba(127,127,127,.15);font-size:14px;line-height:1.35}
+.hk-rij>i{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(127,127,127,.25);font-style:normal;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.hk-rij>div{flex:1;min-width:0}.hk-rij span{display:block}.hk-paneel{color:#0a84ff}

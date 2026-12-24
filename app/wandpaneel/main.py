@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.23.0"
+VERSIE = "2.24.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -186,7 +186,14 @@ def _hue():
     if not b.ok:
         return {"status": "fout", "fout": b.fout}
     # volgorde en samengevoegde lampen past de pagina zelf toe (hueIndelen in app.js)
-    return {"status": "ok", **b.waarden, "indeling": cfg.get("hue_indeling") or hue_indeling.leeg()}
+    # knoppen die (ook) in het paneel een functie hebben: Instellingen → Automatisering
+    paneel = {}
+    for r in (cfg.get("automatisering") or {}).get("regels") or []:
+        als = r.get("als") or {}
+        if als.get("soort") == "schakelaar" and r.get("aan", True):
+            paneel.setdefault(str(als.get("doel")), []).append({"knop": str(als.get("knop") or "*"), "druk": als.get("druk") or "*"})
+    sw = [{**x, "paneel": paneel.get(str(x["id"]), [])} for x in b.waarden.get("schakelaars") or []]
+    return {"status": "ok", **b.waarden, "schakelaars": sw, "indeling": cfg.get("hue_indeling") or hue_indeling.leeg()}
 
 
 def _cameras():
