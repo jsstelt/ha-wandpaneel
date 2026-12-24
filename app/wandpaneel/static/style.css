@@ -238,3 +238,20 @@ body:not(.geavanceerd) .alleengeav{display:none !important}
 #tab-koppelingen section.dicht>:not(h2){display:none}
 .tabteller{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--rood);color:#fff;font-size:12px;font-weight:700;vertical-align:1px}
 .tabteller[hidden]{display:none}
+/* scènes: kleur van een lamp kiezen, en de volgorde van de knoppen op het dashboard */
+#au-inhoud .au-kleurknop{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:8px;background:var(--groep);color:var(--tekst);font:inherit;font-size:15px;padding:6px 10px;cursor:pointer}
+#au-inhoud .au-kleurknop i{width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 1px rgba(127,127,127,.4)}
+#au-inhoud .au-kleurknop i.geen{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);opacity:.55}
+#au-inhoud .au-kleurvak{flex:1 0 100%;display:flex;flex-direction:column;gap:12px;padding:10px 6px 8px;border-top:1px solid var(--lijn)}
+#au-inhoud .au-stalen{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#au-inhoud .au-stalen>span{min-width:44px;font-size:14px;color:var(--sub)}
+#au-inhoud .au-stalen .knop{width:auto}
+#au-inhoud .au-staal{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;box-shadow:0 0 0 1px rgba(127,127,127,.35)}
+#au-inhoud .au-staal.kies{box-shadow:0 0 0 2px var(--groep),0 0 0 5px var(--acc)}
+#au-inhoud .au-kleurvak input[type=range]{-webkit-appearance:none;appearance:none;width:100%;max-width:420px;height:18px;border-radius:9px;margin:0}
+#au-inhoud .au-kleurvak input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+#au-inhoud .au-kleurvak .au-tint{background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#au-inhoud .au-kleurvak .au-ct{background:linear-gradient(90deg,#dfe9ff,#fff4e0,#ffd29a,#ffb04a)}
+#au-inhoud .rij>.au-pijlen{display:flex;gap:8px;flex:none;margin-left:auto}#au-inhoud .au-volg .rij>span:first-child{flex:1}
+#au-inhoud .au-pijlen button{width:44px;height:36px;border:0;border-radius:9px;background:var(--pre);color:var(--acc);font-size:19px;cursor:pointer}
+#au-inhoud .au-pijlen button:disabled{opacity:.3;cursor:default}

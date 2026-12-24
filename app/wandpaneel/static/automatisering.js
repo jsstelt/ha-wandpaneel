@@ -32,23 +32,45 @@ const AU_GROEPEN = [['scene', 'Scènes van het paneel'], ['hue_scene', 'Hue-scè
   ['tado', 'tado°'], ['adax', 'Adax'], ['stofzuiger', 'Stofzuiger']];
 const AU_OVERIG = [['melding', 'Melding op het dashboard'], ['wacht', 'Even wachten']];
 function auAccLijst(s) { return s === 'scene' ? AU.scenes.filter(x => x.id).map(x => [x.id, x.naam]) : auLijst(s); }
+// lampen zoals bij Verlichting: per kamer de hele kamer en de lampen, een samengevoegd groepje als één keuze
+// (een los lid van zo'n groepje alleen als hij al gekozen was)
+const auHue = doel => ((AU.opties || {}).hue || []).find(x => x.id === doel) || {};
+function auHueOpties(gekozen) {
+  const kamers = new Map();
+  for (const x of (AU.opties || {}).hue || []) {
+    if (x.lid && x.id !== gekozen) continue;
+    if (!kamers.has(x.kamer)) kamers.set(x.kamer, []);
+    kamers.get(x.kamer).push(x);
+  }
+  return [...kamers].map(([k, xs]) => `<optgroup label="Hue · ${esc(k)}">${xs.map(x =>
+    `<option value="${esc('hue|' + x.id)}" ${x.id === gekozen ? 'selected' : ''}>${esc(x.naam)}</option>`).join('')}</optgroup>`).join('');
+}
+// kleur of wittint van een lamp in een scène: tint (graden) of ct (mired); niets gekozen = de lamp houdt zijn kleur
+let AU_KLEUR = null;
+const AU_TINTEN = [['rood', 0], ['oranje', 28], ['geel', 50], ['groen', 120], ['cyaan', 185], ['blauw', 230], ['paars', 275], ['roze', 320]];
+const AU_WITTEN = [['koel', 160, '#dfe9ff'], ['daglicht', 250, '#fff4e0'], ['warm', 370, '#ffd29a'], ['kaarslicht', 480, '#ffb04a']];
+const auDichtst = (lijst, v, rond) => lijst.map(x => { const d = Math.abs(x[1] - v); return [rond ? Math.min(d, 360 - d) : d, x]; }).sort((a, b) => a[0] - b[0])[0][1];
+const auKleurNaam = a => a.tint != null ? auDichtst(AU_TINTEN, a.tint, true)[0] : a.ct != null ? auDichtst(AU_WITTEN, a.ct)[0] : '';
+const auKleurCss = a => a.tint != null ? `hsl(${a.tint} 100% 50%)` : a.ct != null ? auDichtst(AU_WITTEN, a.ct)[2] : '';
+function auKleurHtml(a, p, x) {
+  const staal = (v, css, naam, aan) => `<button type="button" class="au-staal${aan ? ' kies' : ''}" data-au-kl="${p}|${v}" style="background:${css}" aria-label="${naam}" title="${naam}"></button>`;
+  return `<div class="au-kleurvak">
+    ${x.kleur ? `<div class="au-stalen"><span>Kleur</span>${AU_TINTEN.map(([n, h]) => staal('tint|' + h, `hsl(${h} 100% 50%)`, n, a.tint === h)).join('')}</div>
+      <input type="range" class="au-tint" min="0" max="359" value="${a.tint ?? 0}" data-au-schuif="${p}|tint" aria-label="Kleurtint">` : ''}
+    ${x.wit ? `<div class="au-stalen"><span>Wit</span>${AU_WITTEN.map(([n, c, k]) => staal('ct|' + c, k, n, a.ct === c)).join('')}</div>
+      <input type="range" class="au-ct" min="153" max="500" value="${a.ct ?? 370}" data-au-schuif="${p}|ct" aria-label="Wittint, van koel naar warm">` : ''}
+    <div class="au-stalen"><button type="button" class="knop klein grijs" data-au-kl="${p}|geen">Kleur niet wijzigen</button><button type="button" class="knop klein" data-au-kleur="${p}">Klaar</button></div></div>`;
+}
 function auAccKeuze(p, a) {
   const huidig = a.soort && (a.doel || ['melding', 'wacht'].includes(a.soort)) ? a.soort + '|' + (a.doel || '') : '';
   const opt = (v, t) => `<option value="${esc(v)}" ${v === huidig ? 'selected' : ''}>${esc(t)}</option>`;
   return `<select class="au-acc" data-au-acc="${p}"><option value="">Kies een accessoire…</option>${
     AU_GROEPEN.map(([s, t]) => {
       let l = auAccLijst(s);
-      let extra = '';
-      if (s === 'hue') {                                   // per kamer, plus de losse stopcontacten; een losse lamp alleen als hij al gekozen is
-        const stekker = new Set(((AU.opties || {}).hue || []).filter(x => x.stekker).map(x => x.id));
-        const st = l.filter(([v]) => stekker.has(v));
-        if (st.length) extra = `<optgroup label="Hue-stopcontacten">${st.map(([v, n]) => opt(s + '|' + v, n.replace(' · ', ': '))).join('')}</optgroup>`;
-        l = l.filter(([v]) => v.startsWith('groep:') || (a.soort === 'hue' && a.doel === v && !stekker.has(v))).map(([v, n]) => [v, n.replace(/ \(hele kamer\)$/, '')]);
-        t = 'Hue-kamers';
-      }
+      if (s === 'hue') return auHueOpties(a.soort === 'hue' ? a.doel : '');
       if (s === 'hue_scene' && a.soort !== 'hue_scene') return '';   // Hue-scènes voorlopig niet in de lijst
       if (!l.length) return '';
-      if (s !== 'hue_scene') return `<optgroup label="${t}">${l.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>` + extra;
+      if (s !== 'hue_scene') return `<optgroup label="${t}">${l.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>`;
       const kamers = {};                                   // Hue-scènes per kamer
       for (const [v, n] of l) { const [k, ...r] = n.split(': '); (kamers[r.length ? k : ''] = kamers[r.length ? k : ''] || []).push([v, r.length ? r.join(': ') : n]); }
       return Object.entries(kamers).map(([k, xs]) => `<optgroup label="Hue-scènes${k ? ' · ' + esc(k) : ''}">${xs.map(([v, n]) => opt(s + '|' + v, n)).join('')}</optgroup>`).join('');
@@ -57,10 +79,10 @@ function auAccKeuze(p, a) {
 }
 function auActieHtml(a, pad, i) {
   const p = pad + '.' + i, s = a.soort, gekozen = a.doel || ['melding', 'wacht'].includes(s);
-  let velden = '';
+  let velden = '', onder = '';
   const aanUit = () => auKeuze(p + '.aan', a.aan ? '1' : '', [['1', 'aan'], ['', 'uit']]);
   if (!gekozen) velden = '';
-  else if (s === 'hue' && ((AU.opties || {}).hue || []).some(x => x.id === a.doel && x.stekker)) velden = aanUit();   // Hue-stopcontact: alleen aan of uit
+  else if (s === 'hue' && auHue(a.doel).stekker) velden = aanUit();   // Hue-stopcontact: alleen aan of uit
   else if (s === 'hue') velden = `<select data-au-hue="${p}">${[['aan', 'aan'], ['uit', 'uit'], ['kort', 'knipper kort'], ['lang', 'knipper ± 15 s']].map(([v, t]) =>
       `<option value="${v}" ${(a.knipper || (a.aan ? 'aan' : 'uit')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`
     + (a.knipper && ((AU.opties || {}).hue || []).some(x => x.id === a.doel && x.kleur)
@@ -76,7 +98,12 @@ function auActieHtml(a, pad, i) {
   else if (s === 'stofzuiger') velden = auKeuze(p + '.actie', a.actie, [['start', 'start'], ['dock', 'terug naar dock'], ['pauze', 'pauze'], ['stop', 'stop']]);
   else if (s === 'melding') velden = `<input type="text" data-au="${p}.tekst" value="${esc(a.tekst || '')}" placeholder="bv. De kat is binnen" maxlength="120">`;
   else if (s === 'wacht') velden = `<label class="klein">${auGetal(p + '.sec', a.sec ?? 10, 'min="1" max="3600"')} seconden</label>`;
-  return `<div class="au-actie">${auAccKeuze(p, a)}<span class="au-velden">${velden}</span><button type="button" class="au-weg" data-au-weg="${p}" aria-label="Accessoire weghalen">✕</button></div>`;
+  if (s === 'hue' && gekozen && a.aan && !a.knipper && (auHue(a.doel).kleur || auHue(a.doel).wit)) {
+    const n = auKleurNaam(a);
+    velden += `<button type="button" class="au-kleurknop" data-au-kleur="${p}"><i${n ? ` style="background:${auKleurCss(a)}"` : ' class="geen"'}></i>${n || (auHue(a.doel).kleur ? 'kleur' : 'wittint')}</button>`;
+    if (AU_KLEUR === p) onder = auKleurHtml(a, p, auHue(a.doel));
+  }
+  return `<div class="au-actie">${auAccKeuze(p, a)}<span class="au-velden">${velden}</span><button type="button" class="au-weg" data-au-weg="${p}" aria-label="Accessoire weghalen">✕</button>${onder}</div>`;
 }
 function auActies(lijst, pad) {
   return `<div class="au-acties">${lijst.map((a, i) => auActieHtml(a, pad, i)).join('') || '<div class="sub">Nog niets gekozen.</div>'}</div>
@@ -90,7 +117,7 @@ function auActieTekst(a) {
   if (a.soort === 'wacht') return `${a.sec ?? 10} s wachten`;
   if (!n) return '';
   if (a.soort === 'hue' && a.knipper) return `knipper ${n}${a.kleur ? ' ' + a.kleur : ''}` + (a.knipper === 'lang' ? ' (15 s)' : '');
-  if (['hue', 'stekker', 'jablotron'].includes(a.soort)) return `${n} ${a.aan ? 'aan' + (a.soort === 'hue' && a.bri ? ' ' + Math.round(a.bri / 2.54) + '%' : '') : 'uit'}`;
+  if (['hue', 'stekker', 'jablotron'].includes(a.soort)) return `${n} ${a.aan ? 'aan' + (a.soort === 'hue' && a.bri ? ' ' + Math.round(a.bri / 2.54) + '%' : '') + (a.soort === 'hue' && auKleurNaam(a) ? ' ' + auKleurNaam(a) : '') : 'uit'}`;
   if (a.soort === 'muziek') return `${n} ${({play: 'afspelen', pause: 'pauze', next: 'volgende'})[a.actie || 'play']}`;
   if (a.soort === 'tado' || a.soort === 'adax') return `${n} ${(a.stand || 'temp') === 'temp' ? (a.temp ?? 20) + ' °C' : a.stand}`;
   if (a.soort === 'tv') return `tv ${a.actie === 'app' ? (auNaamVan('tv_apps', a.app) || 'app') : ({aan: 'aan', uit: 'uit', dempen: 'geluid uit/aan', pauze: 'pauze', harder: 'harder', zachter: 'zachter'})[a.actie || 'aan']}`;
@@ -205,6 +232,11 @@ function auTekenen() {
   const heeftSw = ((AU.opties || {}).schakelaars || []).length;
   const seg = heeftSw ? `<div class="segment au-seg"><button type="button" data-au-pagina="regels" class="${AU_PAGINA === 'regels' ? 'actief' : ''}">Scènes en regels</button><button type="button" data-au-pagina="knoppen" class="${AU_PAGINA === 'knoppen' ? 'actief' : ''}">Hue-schakelaars</button></div>` : '';
   if (AU_PAGINA === 'knoppen' && heeftSw) { $('#au-inhoud').innerHTML = seg + auKnoppenHtml(); return; }
+  const max = (AU.opties || {}).max_knoppen || 6, opDash = AU.scenes.map((s, i) => i).filter(i => AU.scenes[i].dashboard !== false);
+  const volg = opDash.length ? `<div class="au-kopje"><h2>Knoppen op het dashboard</h2><span class="sub">${opDash.length} van ${max}</span></div>
+    <div class="card au-volg">${opDash.map((i, n) => `<div class="rij"><span><b>${n + 1}.</b> ${esc(auZonderNaam(AU.scenes[i].naam) ? 'Nieuwe scène' : AU.scenes[i].naam)}</span><span class="au-pijlen">
+      <button type="button" data-au-schuifop="${n}|-1" ${n ? '' : 'disabled'} aria-label="Naar links">←</button><button type="button" data-au-schuifop="${n}|1" ${n < opDash.length - 1 ? '' : 'disabled'} aria-label="Naar rechts">→</button></span></div>`).join('')}</div>
+    <p class="voet">Van links naar rechts zoals op het dashboard. Er passen er ${max} naast elkaar; bij veel knoppen worden ze vanzelf iets kleiner.</p>` : '';
   const sc = AU.scenes.map((s, i) => {
     const open = AU_OPEN.has('scenes.' + i), titel = auZonderNaam(s.naam) ? 'Nieuwe scène' : s.naam;
     const sam = s.type === 'schakelaar' ? 'Schakelaar: ' + (auNaamVan((s.schakel || {}).soort, (s.schakel || {}).doel) || 'kies een apparaat') : auDan(s.acties);
@@ -213,9 +245,9 @@ function auTekenen() {
       ${open ? `<div class="au-body">
       <div class="rij"><span>Naam</span><input type="text" data-au="scenes.${i}.naam" value="${esc(auZonderNaam(s.naam) ? '' : s.naam)}" placeholder="bv. Film" maxlength="40" aria-label="Naam van de scène">${auKeuze(`scenes.${i}.ico`, s.ico, AU_ICO)}</div>
       <div class="rij"><span>Soort knop<br><small class="sub">${s.type === 'schakelaar' ? 'Eén apparaat: elke tik zet het aan of uit' : 'Voert bij elke tik alles hieronder uit'}</small></span>${auKeuze(`scenes.${i}.type`, s.type || 'scene', [['scene', 'Scène'], ['schakelaar', 'Schakelaar (aan/uit)']])}</div>
-      <div class="rij"><span>Knop op het dashboard<br><small class="sub">Onder het overzicht, om met één tik te ${s.type === 'schakelaar' ? 'schakelen' : 'starten'}</small></span><input type="checkbox" class="schakel" data-au="scenes.${i}.dashboard" ${s.dashboard !== false ? 'checked' : ''}></div>
+      <div class="rij"><span>Knop op het dashboard<br><small class="sub">Onder het overzicht, om met één tik te ${s.type === 'schakelaar' ? 'schakelen' : 'starten'}${s.dashboard === false && opDash.length >= max ? `. Er staan al ${max} knoppen, meer past niet: haal er eerst een weg` : ''}</small></span><input type="checkbox" class="schakel" data-au="scenes.${i}.dashboard" ${s.dashboard !== false ? 'checked' : opDash.length >= max ? 'disabled' : ''}></div>
       ${s.type === 'schakelaar' ? `<div class="rij"><span>Apparaat</span><select data-au-schakel="${i}"><option value="">Kies een lamp, stekker of schakelaar</option>${
-        [['hue', 'Hue'], ['stekker', 'Stekker'], ['jablotron', 'Jablotron']].map(([k, t]) => auLijst(k).length ? `<optgroup label="${t}">${auLijst(k).map(([v, n]) =>
+        [['hue', 'Hue'], ['stekker', 'Stekker'], ['jablotron', 'Jablotron']].map(([k, t]) => k === 'hue' ? auHueOpties((s.schakel || {}).soort === 'hue' ? s.schakel.doel : '') : auLijst(k).length ? `<optgroup label="${t}">${auLijst(k).map(([v, n]) =>
           `<option value="${esc(k + '|' + v)}" ${s.schakel && s.schakel.soort === k && s.schakel.doel === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : '').join('')}</select></div>
       <div class="au-knoppen"><button type="button" class="knop klein grijs" data-au-test-sc="${i}">Nu schakelen</button></div>`
       : `<div class="au-dan"><b>Accessoires</b></div>${auActies(s.acties, `scenes.${i}.acties`)}`}
@@ -242,7 +274,7 @@ function auTekenen() {
   }).join('');
   const lg = (AU.logboek || []).map(l => `<div class="rij"><span>${new Date(l.tijd * 1000).toLocaleString('nl-NL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})} · ${esc(l.wat)}</span>
       <span class="${l.ok ? 'sub' : 'fout'}">${l.ok ? 'gelukt' : esc(l.fout)}</span></div>`).join('');
-  $('#au-inhoud').innerHTML = seg + `<div class="au-kopje"><h2>Scènes</h2><button type="button" class="knop klein" data-au-nieuw="scenes">+ Scène</button></div>
+  $('#au-inhoud').innerHTML = seg + volg + `<div class="au-kopje"><h2>Scènes</h2><button type="button" class="knop klein" data-au-nieuw="scenes">+ Scène</button></div>
     <p class="voet">Eén knop die meerdere dingen tegelijk schakelt, bijvoorbeeld "Film": lampen gedimd, muziek uit. Of een schakelaar: één lamp, stekker of poort die je met elke tik aan- of uitzet. De knoppen staan op het dashboard onder <b>Nu</b>. Tik op een kaart om hem te openen.</p>
     ${sc || '<div class="card"><div class="rij"><span class="sub">Nog geen scènes.</span></div></div>'}
     <div class="au-kopje"><h2>Regels</h2><button type="button" class="knop klein" data-au-nieuw="regels">+ Regel</button></div>
@@ -254,6 +286,11 @@ function auPlek(pad) {
   const d = pad.split('.'); let o = AU;
   for (const k of d.slice(0, -1)) o = o[/^\d+$/.test(k) ? +k : k];
   return [o, /^\d+$/.test(d.at(-1)) ? +d.at(-1) : d.at(-1)];
+}
+function auKleurZet(pad, wat, v) {
+  const [o, k] = auPlek(pad); delete o[k].tint; delete o[k].ct;
+  if (wat !== 'geen') o[k][wat] = v;
+  auTekenen(); auBewaren();
 }
 function auWijzig(e) {
   const el = e.target;
@@ -267,13 +304,20 @@ function auWijzig(e) {
     const [o, k] = auPlek(el.dataset.auAcc), oud = o[k] || {}, [soort, ...rest] = el.value.split('|'), doel = rest.join('|');
     const nieuw = {soort}; if (doel) nieuw.doel = doel;
     if (['hue', 'stekker', 'jablotron'].includes(soort)) nieuw.aan = oud.soort === soort ? oud.aan !== false : true;
-    if (soort === 'hue' && oud.soort === 'hue' && oud.bri != null) nieuw.bri = oud.bri;
+    if (soort === 'hue' && oud.soort === 'hue') {
+      if (oud.bri != null) nieuw.bri = oud.bri;
+      if (oud.tint != null && auHue(doel).kleur) nieuw.tint = oud.tint;
+      if (oud.ct != null && auHue(doel).wit) nieuw.ct = oud.ct;
+    }
     if (soort === 'muziek') { nieuw.actie = oud.soort === soort ? oud.actie || 'play' : 'play'; if (oud.soort === soort && oud.volume != null) nieuw.volume = oud.volume; }
     if (soort === 'tado' || soort === 'adax') { nieuw.stand = 'temp'; nieuw.temp = 20; if (oud.soort === soort) Object.assign(nieuw, {stand: oud.stand || 'temp', temp: oud.temp ?? 20}); }
     if (soort === 'stofzuiger') nieuw.actie = 'start';
     if (soort === 'tv') nieuw.actie = oud.soort === 'tv' ? oud.actie || 'aan' : 'aan';
     if (soort === 'wacht') nieuw.sec = 10;
     o[k] = nieuw; auTekenen(); return auBewaren();
+  }
+  if (el.dataset.auSchuif != null) {                  // kleurtint of wittint met de schuif
+    const [pad, wat] = el.dataset.auSchuif.split('|'); auKleurZet(pad, wat, +el.value); return;
   }
   if (el.dataset.auHue != null) {                     // Hue: aan, uit of alleen knipperen
     const [o, k] = auPlek(el.dataset.auHue), a = o[k];
@@ -303,7 +347,7 @@ function auWijzig(e) {
     if (a) o.schakel = {soort: a.soort, doel: a.doel};
   }
   if (k === 'naam' && el.value.trim() === '') o[k] = '';
-  if (k === 'soort' || k === 'stand' || k === 'type' || (k === 'actie' && o.soort === 'tv') || (k === 'aan' && el.tagName === 'SELECT') || /^regels\.\d+\.aan$/.test(pad)) auTekenen();
+  if (k === 'soort' || k === 'stand' || k === 'type' || (k === 'actie' && o.soort === 'tv') || (k === 'aan' && el.tagName === 'SELECT') || /^regels\.\d+\.aan$/.test(pad) || /^scenes\.\d+\.dashboard$/.test(pad)) auTekenen();
   auBewaren();
 }
 $('#au-inhoud').addEventListener('change', auWijzig);
@@ -311,6 +355,13 @@ $('#au-inhoud').addEventListener('click', async e => {
   const kn = e.target.closest('[data-au-knop]');
   if (kn) { AU_KNOP = kn.dataset.auKnop; return auTekenen(); }
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.auKleur) { AU_KLEUR = AU_KLEUR === b.dataset.auKleur ? null : b.dataset.auKleur; return auTekenen(); }
+  if (b.dataset.auKl) { const [pad, wat, v] = b.dataset.auKl.split('|'); return auKleurZet(pad, wat, +v); }
+  if (b.dataset.auSchuifop) {                         // knop op het dashboard een plek naar links of rechts
+    const [n, d] = b.dataset.auSchuifop.split('|').map(Number), op = AU.scenes.map((s, i) => i).filter(i => AU.scenes[i].dashboard !== false), i = op[n], j = op[n + d];
+    if (j == null) return;
+    [AU.scenes[i], AU.scenes[j]] = [AU.scenes[j], AU.scenes[i]]; AU_OPEN.clear(); AU_KLEUR = null; auTekenen(); return auBewaren();
+  }
   if (b.dataset.auPagina) { AU_PAGINA = b.dataset.auPagina; return auTekenen(); }
   if (b.dataset.auSw) { AU_SW = b.dataset.auSw; AU_KNOP = '1'; return auTekenen(); }
   if (b.dataset.auVervers) { b.textContent = 'Bezig…'; return auLaden(); }
@@ -331,7 +382,7 @@ $('#au-inhoud').addEventListener('click', async e => {
   } else if (b.dataset.auWeg) {
     const [o, k] = auPlek(b.dataset.auWeg);
     if (!/^(scenes|regels)\.\d+$/.test(b.dataset.auWeg) || confirm('Verwijderen?')) {
-      o.splice(k, 1);
+      o.splice(k, 1); AU_KLEUR = null;
       if (/^(scenes|regels)\.\d+$/.test(b.dataset.auWeg)) AU_OPEN.clear();
       auTekenen(); auBewaren();
     }

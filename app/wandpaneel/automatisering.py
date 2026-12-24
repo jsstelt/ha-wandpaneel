@@ -21,6 +21,9 @@ PAUZE = 5 * 60                       # apparaat klaar: zo lang onder de drempel 
 NAWERK_W, NAWERK_MAX = 1.0, 90 * 60  # vaatwasser: droogt nog op een paar watt; klaar onder 1 W (of na 90 min)
 
 
+MAX_KNOPPEN = 6                      # scèneknoppen op het dashboard: zoveel passen er naast elkaar onder de tekening
+
+
 def leeg():
     return {"scenes": [], "regels": []}
 
@@ -54,6 +57,11 @@ def _actie_schoon(a):
         uit.update(doel=_tekst(a.get("doel"), 80), aan=bool(a.get("aan")))
         if s == "hue" and a.get("bri") not in (None, ""):
             uit["bri"] = int(_getal(a.get("bri"), 254, 1, 254))
+        if s == "hue" and uit["aan"] and a.get("knipper") not in ("kort", "lang"):       # kleur (tint in graden) of wittint (mired)
+            if _getal(a.get("tint")) is not None:
+                uit["tint"] = int(_getal(a["tint"], 0, 0, 359))
+            elif _getal(a.get("ct")) is not None:
+                uit["ct"] = int(_getal(a["ct"], 370, 153, 500))
         if s == "hue" and a.get("knipper") in ("kort", "lang"):   # alleen knipperen, de stand blijft
             uit["knipper"] = a["knipper"]
             uit.pop("bri", None)
@@ -84,6 +92,20 @@ def _actie_schoon(a):
     else:
         return None
     return uit
+
+
+def tint_xy(h):
+    """Tint (0-359 graden, volle verzadiging) → CIE xy voor Hue; zelfde berekening als hoekNaarXy in app.js."""
+    def f(n):
+        k = (n + h / 60) % 6
+        v = 1 - max(0, min(k, 4 - k, 1))
+        return ((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92
+    r, g, b = f(5), f(3), f(1)
+    x = r * 0.664511 + g * 0.154324 + b * 0.162028
+    y = r * 0.283881 + g * 0.668433 + b * 0.047685
+    z = r * 0.000088 + g * 0.072310 + b * 0.986039
+    s = x + y + z or 1
+    return [round(x / s, 4), round(y / s, 4)]
 
 
 SCHAKELBAAR = ("hue", "stekker", "jablotron")
@@ -133,6 +155,8 @@ def schoon(d):
             sw = sc.get("schakel") if isinstance(sc.get("schakel"), dict) else {}
             nieuw["type"] = "schakelaar"
             nieuw["schakel"] = {"soort": sw.get("soort") if sw.get("soort") in SCHAKELBAAR else "hue", "doel": _tekst(sw.get("doel"), 80)}
+        if nieuw["dashboard"] and sum(x["dashboard"] for x in uit["scenes"]) >= MAX_KNOPPEN:
+            nieuw["dashboard"] = False
         uit["scenes"].append(nieuw)
     for r in (d.get("regels") or [])[:150]:
         if not isinstance(r, dict):
@@ -228,10 +252,17 @@ class Motor:
             leden = self.ctx["hue_leden"](hid) if soort == "lamp" and hid.startswith("s:") else None
             if a.get("knipper"):
                 await bron.knipperen(v.sessie, "groep" if soort == "groep" else "lamp", hid, a["knipper"] == "lang", leden, a.get("kleur"))
-            elif leden is not None:
-                await asyncio.gather(*(bron.bedienen(v.sessie, "lamp", i, a.get("aan"), a.get("bri")) for i in leden))
             else:
-                await bron.bedienen(v.sessie, "groep" if soort == "groep" else "lamp", hid, a.get("aan"), a.get("bri"))
+                xy = tint_xy(a["tint"]) if a.get("aan") and a.get("tint") is not None else None
+                ct = a.get("ct") if a.get("aan") else None
+                if soort == "groep":                                      # de bridge geeft kleur alleen aan lampen die het kunnen
+                    await bron.bedienen(v.sessie, "groep", hid, a.get("aan"), a.get("bri"), xy, ct)
+                else:
+                    alle = {str(l["id"]): l for k in bron.waarden.get("kamers", []) for l in k["lampen"]}
+                    kan = lambda i, wat: i not in alle or bool(alle[i].get(wat))        # noqa: E731
+                    await asyncio.gather(*(bron.bedienen(v.sessie, "lamp", i, a.get("aan"), a.get("bri") if kan(i, "dimbaar") else None,
+                                                         xy if kan(i, "xy") else None, ct if kan(i, "ct") else None)
+                                           for i in (leden if leden is not None else [hid])))
         elif s == "stekker":
             bron = b("meters")
             if not bron:

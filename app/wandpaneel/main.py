@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.27.0"
+VERSIE = "2.28.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -844,16 +844,10 @@ def _automatisering_opties():
     """Keuzelijsten voor de instellingen: wat er te bedienen is en waar een regel op kan letten."""
     s = state()
     hue = s.get("hue") or {}
-    lampen = []
-    for k in hue.get("kamers") or []:
-        lampen.append({"id": "groep:" + str(k["id"]), "naam": k["naam"] + " (hele kamer)",
-                       "kleur": any(l.get("xy") for l in k.get("lampen") or [])})
-        lampen += [{"id": "lamp:" + str(l["id"]), "naam": k["naam"] + " · " + str(l.get("naam")), "kleur": bool(l.get("xy")),
-                    **({"stekker": True} if l.get("bri") is None else {})} for l in k.get("lampen") or []]   # niet dimbaar: Hue-stopcontact
-    for x in (hue.get("indeling") or {}).get("samen") or []:
-        lampen.append({"id": "lamp:s:" + str(x["id"]), "naam": str(x.get("naam")) + " (samengevoegd)", "kleur": True})
+    lampen = hue_indeling.keuzes(hue.get("kamers") or [], hue.get("indeling") or {})
     meters = s.get("meters") or []
     return {
+        "max_knoppen": automatisering.MAX_KNOPPEN,
         "hue": lampen,
         "stekker": [{"id": m["id"], "naam": m["naam"]} for m in meters if m.get("aan") is not None],
         "meters": [{"id": m["id"], "naam": m["naam"]} for m in meters],

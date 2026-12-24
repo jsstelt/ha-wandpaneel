@@ -195,6 +195,11 @@ h2::after{border-color:rgba(255,255,255,.75)}
   background:var(--kaart,rgba(255,255,255,.55));backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 2px 10px rgba(0,0,0,.08);transition:transform .15s,background .3s}
 .sceneknop .ic{width:36px;height:36px;min-width:36px;background:var(--kleur)}.sceneknop .ic svg{stroke:#fff}
 .sceneknop:active{transform:scale(.96)}
+.scenes.een{flex-wrap:nowrap}.scenes.een .sceneknop{flex:none;white-space:nowrap}
+/* veel knoppen: even breed, icoon boven de naam (zelfde hoogte als een gewone knop) */
+.scenes.krap{gap:7px}.scenes.krap .sceneknop{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;padding:4px 5px;height:52px;font-size:12.5px;line-height:1.15}
+.scenes.krap .sceneknop .ic{width:25px;height:25px;min-width:25px}.scenes.krap .sceneknop .ic svg{width:15px;height:15px}
+.scenes.krap .sceneknop>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}.scenes.krap .sk-t{flex-direction:row;gap:4px;align-items:baseline}.scenes.krap .sk-t small{font-size:11px}
 .sceneknop .sk-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
 .sceneknop .sk-t small{font-size:12px;font-weight:500;color:var(--sub)}
 .sceneknop.schakel.uit:not(.poort) .ic{background:#8e8e93 !important}   /* poort: open (uit) is groen, dicht (aan) rood */

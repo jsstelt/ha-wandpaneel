@@ -982,7 +982,7 @@ function scenesTekenen(s) {
   if (html !== SCENEHTML) { SCENEHTML = html; el.innerHTML = html; scenebalkPlaatsen(); }
 }
 addEventListener('resize', () => { clearTimeout(scenebalkPlaatsen.t); scenebalkPlaatsen.t = setTimeout(scenebalkPlaatsen, 200); });
-// knoppen in de linkerkolom (naast muziek, die dan tot onderaan doorloopt); passen ze niet op één regel: over de volle breedte eronder
+// knoppen in de linkerkolom (naast muziek, die dan tot onderaan doorloopt), altijd op één regel (server: hooguit 6 knoppen)
 // iPad-webapp: de strook onderin (buiten de pagina) krijgt de kleur van de achtergrond; staat er een venster over het scherm
 // (camera, codeklavier, favorieten), dan wordt de strook net zo donker als de rest
 // Daarnaast krijgt html dezelfde achtergrond als het behang, op precies dezelfde plek (zie home.css): een schuine kleurverloop
@@ -1052,9 +1052,11 @@ function scenebalkPlaatsen() {
   const el = document.getElementById('scenebalk'), links = document.querySelector('.ov-links'), ov = document.querySelector('.overzicht');
   if (!el || !links || !ov) return;
   if (el.parentElement !== links) links.appendChild(el);
-  const knoppen = [...el.querySelectorAll('.sceneknop')];
-  const eenRegel = knoppen.length && knoppen.every(b => b.offsetTop === knoppen[0].offsetTop);
-  if (!eenRegel || getComputedStyle(ov).gridTemplateColumns.split(' ').length < 2) ov.after(el);
+  const rij = el.querySelector('.scenes'); if (!rij) return;
+  const naast = getComputedStyle(ov).gridTemplateColumns.split(' ').length > 1;
+  rij.classList.remove('krap'); rij.classList.toggle('een', naast);
+  if (!naast) ov.after(el);                                        // smal scherm: onder het overzicht, over meer regels
+  else rij.classList.toggle('krap', rij.scrollWidth > rij.clientWidth + 1);   // één regel; past het niet, dan kleinere knoppen
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-scene]'); if (!b || b.classList.contains('bezig')) return;
