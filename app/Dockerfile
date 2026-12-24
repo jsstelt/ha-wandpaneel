@@ -27,8 +27,10 @@ import urllib.request as u; b='https://github.com/opencv/opencv_zoo/raw/main/mod
 COPY app/wandpaneel ./wandpaneel
 COPY config/www/paneel ./wandpaneel/static/scene
 # De vaste lichtgele stippellijn zon → panelen eruit: het paneel tekent zelf een bewegende lijn, alleen bij opwek.
+# Verbruik links en Zon daarnaast (de waarden staan in app.js, SCENE); de bron blijft gelijk voor Home Assistant.
 # Daarna Engelse tekeningen (labels onderin) voor het dashboard in het Engels.
 RUN cd wandpaneel/static/scene && sed -i '/stroke="#fff1a8"/d' nu-basis.svg nu-nacht.svg woning.svg \
+    && sed -i -e 's/x="100" y="396">Zon</x="300" y="396">Zon</' -e 's/x="300" y="396">Verbruik</x="100" y="396">Verbruik</' nu-basis.svg nu-nacht.svg woning.svg \
     && for f in nu-basis nu-nacht woning; do \
       sed -e 's/>Zon</>Solar</' -e 's/>Verbruik</>Usage</' -e 's/>Net</>Grid</' "$f.svg" > "$f-en.svg"; done
 

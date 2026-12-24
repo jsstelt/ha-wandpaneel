@@ -461,8 +461,8 @@ const SCENE = () => {
     return flow('zon', `M200 102L${ox} ${ey}M${ox} ${oy2}V${+(ky - (hx - ox)).toFixed(1)}Q${ox} ${ky} ${hx} ${ky}H${kx}`, lijnen.zon[1]) + (weg('auto') ? '' : flow('auto', laadPad(), lijnen.auto[1])) + `<g transform="${VOOR_T}">${rest}${KNOOP}</g>`;
   })()}</svg>
   <div class="l" data-v="soc" style="left:62.5%;top:88%">Accu –</div>
-  <div class="w" data-v="zon" style="left:12.5%;top:94.7%">–</div>
-  <div class="w" data-v="huis" style="left:37.5%;top:94.7%">–</div>
+  <div class="w" data-v="huis" style="left:12.5%;top:94.7%">–</div>
+  <div class="w" data-v="zon" style="left:37.5%;top:94.7%">–</div>
   <div class="w" data-v="accu" style="left:62.5%;top:94.7%">–</div>
   <div class="w" data-v="net" style="left:87.5%;top:94.7%">–</div></div>`;
 };

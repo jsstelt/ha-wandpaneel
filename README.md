@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.33.0: Verbruik en Zon omgewisseld onderin de tekening.
 - v2.32.0: koppelen van de Apple TV hersteld (bibliotheek srptools vastgezet op versie 1); instelling om de Hue-schakelaars bij Verlichting te verbergen.
 - v2.31.0: Onderdelen op het dashboard: erbij waar iets staat als het geen eigen vak heeft (klok of weer in de tekening), pijltjes alleen waar ze iets doen.
 - v2.30.0: agenda en meldingen zijn eigen onderdelen op het dashboard (los aan of uit te zetten en te verplaatsen).
