@@ -89,6 +89,7 @@
     'Automatisch (op naam)': 'Automatic (by name)', "Niet volgen ('s avonds aan)": 'Do not follow (on in the evening)',
     'Niet volgen (altijd aan)': 'Do not follow (always on)',
     // onderdelen op het dashboard
+    'Agenda (Google)': 'Calendar (Google)', 'Wisselt af met de agenda of het weer zolang de klok in een vak staat': 'Alternates with the calendar or weather while the clock is in a box', 'Zet eerst de plugin Google Agenda aan': 'Turn on the Google Calendar plugin first', 'Afspraken van vandaag op het dashboard · iCal-adres': "Today's appointments on the dashboard · iCal address",
     'Nu (huis, zon, accu, net)': 'Now (house, solar, battery, grid)', 'Apparaten (losse meters)': 'Devices (separate meters)',
     'Muziek (Sonos)': 'Music (Sonos)', 'omhoog': 'up', 'omlaag': 'down',
     'Bewaard. Bronnen worden opnieuw gestart…': 'Saved. Sources are restarting…',

@@ -1,6 +1,6 @@
 // Wandpaneel – instellingenpagina.
 const $ = s => document.querySelector(s);
-const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', weer: 'Weer', sonos: 'Muziek (Sonos en WiiM)', camera: 'Camera'};
+const NAMEN = {scene: 'Nu (huis, zon, accu, net)', energie: 'Energie', accu: 'Zon en accu', apparaten: 'Apparaten (losse meters)', klok: 'Klok', agenda: 'Agenda (Google)', weer: 'Weer', meldingen: 'Meldingen', sonos: 'Muziek (Sonos en WiiM)', camera: 'Camera'};
 const WAARDEN = {net: 'Net', gas: 'Gasmeter', zon: 'Zon', accu: 'Accustroom', accu_soc: 'Accu %'};
 const BRONNEN = {homewizard: 'HomeWizard', anker: 'Anker Solix', solaredge: 'SolarEdge'};
 const ACHTERGRONDEN = {kleur: 'Kleur', zonsondergang: 'Avond', oceaan: 'Oceaan', bos: 'Bos', lavendel: 'Lavendel', grafiet: 'Grafiet'};
@@ -25,7 +25,7 @@ const PLUGINS = [
   ['bambu', 'Bambu Lab', '3D-printer: voortgang, temperaturen en camera · lokaal'],
   ['deco', 'TP-Link Deco', 'Wifi: wie is er thuis, internet en verbonden apparaten · lokaal'],
   ['appletv', 'Apple TV', 'Wat er speelt, aan/uit en bediening · lokaal'],
-  ['agenda', 'Google Agenda', 'Afspraken van vandaag op het dashboard, in plaats van het weer · iCal-adres'],
+  ['agenda', 'Google Agenda', 'Afspraken van vandaag op het dashboard · iCal-adres'],
   ['xsense', 'X-Sense', 'Rook- en CO-melders: alarm, batterij en of ze bereikbaar zijn · cloud'],
   ['surepet', 'Sure Petcare', 'Kattenluik (SureFlap): wie is binnen of buiten · cloud'],
   ['picnic', 'Picnic', 'Boodschappen: volgende bezorging en wanneer de bezorger er bijna is · cloud'],
@@ -464,7 +464,7 @@ async function laden() {
 
 function tegelsTekenen() {
   $('#tegels').innerHTML = cfg.tegels.map((t, i) =>
-    `<div class="tegel-rij"><span>${NAMEN[t.id] || t.id}</span>
+    `<div class="tegel-rij"><span>${NAMEN[t.id] || t.id}${t.id === 'agenda' && !PLUGIN_AAN.agenda ? '<br><small class="sub">Zet eerst de plugin Google Agenda aan</small>' : t.id === 'meldingen' && $('#klokplek').value === 'vak' ? '<br><small class="sub">Wisselt af met de agenda of het weer zolang de klok in een vak staat</small>' : ''}</span>
        <button type="button" class="knop grijs klein" data-op="${i}" aria-label="omhoog">↑</button>
        <button type="button" class="knop grijs klein" data-neer="${i}" aria-label="omlaag">↓</button>
        <input type="checkbox" class="schakel" data-i="${i}" ${t.aan ? 'checked' : ''}></div>`).join('');

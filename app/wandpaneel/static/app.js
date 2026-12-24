@@ -520,7 +520,7 @@ const datumTekst = d => I18N.taal === 'en' ? d.toLocaleDateString('en-GB', {week
 const RECHTS = {
   klok: () => `<div class="kaart klok"><div class="klokdeel"><div class="tijd" id="klok">--:--</div><div class="sub" id="klokdatum"></div></div><div class="klokweer" id="klokweer"></div></div>`,
   weerweek: () => `<div class="kaart weerweek"><div class="kaartkop">${esc(PLAATS ? 'Weer · ' + PLAATS : 'Weer')}</div><div id="weerweek"></div></div>`,
-  weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div class="wisselvak"><div id="weer"><div class="sub">Laden…</div></div>${KLOK_TEK ? '' : '<div id="meldingen"></div>'}</div></div>`,
+  weer: () => `<div class="kaart weer"><div class="kaartkop" id="weerkop">Weer</div><div class="wisselvak"><div id="weer"><div class="sub">Laden…</div></div>${MELD_WISSEL ? '<div id="meldingen"></div>' : ''}</div></div>`,
   // klok in de tekening: de meldingen krijgen een eigen vak dat altijd in beeld is (verborgen zolang er geen zijn)
   meldvak: () => `<div class="kaart meldvak" hidden><div class="kaartkop">Meldingen</div><div id="meldingen"></div></div>`,
   // nieuws (NU.nl): alleen als er plaats is (geen meldingen in beeld, of geen agenda)
@@ -562,20 +562,24 @@ const GROEPEN = {
 };
 
 let V = '0';   // versie: nieuwe tekeningen na een update niet uit de cache
-let NIEUWS_AAN = false, MELD_POPUP = false;
+let NIEUWS_AAN = false, MELD_POPUP = false, MELD_WISSEL = false;   // MELD_WISSEL: meldingen wisselen af met de agenda of het weer (klok in een eigen vak)
 let opbouw = '', HOOFDCAM = null, WEER_AAN = true, WEERPLEK = 'auto', KLOKPLEK = 'vak', KLOK_TEK = false;   // HOOFDCAM: camera op het hoofdscherm (Instellingen → Uiterlijk)
 function opbouwen(tegels) {
   const groepen = tegels.filter(t => GROEPEN[t]);
   // klok rechts in de tekening (Instellingen → Uiterlijk): op de plek van de klok komt de agenda (of het weer), meldingen in een eigen vak
   KLOK_TEK = ['tekening', 'links'].includes(KLOKPLEK) && tegels.includes('scene') && tegels.includes('klok');
   // rechts naast de tekening, in de volgorde van Instellingen → Onderdelen op het dashboard
-  const rechts = tegels.filter(t => ['klok', 'weer', 'sonos', 'camera'].includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'weer' || WEER_AAN) && !(t === 'klok' && KLOK_TEK) && (t !== 'camera' || HOOFDCAM));
-  if (KLOK_TEK && rechts.includes('weer')) rechts.splice(rechts.indexOf('weer') + 1, 0, 'meldvak');
-  if (rechts.includes('weer') && agendaAan() && WEERPLEK === 'vak') rechts.splice(rechts.indexOf('weer') + 1, 0, 'weerweek');   // agenda + weer met de week: twee vakken
+  // met de agenda staat het weer bij de klok of in de tekening, en alleen bij "Vak met week" in een eigen vak
+  const ag = agendaAan(), hoofd = ag ? 'agenda' : 'weer';
+  const rechts = tegels.filter(t => ['klok', 'agenda', 'weer', 'meldingen', 'sonos', 'camera'].includes(t) && (t !== 'sonos' || SPELERS.length) && (t !== 'agenda' || ag)
+    && (t !== 'weer' || (WEER_AAN && (!ag || WEERPLEK === 'vak'))) && !(t === 'klok' && KLOK_TEK) && (t !== 'camera' || HOOFDCAM)).map(t => t === 'weer' && ag ? 'weerweek' : t);
+  // meldingen: een eigen vak op hun plek in de lijst; staat de klok in een vak, dan is daar geen ruimte voor en wisselen ze af
+  const m = rechts.indexOf('meldingen'); MELD_WISSEL = m >= 0 && !KLOK_TEK && rechts.includes(hoofd);
+  if (m >= 0) MELD_WISSEL ? rechts.splice(m, 1) : rechts[m] = 'meldvak';
   if (NIEUWS_AAN && rechts.length) rechts.includes('sonos') ? rechts.splice(rechts.indexOf('sonos'), 0, 'nieuwsvak') : rechts.push('nieuwsvak');
   const links = tegels.includes('scene');
   const ov = links || rechts.length ? `<h2 class="nu-kop">Nu</h2><div class="overzicht${links ? '' : ' zonder-scene'}">${links ? SCENEBLOK() : ''}
-      ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t]()).join('')}</div>` : ''}</div>` : '';
+      ${rechts.length ? `<div class="ov-rechts">${rechts.map(t => RECHTS[t === 'agenda' ? 'weer' : t]()).join('')}</div>` : ''}</div>` : '';
   if (PAGINA !== 'overzicht') { $('#inhoud').innerHTML = '<div id="pg"></div>'; pgHtml = ''; return; }
   SCENEHTML = '';
   $('#inhoud').innerHTML = ov || groepen.length ? ov + '<div id="scenebalk"></div>' + groepen.map(t => GROEPEN[t]()).join('')
@@ -2369,7 +2373,7 @@ function sonosTekenen() {
 }
 
 // ── weer en klok ──
-const agendaAan = () => !!(LAATST && LAATST.agenda && LAATST.agenda.status !== 'uit');
+const agendaAan = () => !!(LAATST && LAATST.agenda && LAATST.agenda.status !== 'uit' && (LAATST.tegels || []).includes('agenda'));
 // waar het weer van vandaag staat (Instellingen → Uiterlijk → Weer op het dashboard)
 function weerPlek(ag) {
   const klok = !!document.querySelector('.kaart.klok, #sceneklok'), tek = !!document.querySelector('#sceneweer');
@@ -2387,6 +2391,7 @@ const weekHtml = wd => `<div class="nu">${weerIcoon(wd.code, wd.dag, 54)}<div><d
 function weerTekenen(wd) {
   // Google Agenda aan: de weerkaart wordt de agenda; het weer staat dan bij de klok, in de tekening of in een eigen vak
   const ag = agendaAan(), plek = weerPlek(ag);
+  if (ag && !LAATST.tegels.includes('weer')) wd = null;              // weer uit bij Onderdelen op het dashboard
   klokWeer(plek === 'klok' ? wd : null);
   sceneWeer(plek === 'tekening' ? wd : null);
   { const w = $('#weerweek'); if (w) w.innerHTML = wd ? weekHtml(wd) : '<div class="sub">Geen weergegevens</div>'; }
@@ -2611,7 +2616,8 @@ function meldingenTekenen(s) {
   MELDINGEN = meldingenZoeken(s);
   if (MELD_POPUP) meldPopup(MELDINGEN); else { MELDPOP_GEZIEN = null; document.getElementById('meldpop')?.remove(); }
   const toon = MELD_POPUP ? [] : MELDINGEN;
-  const el = $('#meldingen'); if (!el) { nieuwsVakTekenen(s); return; }
+  const el = $('#meldingen');
+  if (!el) { clearInterval(MELDING_TIMER); MELDING_TIMER = null; if (MELDING_STAND) { MELDING_STAND = false; kopZetten(false); } nieuwsVakTekenen(s); return; }   // uit bij Onderdelen
   const vak = el.closest('.meldvak');                 // eigen vak (klok in de tekening): altijd zichtbaar, niet wisselen
   if (vak) vak.hidden = !toon.length;
   el.innerHTML = toon.slice(0, 5).map(mldRij).join('');
@@ -3065,7 +3071,7 @@ function meterTekenen(s) {
 const DEMO = new URLSearchParams(location.search).get("demo");
 function demo() {
   const t = Date.now() / 4000, zon = 420 + 60 * Math.sin(t);
-  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", tablet: new URLSearchParams(location.search).has("tablet"), achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek", auto: {type: new URLSearchParams(location.search).get("auto") || "enyaq", kleur: "#" + (new URLSearchParams(location.search).get("kleur") || "6e7378")}}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "weer", "sonos"],
+  return {naam: "Thuis", dag: DEMO !== "nacht", versie: "demo", uiterlijk: {thema: "auto", tablet: new URLSearchParams(location.search).has("tablet"), achtergrond: new URLSearchParams(location.search).get("bg") || "kleur", scene: new URLSearchParams(location.search).get("scene") || "klassiek", auto: {type: new URLSearchParams(location.search).get("auto") || "enyaq", kleur: "#" + (new URLSearchParams(location.search).get("kleur") || "6e7378")}}, tegels: ["scene", "energie", "accu", "apparaten", "klok", "agenda", "weer", "meldingen", "sonos"],
     weer: {temp: 6.2, code: DEMO === "nacht" ? 0 : 2, dag: DEMO !== "nacht", bft: 4, dagen: [{datum: "2026-12-11", code: 61, max: 7, min: 3}, {datum: "2026-12-12", code: 3, max: 6, min: 2}, {datum: "2026-12-13", code: 2, max: 5, min: 0}, {datum: "2026-12-14", code: 0, max: 4, min: -1}]},
     sonos: [{id: "w", naam: "Woonkamer", ok: true, speelt: true, volume: 35, titel: "Bohemian Rhapsody", artiest: "Queen", zender: "NPO Radio 2"}, {id: "t", naam: "Tuin", ok: true, speelt: false, volume: 20}, {id: "b", naam: "Badkamer", ok: true, speelt: false, volume: 25}],
     meters: [{id: "a", naam: "Laadpaal", soort: "auto", ok: true, w: DEMO === "nacht" ? 7400 : 0, kwh: 4229, type: "HWE-KWH1", product: "kWh Meter", data: {active_voltage_v: 231, active_current_a: 0.1, total_power_export_kwh: 0}}, {id: "b", naam: "Airco", soort: "airco", ok: true, w: 820, kwh: 1520, type: "SDM230-wifi", product: "kWh Meter", data: {active_voltage_v: 229, active_current_a: 3.6}},

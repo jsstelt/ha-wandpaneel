@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.30.0: agenda en meldingen zijn eigen onderdelen op het dashboard (los aan of uit te zetten en te verplaatsen).
 - v2.29.0: plugins en plugin-instellingen op alfabet.
 - v2.28.0: scènes: lampgroepjes van Verlichting te kiezen, kleur of wittint per lamp; knoppen op het dashboard te ordenen (hooguit 6, altijd op één regel).
 - v2.27.0: sneeuwtekening: sneeuw volgt de daklijn (en motorkap) van de gekozen auto.

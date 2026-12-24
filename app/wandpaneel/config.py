@@ -83,7 +83,9 @@ STANDAARD = {
         {"id": "energie", "aan": True},
         {"id": "accu", "aan": True},
         {"id": "apparaten", "aan": True},
+        {"id": "agenda", "aan": True},       # alleen te zien als de plugin Google Agenda aan staat
         {"id": "weer", "aan": True},
+        {"id": "meldingen", "aan": True},
         {"id": "sonos", "aan": True},
         {"id": "klok", "aan": True},
         {"id": "camera", "aan": False},
@@ -117,6 +119,16 @@ def laden():
             if n["id"] == "camera":          # was een losse schakelaar "Camera op het hoofdscherm"
                 u = cfg["uiterlijk"]
                 n["aan"] = bool(u.get("camera_hoofd") and u.get("camera_hoofd_aan"))
+            if n["id"] == "agenda":          # stond in het vak van het weer: zelfde plek en stand
+                i = next((i for i, x in enumerate(cfg["tegels"]) if x["id"] == "weer"), len(cfg["tegels"]))
+                n["aan"] = cfg["tegels"][i]["aan"] if i < len(cfg["tegels"]) else True
+                cfg["tegels"].insert(i, n)
+                continue
+            if n["id"] == "meldingen":       # hoorde bij de agenda of het weer: direct daarna, aan als een van beide aan stond
+                bij = [i for i, x in enumerate(cfg["tegels"]) if x["id"] in ("agenda", "weer")]
+                n["aan"] = any(cfg["tegels"][i]["aan"] for i in bij)
+                cfg["tegels"].insert(max(bij, default=len(cfg["tegels"]) - 1) + 1, n)
+                continue
             cfg["tegels"].append(n)
     if not cfg["admin"]["geheim"]:
         cfg["admin"]["geheim"] = secrets.token_hex(32)
