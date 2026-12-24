@@ -36,6 +36,10 @@ const PLUGINS = [
   ['jablotron', 'Jablotron', 'Schakelaars (PG-uitgangen) van de alarmcentrale · cloud'],
   ['weer', 'Weer', 'Open-Meteo en Buienradar · zonder account'],
 ];
+// op alfabet, in beide tabbladen (Plugin-instellingen in dezelfde volgorde; "Welke bron levert wat" blijft onderaan)
+PLUGINS.sort((a, b) => a[1].localeCompare(b[1], 'nl', {sensitivity: 'base'}));
+{ const anker = document.querySelector('#tab-koppelingen section[data-plugin]:last-of-type').nextElementSibling;
+  for (const [id] of PLUGINS) { const sec = document.querySelector(`#tab-koppelingen section[data-plugin="${id}"]`); if (sec) anker.before(sec); } }
 const BINNENKORT = [];
 let cfg = null, PLUGIN_AAN = {};
 
