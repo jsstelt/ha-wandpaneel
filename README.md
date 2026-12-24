@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.27.0: sneeuwtekening: sneeuw volgt de daklijn (en motorkap) van de gekozen auto.
 - v2.26.0: sneeuwtekening: sneeuwpop weer in beeld (tussen huis en mast), labels terug en alle tekst leesbaar op de sneeuw.
 - v2.25.0: vegen tussen pagina's weer weg; het scherm staat vast en veert niet meer mee (lange pagina's blijven scrollen).
 - v2.24.0: Hue-schakelaars bij Verlichting met wat elke knop doet; opzij vegen tussen de pagina's; instelling om vanzelf terug te gaan naar het dashboard.

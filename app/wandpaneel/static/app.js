@@ -221,9 +221,25 @@ const SN_KLEUR = 'fill:var(--sn,#f7fafd)', SN_SCHADUW = 'stroke:var(--snsh,#d3de
 const sneeuwOprit = () => `<path d="M86 351L110 333H270L280 351Z" style="${SN_KLEUR}" opacity=".88"/>
   <path d="M98 349L116 335M118 349L134 335M228 349L240 335M246 349L256 335" style="${SN_SCHADUW}" stroke-width="3.2" stroke-linecap="round" opacity=".75"/>
   <path d="M86 351Q95 347 104 350T130 349T180 351T240 349T280 351" fill="none" style="${SN_GLANS}" stroke-width="1.2"/>`;
-const sneeuwAuto = s => { const [b, v] = AUTOFOTO[s], h = b / v, x1 = 245 - b * .6, x2 = 245 - b * .19, y = 344 - h + 1.6, m = (x1 + x2) / 2;
-  return `<path d="M247 297.4Q247 292.4 252 292.8H256Q261 292.4 261 297.4Z" style="${SN_KLEUR}"/>
-  <path d="M${x1.toFixed(1)} ${(y + 4.4).toFixed(1)}Q${(x1 + 4).toFixed(1)} ${y.toFixed(1)} ${m.toFixed(1)} ${(y - .6).toFixed(1)}Q${(x2 - 3).toFixed(1)} ${y.toFixed(1)} ${x2.toFixed(1)} ${(y + 4.4).toFixed(1)}Q${m.toFixed(1)} ${(y + 2.6).toFixed(1)} ${x1.toFixed(1)} ${(y + 4.4).toFixed(1)}Z" style="${SN_KLEUR}"/>`; };
+// daklijn (en motorkap) per autofoto, in pixels van de png van 520 breed: de sneeuw ligt daar precies op
+const AUTODAK = {
+  enyaq: [[[60, 14], [100, 8], [160, 3], [220, 1], [280, 5], [318, 16], [340, 26]], [[398, 60], [440, 65], [478, 74]]],
+  tiguan: [[[64, 18], [100, 7], [160, 3], [220, 2], [260, 5], [298, 18], [322, 28]], [[402, 73], [440, 76], [478, 89]]],
+  transporter: [[[42, 5], [100, 2], [180, 1], [260, 2], [320, 5], [345, 11]]],
+  idbuzz: [[[45, 14], [100, 7], [180, 3], [260, 2], [320, 4], [360, 7], [380, 13]]],
+  crafter: [[[25, 17], [80, 4], [160, 1], [240, 1], [300, 2], [340, 8], [362, 18]]]};
+const sneeuwAuto = s => {
+  const [b, v] = AUTOFOTO[s], k = b / 520, x0 = 245 - b, y0 = 344 - b / v;
+  const vloei = p => p.slice(1, -1).map((q, i) => { const n = p[i + 2], e = i === p.length - 3;
+    return `Q${q.join(' ')} ${(e ? n : [(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]).map(z => +z.toFixed(1)).join(' ')}`; }).join('');
+  const laag = lijn => {
+    const p = lijn.map(([x, y]) => [+(x0 + x * k).toFixed(1), y0 + y * k]), n = p.length - 1;
+    const boven = p.map(([x, y], i) => [x, +(y - (i === 0 || i === n ? 0 : 1.7)).toFixed(1)]);
+    const onder = p.map(([x, y], i) => [x, +(y + (i === 0 || i === n ? .6 : i % 2 ? 1.9 : 1)).toFixed(1)]).reverse();
+    return `<path d="M${boven[0].join(' ')}${vloei(boven)}L${onder[0].join(' ')}${vloei(onder)}Z" style="${SN_KLEUR}"/>`;
+  };
+  return `<path d="M247 297.4Q247 292.4 252 292.8H256Q261 292.4 261 297.4Z" style="${SN_KLEUR}"/>` + AUTODAK[s].map(laag).join('');
+};
 function sneeuwVal() {
   let seed = 12345; const R = (a, b) => a + (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296 * (b - a);
   let h = '<defs><filter id="sn-blur"><feGaussianBlur stdDeviation="1.1"/></filter></defs>';
