@@ -1887,15 +1887,19 @@ function rrDraai(img) {
   const g = c.getContext('2d'); g.translate(h, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0);
   img.dataset.gedraaid = '1'; img.src = c.toDataURL('image/png');
 }
+// één kaart die misgaat mag de rest van de pagina niet leeg maken
+function veilig(maak, s) {
+  try { return maak(s); } catch (e) { console.error(maak.name, e); return leeg('Dit blok kan nu niet getoond worden.'); }
+}
 function overigPagina(s) {
   const rr = s.roborock && s.roborock.status !== 'uit';
   // blokken naast elkaar (raster); de stofzuigers (meerdere kaarten) over de volle breedte eronder
   // huisdieren (Sure Petcare) en het kattenluik (ZeroMOUSE) samen in één blok, onder elkaar
-  const dieren = dierEnLuik(s) || huisdierKaarten(s) || zeromouseKaarten(s);
+  const dieren = veilig(x => dierEnLuik(x) || huisdierKaarten(x) || zeromouseKaarten(x), s);
   // blokken; met de knop Volgorde te verschuiven (lijst "overig", opgeslagen op de server)
   const blokken = volgordeToepassen('overig', [
-    {id: 'auto', h: autoKaarten(s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: bambuKaarten(s)}, {id: 'tv', h: tvKaart(s)}, {id: 'appletv', h: appleTvKaart(s)}, {id: 'deco', h: decoKaart(s)}, {id: 'nas', h: nasKaart(s)}, {id: 'picnic', h: picnicKaart(s)}, {id: 'dhl', h: dhlKaart(s)}, {id: 'nieuws', h: nieuwsKaart(s)},
-    {id: 'stofzuigers', h: rr ? '<h2>Stofzuigers</h2>' + stofzuigerPagina(s) : '', breed: true}].filter(b => b.h));
+    {id: 'auto', h: veilig(autoKaarten, s)}, {id: 'dieren', h: dieren}, {id: 'printer', h: veilig(bambuKaarten, s)}, {id: 'tv', h: veilig(tvKaart, s)}, {id: 'appletv', h: veilig(appleTvKaart, s)}, {id: 'deco', h: veilig(decoKaart, s)}, {id: 'nas', h: veilig(nasKaart, s)}, {id: 'picnic', h: veilig(picnicKaart, s)}, {id: 'dhl', h: veilig(dhlKaart, s)}, {id: 'nieuws', h: veilig(nieuwsKaart, s)},
+    {id: 'stofzuigers', h: rr ? '<h2>Stofzuigers</h2>' + veilig(stofzuigerPagina, s) : '', breed: true}].filter(b => b.h));
   const h = blokken.map(b => `<section class="ov-blok${b.breed ? ' breed' : ''}" data-vk="${b.id}">${b.h}</section>`).join('');
   if (h) return `<div class="ov-raster" data-vl="overig">${h}</div>`;
   return h || leeg('Nog geen gegevens van de auto.');
@@ -2073,10 +2077,10 @@ function appleTvKaart(s) {
   if (t.status === 'fout' && t.aan == null && !t.titel) return '<h2>Apple TV</h2>' + leeg('Apple TV: ' + esc(t.fout));
   const kl = t.aan ? '#0a84ff' : '#8e8e93', speelt = !!(t.titel && t.stand);
   const wat = t.serie ? t.serie + (t.seizoen ? ' · S' + t.seizoen + (t.aflevering ? 'E' + t.aflevering : '') : '') : t.artiest || t.album || '';
-  const k = (a, w, inh, label, kl2) => `<button type="button" class=`` data-atv="${a}"${w ? ` data-w="${w}"` : ''} aria-label="${label}">${inh}</button>`;
+  const k = (a, w, inh, label) => `<button type="button" class="jbknop" data-atv="${a}"${w ? ` data-w="${w}"` : ''} aria-label="${label}">${inh}</button>`;
   const sv = n => `<svg viewBox="0 0 24 24" fill="currentColor">${KNOP[n]}</svg>`;
   const voortgang = speelt && t.duur ? `<div class="balk"><i style="width:${Math.min(100, (t.positie || 0) / t.duur * 100).toFixed(1)}%"></i></div>` : '';
-  return `<h2>Apple TV</h2><div class="kaarten"><div class="kaart atvkaart"><div class="kaartrij">${icoon('tv', kl)}<div><b>${esc(t.naam || 'Apple TV')}</b><div class="sub">${t.aan === false ? 'Uit' : esc([t.app, t.stand === 'gepauzeerd' ? 'gepauzeerd' : ''].filter(Boolean).join(' · ') || 'Aan')}</div></div></div>
+  return `<h2>Apple TV</h2><div class="kaarten"><div class="kaart atvkaart"><div class="kaartrij">${icoon('tv', kl)}<div><b>${esc(t.naam || 'Apple TV')}</b><div class="sub">${t.aan === false ? 'Uit' : esc([t.app, t.stand === 'gepauzeerd' ? 'gepauzeerd' : t.stand === 'speelt' && !t.titel ? 'speelt' : ''].filter(Boolean).join(' · ') || 'Aan')}</div></div></div>
     ${speelt ? `<div class="atv-nu">${t.hoes ? `<img src="/api/appletv/hoes/${t.hoes}.jpg" alt="" onerror="this.remove()">` : ''}<div><b>${esc(t.titel)}</b>${wat ? `<span class="sub">${esc(wat)}</span>` : ''}</div></div>${voortgang}` : ''}
     ${t.status === 'ok' ? `<div class="jbknoppen atv-knoppen">${t.aan === false ? k('aan', '', 'Aan', 'Aanzetten')
       : k('toets', 'previous', sv('vorige'), 'Vorige') + k('toets', 'play_pause', sv(t.stand === 'speelt' ? 'pauze' : 'speel'), 'Afspelen of pauzeren') + k('toets', 'next', sv('volgende'), 'Volgende')
