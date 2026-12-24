@@ -597,27 +597,19 @@ function naarPagina(id) {
   if (b) balk.scrollLeft = b.offsetLeft - (balk.clientWidth - b.offsetWidth) / 2;
 }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) naarPagina(b.dataset.p); };
-// naar links of rechts vegen = volgende of vorige pagina. Niet op schuifjes, grafieken, kaartjes en rijen die zelf
-// opzij schuiven, en niet vanaf de rand van het scherm (daar veegt Safari zelf terug)
-let VEEG = null;
-const POPUP = '#camgroot,#codeklavier,#favkeuze,#nulaag';
-$('#inhoud').addEventListener('touchstart', e => {
-  VEEG = null;
-  const t = e.touches[0];
-  if (e.touches.length !== 1 || ORDENEN || HUE_EDIT || t.clientX < 24 || t.clientX > innerWidth - 24) return;
-  if (e.target.closest('input,select,textarea,iframe,.tikgraf,.prijsgrafiek')) return;
-  for (let n = e.target; n && n.id !== 'inhoud'; n = n.parentElement)
-    if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;
-  VEEG = {x: t.clientX, y: t.clientY, t: Date.now()};
-}, {passive: true});
-$('#inhoud').addEventListener('touchcancel', () => { VEEG = null; });
-$('#inhoud').addEventListener('touchend', e => {
-  const v = VEEG; VEEG = null; if (!v || document.querySelector(POPUP)) return;
-  const t = e.changedTouches[0], dx = t.clientX - v.x, dy = t.clientY - v.y;
-  if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - v.t > 800) return;
-  const ids = [...document.querySelectorAll('#tabs [data-p]')].map(b => b.dataset.p), i = ids.indexOf(PAGINA) + (dx < 0 ? 1 : -1);
-  if (ids[i]) { if (e.cancelable) e.preventDefault(); naarPagina(ids[i]); scrollTo(0, 0); }
-});
+const POPUP = "#camgroot,#codeklavier,#favkeuze,#nulaag";
+// scherm vast: past de pagina helemaal in beeld (zoals het dashboard op een tablet), dan mag hij niet meeveren (iOS doet dat
+// standaard). Schuifjes en vakken die zelf scrollen blijven werken; een langere pagina blijft gewoon te scrollen
+addEventListener("touchmove", e => {
+  if (e.touches.length !== 1 || !e.cancelable) return;
+  if (document.documentElement.scrollHeight > innerHeight + 2 && !document.querySelector(POPUP)) return;
+  if (e.target.closest("input,select,textarea")) return;
+  for (let n = e.target; n && n !== document.body; n = n.parentElement) {
+    const c = getComputedStyle(n);
+    if ((n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(c.overflowX)) || (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(c.overflowY))) return;
+  }
+  e.preventDefault();
+}, {passive: false});
 // vanzelf terug naar het overzicht na een tijd niets doen (Instellingen → Uiterlijk; 0 = uit)
 let AANGERAAKT = Date.now();
 for (const n of ['pointerdown', 'touchmove', 'wheel', 'scroll', 'keydown', 'input'])

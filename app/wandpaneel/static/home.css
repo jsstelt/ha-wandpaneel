@@ -9,7 +9,7 @@ body.donker{--tegel:rgba(38,38,42,.55);--rand:rgba(255,255,255,.10);--tekst:#fff
 body.licht{--tegel:rgba(255,255,255,.42);--rand:rgba(255,255,255,.35);--tekst:#1c1c1e;--sub:rgba(60,60,67,.62);
   --ic-uit:rgba(120,120,128,.18);--ic-lijn:#3c3c43;--aan:rgba(255,255,255,.97);--chip:rgba(255,255,255,.45)}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%}
+html,body{min-height:100%;overscroll-behavior:none}   /* niet meeveren aan de randen */
 body{font-family:var(--font);color:var(--tekst);-webkit-font-smoothing:antialiased;transition:color .6s}
 a{color:inherit;text-decoration:none}
 
