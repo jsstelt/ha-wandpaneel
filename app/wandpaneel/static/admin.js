@@ -158,7 +158,7 @@ function pluginsTekenen(bronnen) {
     return `<div class="rij"><span>${stip}${naam}<br><small class="sub">${uitleg}</small></span>
       <input type="checkbox" class="schakel" data-plugin-aan="${id}" ${PLUGIN_AAN[id] ? 'checked' : ''} aria-label="${naam} gebruiken"></div>`;
   }).join('') + BINNENKORT.map(n => `<div class="rij later"><span>${n}<br><small class="sub">Binnenkort</small></span></div>`).join('');
-  $('#plugins').querySelectorAll('[data-plugin-aan]').forEach(c => c.onchange = () => { PLUGIN_AAN[c.dataset.pluginAan] = c.checked; onderdelenTonen(); });
+  $('#plugins').querySelectorAll('[data-plugin-aan]').forEach(c => c.onchange = () => { PLUGIN_AAN[c.dataset.pluginAan] = c.checked; onderdelenTonen(); tegelsTekenen(); });
 }
 // alleen de instellingen tonen van plugins die aan staan
 function onderdelenTonen() {
@@ -462,16 +462,29 @@ async function laden() {
   tegelsTekenen();
 }
 
+// waar een onderdeel staat als dat niet een eigen vak in de lijst is: [uitleg, plek in de lijst telt mee]
+function tegelUitleg(id) {
+  const klok = $('#klokplek').value, weer = $('#weerplek').value, aan = x => (cfg.tegels.find(t => t.id === x) || {}).aan;
+  if (id === 'klok' && klok !== 'vak' && aan('scene')) return ['Staat in de tekening. Aanpassen: Uiterlijk → Klok op het dashboard', false];
+  if (id === 'agenda' && !PLUGIN_AAN.agenda) return ['Zet eerst de plugin Google Agenda aan', false];
+  if (id === 'weer' && PLUGIN_AAN.agenda && aan('agenda') && weer !== 'vak')
+    return [(['tekening', 'links'].includes(weer) ? 'Staat in de tekening' : 'Staat bij de klok') + '. Aanpassen: Uiterlijk → Weer op het dashboard', false];
+  if (id === 'meldingen' && klok === 'vak') return ['Wisselt af met de agenda of het weer zolang de klok in een vak staat', false];
+  if (['energie', 'accu', 'apparaten'].includes(id) && $('#tablet').checked) return ['Niet te zien in de tabletweergave', false];
+  return ['', true];
+}
 function tegelsTekenen() {
-  $('#tegels').innerHTML = cfg.tegels.map((t, i) =>
-    `<div class="tegel-rij"><span>${NAMEN[t.id] || t.id}${t.id === 'agenda' && !PLUGIN_AAN.agenda ? '<br><small class="sub">Zet eerst de plugin Google Agenda aan</small>' : t.id === 'meldingen' && $('#klokplek').value === 'vak' ? '<br><small class="sub">Wisselt af met de agenda of het weer zolang de klok in een vak staat</small>' : ''}</span>
-       <button type="button" class="knop grijs klein" data-op="${i}" aria-label="omhoog">↑</button>
-       <button type="button" class="knop grijs klein" data-neer="${i}" aria-label="omlaag">↓</button>
-       <input type="checkbox" class="schakel" data-i="${i}" ${t.aan ? 'checked' : ''}></div>`).join('');
-  $('#tegels').querySelectorAll('input').forEach(c => c.onchange = () => cfg.tegels[c.dataset.i].aan = c.checked);
+  if (!cfg) return;
+  $('#tegels').innerHTML = cfg.tegels.map((t, i) => { const [uitleg, plek] = tegelUitleg(t.id);
+    return `<div class="tegel-rij"><span>${NAMEN[t.id] || t.id}${uitleg ? `<br><small class="sub">${uitleg}</small>` : ''}</span>
+       <button type="button" class="knop grijs klein" data-op="${i}" aria-label="omhoog" ${plek ? '' : 'style="visibility:hidden"'}>↑</button>
+       <button type="button" class="knop grijs klein" data-neer="${i}" aria-label="omlaag" ${plek ? '' : 'style="visibility:hidden"'}>↓</button>
+       <input type="checkbox" class="schakel" data-i="${i}" ${t.aan ? 'checked' : ''}></div>`; }).join('');
+  $('#tegels').querySelectorAll('input').forEach(c => c.onchange = () => { cfg.tegels[c.dataset.i].aan = c.checked; tegelsTekenen(); });
   $('#tegels').querySelectorAll('[data-op]').forEach(b => b.onclick = () => schuif(+b.dataset.op, -1));
   $('#tegels').querySelectorAll('[data-neer]').forEach(b => b.onclick = () => schuif(+b.dataset.neer, 1));
 }
+for (const k of ['#klokplek', '#weerplek', '#tablet']) $(k).addEventListener('change', tegelsTekenen);
 function schuif(i, r) {
   const j = i + r; if (j < 0 || j >= cfg.tegels.length) return;
   [cfg.tegels[i], cfg.tegels[j]] = [cfg.tegels[j], cfg.tegels[i]];
