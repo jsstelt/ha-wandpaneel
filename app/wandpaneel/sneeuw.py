@@ -161,10 +161,9 @@ def winter(svg: str, nacht: bool) -> str:
     haag = "".join(_kap(c, *b) for b in [(270, 320, 6), (282, 318, 7), (296, 319, 6.5), (310, 318, 7), (320, 321, 5)])
     haag += f'<path d="M262 325Q264 320.5 268 322.8Q290 321 322 322.4Q326 322 326 325.2Q296 324.2 262 325Z" fill="{sn}" opacity=".85"/>'
     bloem = f'<path d="M722 334Q726 323 734 324.5Q741 323.4 745 334Z" fill="{sn}"/><circle cx="731" cy="327.4" r="1.4" fill="#ff6b6b" opacity=".75"/>'
-    svg = _voor(svg, "<!-- vaste lijnen panelen", haag + bloem + _sneeuwpop(c, 748) + "\n  ")
-    # labels onderin weg: op de witte grond worden ze zichtbaar, het paneel zet de waarden er zelf neer
-    # (het commentaar blijft staan: daarop wacht het vergroten van het huis in main.tekening)
-    svg = re.sub(r"(<!-- labels onderin[^>]*-->)[\s\S]*?</g>", r"\1", svg, count=1)
+    svg = _voor(svg, "<!-- vaste lijnen panelen", haag + bloem + _sneeuwpop(c, 662) + "\n  ")
+    # labels onderin donker: lichtgrijs valt weg op de sneeuw (de waarden kleurt home.css, .scene.winter)
+    svg = re.sub(r'(<!-- labels onderin[^>]*-->\s*<g [^>]*fill=")[^"]*', r"\g<1>#1a2436", svg, count=1)
     return svg
 
 

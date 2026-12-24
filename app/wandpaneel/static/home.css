@@ -794,6 +794,7 @@ body.donker #infopop{background:rgba(36,36,40,.9)}
 @media (prefers-reduced-motion:reduce){.eieren .ei-rook .pf{animation:none;opacity:.4}}
 /* wintertekening: sneeuw op de overlagen en vallende vlokken */
 .scene.nacht.winter{--sn:#cdd7ea;--snsh:#98a6c4;--snhi:#eef3fb}
+.scene.winter>.w,.scene.winter>.l{color:#1a2436}   /* donker op de sneeuw, dag en nacht */
 .scene .sneeuwval{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .sneeuwval .v{animation:snvallen linear infinite}.sneeuwval .z{animation:snzwaai ease-in-out infinite alternate}
 @keyframes snvallen{from{transform:translateY(-30px)}to{transform:translateY(480px)}}
