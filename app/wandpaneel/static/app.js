@@ -2148,7 +2148,7 @@ function stofzuigerPagina(s) {
 // verlichting: Hue-lampen plus de schakelaars van Jablotron
 function verlichtingPagina(s) {
   const hue = s.hue && s.hue.status !== 'uit', jb = jbSchakelaarsHtml(s) + tapoStekkersHtml(s);
-  return (hue || !jb ? huePagina(s) : '') + jb + (hue && !HUE_EDIT ? hueSchakelaars(s.hue) : '');
+  return (hue || !jb ? huePagina(s) : '') + jb + (hue && !HUE_EDIT && (s.uiterlijk || {}).hue_schakelaars !== false ? hueSchakelaars(s.hue) : '');
 }
 // Tapo-stekkers (meestal lampen of de kerstboom) ook bij Verlichting; dezelfde knop als bij HomeWizard → Stekkers
 const tapoStekkers = s => (s.meters || []).filter(m => m.merk === 'tapo');
