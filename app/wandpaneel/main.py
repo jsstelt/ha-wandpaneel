@@ -22,7 +22,7 @@ from .historie import Historie, meten
 from .bronnen import Verzamelaar
 from .update import Updates, periodiek
 
-VERSIE = "2.34.0"
+VERSIE = "2.35.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 
@@ -1620,9 +1620,15 @@ def _meldinglog():
         return []
 
 
+def _dubbel_venster(mid):
+    """Zo lang (ms) telt dezelfde tekst als dezelfde melding: schermen zien hetzelfde programma niet op de seconde gelijk klaar.
+    Gelijk houden met dubbelVenster in app.js."""
+    return {"was": 45, "droog": 45, "vaat": 45, "rr": 45, "dier": 10, "bel": 2}.get(mid.split(":")[0], 720) * 60000
+
+
 @app.post("/api/meldingen")
 async def meldingen_bewaren(request: Request):
-    """Nieuwe meldingen van een scherm; dezelfde melding (id, of zelfde tekst binnen 12 uur) maar één keer."""
+    """Nieuwe meldingen van een scherm; dezelfde melding (id, of zelfde tekst kort na elkaar) maar één keer."""
     import json
     import time as _t
     body = await request.json()
@@ -1636,7 +1642,7 @@ async def meldingen_bewaren(request: Request):
                 "ruw": str(m.get("ruw") or "")[:160], "kleur": str(m.get("kleur") or "")[:9]}
         if not item["id"] or not item["tekst"]:
             continue
-        if any(x["id"] == item["id"] or (x["tekst"] == item["tekst"] and abs(x["t"] - item["t"]) < 12 * 3600000) for x in log_):
+        if any(x["id"] == item["id"] or (x["tekst"] == item["tekst"] and abs(x["t"] - item["t"]) < _dubbel_venster(item["id"])) for x in log_):
             continue
         log_.append(item)
     grens = (_t.time() - 30 * 86400) * 1000

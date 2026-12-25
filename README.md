@@ -19,6 +19,7 @@ Draait in Docker op de L4D2-server (192.168.2.5), poort 8080, alleen LAN.
 - Beheer `http://192.168.2.5:8080/admin` – standaard zonder wachtwoord (aan te zetten), plugins, bronnen,
   welke bron welke waarde levert, tegels aan/uit en volgorde.
 - Instellingen en geheimen alleen op de server in `/opt/wandpaneel/data/config.json` (600).
+- v2.35.0: een tweede was, droog- of vaatwasbeurt op dezelfde dag geeft weer een melding (ook bij aanbellen, stofzuigers en de kat); kreukbeveiliging van de droger telt niet als nieuw programma.
 - v2.34.0: Overig was leeg zodra de Apple TV aan stond (fout in de kaart); een kaart die misgaat maakt de pagina niet meer leeg.
 - v2.33.0: Verbruik en Zon omgewisseld onderin de tekening.
 - v2.32.0: koppelen van de Apple TV hersteld (bibliotheek srptools vastgezet op versie 1); instelling om de Hue-schakelaars bij Verlichting te verbergen.

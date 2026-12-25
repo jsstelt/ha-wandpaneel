@@ -2486,6 +2486,8 @@ const MELDING_BEWAAR = JSON.parse(localStorage.getItem('meldingBewaar') || '{}')
 // soort van een melding (voor de schuifjes) uit het begin van de id
 const meldingSoort = id => { const p = String(id).split(':')[0];
   return {rrfout: 'roborock_fout', rr: 'roborock', dier: 'kat', gezicht: 'gezicht', bel: 'deurbel', lijn: 'lijn', nas: 'nas'}[p] || (['was', 'droog', 'vaat', 'auto', 'bambu', 'picnic', 'dhl'].includes(p) ? p : 'automatisering'); };
+// zo lang (ms) telt dezelfde tekst als dezelfde melding (elk scherm ziet een programma net op een ander moment klaar); gelijk houden met _dubbel_venster in main.py
+const dubbelVenster = id => ({was: 45, droog: 45, vaat: 45, rr: 45, dier: 10, bel: 2}[String(id).split(':')[0]] || 720) * 60000;
 const BAMBU_KLAAR = JSON.parse(localStorage.getItem('bambuKlaar') || '{}');
 const AUTO_VOL = {}, AUTO_LAADDE = {}, RR_BEZIG = {}, RR_KLAAR = JSON.parse(localStorage.getItem('rrKlaar') || '{}');
 let MELDINGEN = [], MELDING_STAND = false, MELDING_TIMER = null, MELDING_NAAR_LOG = [], MELDING_LOG_START = false;
@@ -2542,11 +2544,11 @@ function meldingenZoeken(s) {
   // aanbellen (EZVIZ): tik = foto van de camera bij de voordeur op het moment van aanbellen
   for (const b of (mag('deurbel') ? s.belmeldingen || [] : []))
     uit.push({t: b.tijd * 1000, id: 'bel:' + b.id, ico: 'bel', tekst: 'Er is aangebeld', sub: b.naam + (b.cam || b.ez ? ' · tik voor foto' : ''), bel: b});
-  // meldingen blijven staan tot je erop tikt (bewaard per scherm, hooguit 7 dagen); dezelfde melding binnen 12 uur niet dubbel
+  // meldingen blijven staan tot je erop tikt (bewaard per scherm, hooguit 7 dagen); dezelfde melding kort na elkaar niet dubbel
   for (const m of uit) {
     if (MELDING_BEWAAR[m.id] && m.bel) MELDING_BEWAAR[m.id] = {...MELDING_BEWAAR[m.id], bel: m.bel, sub: m.sub};   // foto komt net later
     if (MELDING_BEWAAR[m.id] || MELDING_WEG.has(m.id)) continue;
-    const venster = m.ico === 'kat' ? 600000 : 12 * 3600000;   // de kat komt vaker per dag binnen: alleen dubbel binnen 10 minuten
+    const venster = dubbelVenster(m.id);
     const dubbel = Object.values(MELDING_BEWAAR).some(x => x.tekst === m.tekst && Math.abs((x.t || 0) - (m.t || 0)) < venster);
     if (!dubbel) { MELDING_BEWAAR[m.id] = {...m, t: m.t || nu}; MELDING_NAAR_LOG.push(MELDING_BEWAAR[m.id]); }
   }
@@ -2561,7 +2563,7 @@ function meldingenZoeken(s) {
   // wat de server heeft (alle schermen hetzelfde), aangevuld met wat dit scherm net zelf zag en nog niet op de server staat
   const server = Array.isArray(s.meldingen) ? s.meldingen.map(x => ({id: x.id, t: x.t, tekst: x.tekst, sub: x.ruw || '', ico: x.ico || 'bel', kleur: x.kleur})) : null;
   let lijst = Object.values(MELDING_BEWAAR);
-  if (server) lijst = server.concat(lijst.filter(m => !server.some(x => x.id === m.id || (x.tekst === m.tekst && Math.abs(x.t - m.t) < (m.ico === 'kat' ? 600000 : 12 * 3600000)))));
+  if (server) lijst = server.concat(lijst.filter(m => !server.some(x => x.id === m.id || (x.tekst === m.tekst && Math.abs(x.t - m.t) < dubbelVenster(m.id)))));
   const bels = s.belmeldingen || [];
   lijst = lijst.map(m => m.id.startsWith('bel:') ? {...m, bel: bels.find(b => 'bel:' + b.id === m.id) || m.bel} : m);
   return lijst.filter(m => mag(meldingSoort(m.id)) && !MELDING_WEG.has(m.id)).sort((a, b) => (b.t || 0) - (a.t || 0));   // nieuwste bovenaan
@@ -2705,6 +2707,8 @@ function lichtTekenen(s) {
 const WASNAAM = {was: /was|washer|washing/i, droog: /droger|droog|dryer/i, vaat: /vaat|dish/i};
 const wasMeter = (k, meters) => (meters || []).find(m => WASNAAM[k].test(m.naam || '') && (k === 'vaat' || !/vaat|dish/i.test(m.naam || '')));
 const PROG = {}, PAUZE = 5 * 60000;
+// kreukbeveiliging van de droger: de trommel draait na afloop nog af en toe even; pas vanaf zoveel verbruik is het een nieuw programma
+const NIEUW_KWH = .03;
 // vaatwasser: na het wassen droogt hij nog een tijd op een paar watt (onder de drempel). Pas klaar als het verbruik
 // onder NAWERK_W zakt (hij gaat uit of in standby), of uiterlijk NAWERK_MAX na het laatste echte werk.
 const NAWERK_W = 1, NAWERK_MAX = 90 * 60000, NAWERK_STIL = 2 * 60000;
@@ -2713,7 +2717,13 @@ function histProgramma(m, k) {
   const grens = Math.max(5, drempel(m)), aan = p => (p[1] || 0) > grens;
   let i = r.length - 1; while (i >= 0 && !aan(r[i])) i--;
   if (i < 0) return {};
-  let j = i; while (j > 0 && (aan(r[j - 1]) || (j > 1 && aan(r[j - 2])))) j--;
+  const begin = e => { let j = e; while (j > 0 && (aan(r[j - 1]) || (j > 1 && aan(r[j - 2])))) j--; return j; };
+  let j = begin(i);
+  while (r.slice(j, i + 1).reduce((a, p) => a + (p[1] || 0) / 6000, 0) < NIEUW_KWH) {      // te weinig verbruik voor een programma: een blok eerder kijken
+    let e = j - 1; while (e >= 0 && !aan(r[e])) e--;
+    if (e < 0) break;
+    i = e; j = begin(i);
+  }
   const laatst = (r[i][0] + 600) * 1000;
   let na = laatst;
   if (k === 'vaat') { let n = i + 1; while (n < r.length && (r[n][1] || 0) > NAWERK_W) n++; na = n < r.length ? r[n][0] * 1000 : Date.now(); }
@@ -2728,8 +2738,13 @@ function programmaBijwerken(meters) {
     const p = PROG[m.id] || (PROG[m.id] = {});
     if (!p.uitHist && HIST) { p.uitHist = true; if (!p.start) Object.assign(p, histProgramma(m, k) || {}); }
     const w = m.w || 0;
+    if (p.klaar && m.kwh != null) {                                                   // na afloop: korte stukjes draaien is nog geen nieuw programma
+      const actief = w > Math.max(5, drempel(m));
+      if (p.kwh == null || (!actief && nu - (p.even || 0) > PAUZE)) { p.kwh = m.kwh; p.nieuw = null; }
+      if (actief) { p.even = nu; p.nieuw = p.nieuw || nu; if (m.kwh - p.kwh < NIEUW_KWH) continue; p.start = p.nieuw; }
+    } else if (!p.klaar) p.kwh = p.nieuw = p.even = null;
     if (w > Math.max(5, drempel(m))) {
-      if (!p.start || (p.klaar && nu - p.klaar > 15 * 60000)) p.start = nu;     // nieuw programma (kreukbeveiliging kort na klaar telt mee)
+      if (!p.start || (p.klaar && m.kwh == null && nu - p.klaar > 15 * 60000)) p.start = nu;     // nieuw programma (kreukbeveiliging kort na klaar telt mee)
       p.klaar = null; p.laatst = nu; p.nalaatst = nu;
     } else if (p.start && !p.klaar && nu - (p.laatst || 0) > PAUZE) {
       if (k !== 'vaat') p.klaar = p.laatst;
